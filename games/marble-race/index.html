@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marble Race — TikPlay</title>
+<link rel="stylesheet" href="/sdk/tp-brand.css">
+<style>
+  canvas{position:absolute;inset:0;width:540px;height:960px}
+  #hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+  #hud .tp-pill{font-size:18px}
+  #ttl{font-size:34px}
+  #msg{position:absolute;left:30px;right:30px;top:300px;text-align:center;padding:18px 14px;font-size:26px;display:none}
+  #msg.show{display:block;animation:tp-pop .5s both}
+  #msg b{display:block;font-size:40px;margin-top:6px}
+  #rank{position:absolute;left:14px;bottom:44px;display:flex;flex-direction:column;gap:6px;direction:ltr}
+  #rank div{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;font-size:15px}
+  #rank .p{width:26px;height:26px}
+</style>
+</head>
+<body>
+<div class="tp-stage"><div class="tp-frame" id="fr">
+  <canvas id="cv" width="540" height="960"></canvas>
+  <div id="hud"><div id="ttl" class="tp-title"></div><div class="tp-pill" id="state"></div></div>
+  <div id="rank"></div>
+  <div id="msg" class="tp-sticker"></div>
+  <div class="tp-hint" id="hint"></div>
+</div></div>
+<script src="/sdk/tikplay.js"></script>
+<script>
+/* ?lang=en  &lobby=25 (ثوانٍ للانضمام)  &max=24 (أقصى كرات)  &word= (كلمة انضمام اختيارية، الافتراضي أي تعليق) */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
+if (!EN) document.documentElement.dir = 'rtl';
+const T = (ar, en) => EN ? en : ar;
+const LOBBY = Math.max(8, Number(Q.get('lobby')) || 25), MAXM = Math.min(40, Math.max(4, Number(Q.get('max')) || 24)), WORD = (Q.get('word') || '').toLowerCase();
+const W = 540, VH = 960, H = 3400, FINISH = H - 160, R = 17, G = 900;
+TikPlay.fit($('fr'), 540, 960, 2);
+$('ttl').textContent = T('سباق الكرات', 'Marble Race');
+const cv = $('cv'), g = cv.getContext('2d');
+const COLORS = ['#ff4d6d', '#22d3ee', '#ffc53d', '#a78bfa', '#34d399', '#fb923c', '#60a5fa', '#f472b6'];
+
+/* مضمار ثابت: صفوف أوتاد متداخلة + حواجز مائلة */
+const pegs = [];
+for (let y = 420, row = 0; y < FINISH - 120; y += 96, row++) for (let x = row % 2 ? 90 : 45; x < W - 20; x += 90) pegs.push({ x, y, r: 9 });
+const rows = {}; pegs.forEach(p => (rows[Math.round(p.y / 96)] = rows[Math.round(p.y / 96)] || []).push(p));
+
+let marbles = [], state = 'lobby', t = 0, lobbyLeft = LOBBY, winner = null, camY = 0, last = performance.now(), byUser = {}, ranks = [];
+
+function join(e) {
+  const k = e.uniqueId || e.nickname; if (!k) return null;
+  if (byUser[k]) return byUser[k];
+  if (state !== 'lobby' || marbles.length >= MAXM) return null;
+  const m = { k, name: e.nickname || k, x: 40 + Math.random() * (W - 80), y: 60 + Math.random() * 120, vx: 0, vy: 0, color: COLORS[marbles.length % COLORS.length], img: null, ok: false, boost: 0, done: false };
+  const u = e.profilePictureUrl;
+  if (u && /^https:\/\//.test(u)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.onload = () => { m.ok = true; }; i.src = u; m.img = i; }
+  marbles.push(m); byUser[k] = m; return m;
+}
+function boost(m) { m.vy += 420; m.vx += (Math.random() - .5) * 200; m.boost = 1; }
+function reset() { marbles = []; byUser = {}; winner = null; state = 'lobby'; lobbyLeft = LOBBY; camY = 0; $('msg').classList.remove('show'); }
+function startRace() { state = 'race'; marbles.forEach(m => { m.y = 40 + Math.random() * 80; m.vx = (Math.random() - .5) * 120; m.vy = 0; }); }
+
+function step(dt) {
+  for (const m of marbles) {
+    if (m.done) continue;
+    m.vy += G * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.boost = Math.max(0, m.boost - dt);
+    if (m.x < R + 8) { m.x = R + 8; m.vx = Math.abs(m.vx) * .6; } if (m.x > W - R - 8) { m.x = W - R - 8; m.vx = -Math.abs(m.vx) * .6; }
+    const ri = Math.round(m.y / 96);
+    for (let d = -1; d <= 1; d++) for (const p of rows[ri + d] || []) {
+      const dx = m.x - p.x, dy = m.y - p.y, dist = Math.hypot(dx, dy), min = R + p.r;
+      if (dist < min && dist > 0) { const nx = dx / dist, ny = dy / dist, vn = m.vx * nx + m.vy * ny; m.x = p.x + nx * min; m.y = p.y + ny * min; if (vn < 0) { m.vx -= 1.55 * vn * nx; m.vy -= 1.55 * vn * ny; } m.vx += (Math.random() - .5) * 20; }
+    }
+    if (Math.hypot(m.vx, m.vy) < 30 && m.y > 300) m.vx += (Math.random() - .5) * 260;      // لا تعلق الكرة
+    if (m.y >= FINISH && !m.done) { m.done = true; ranks.push(m); if (!winner) { winner = m; state = 'win'; t = 0; showWin(m); } }
+  }
+  for (let i = 0; i < marbles.length; i++) for (let j = i + 1; j < marbles.length; j++) {          // تصادم الكرات
+    const a = marbles[i], b = marbles[j]; if (a.done || b.done) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = R * 2;
+    if (d < min && d > 0) { const nx = dx / d, ny = dy / d, o = (min - d) / 2; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o; const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv < 0) { a.vx += rv * nx * .6; a.vy += rv * ny * .6; b.vx -= rv * nx * .6; b.vy -= rv * ny * .6; } }
+  }
+}
+function showWin(m) {
+  const el = $('msg'); el.replaceChildren(); el.append(document.createTextNode(T('🏆 الفائز', '🏆 Winner')));
+  const b = document.createElement('b'); b.dir = 'auto'; b.textContent = m.name; el.append(b); el.classList.add('show');
+}
+function drawMarble(m, y) {
+  g.save(); g.translate(m.x, y);
+  if (m.boost > 0) { g.beginPath(); g.arc(0, 0, R + 9, 0, 7); g.fillStyle = '#ffc53d66'; g.fill(); }
+  g.beginPath(); g.arc(0, 0, R, 0, 7); g.fillStyle = m.color; g.fill();
+  if (m.ok) { g.save(); g.clip(); g.drawImage(m.img, -R, -R, R * 2, R * 2); g.restore(); }
+  g.lineWidth = 3.5; g.strokeStyle = '#0d0618'; g.beginPath(); g.arc(0, 0, R, 0, 7); g.stroke();
+  if (!m.ok) { g.fillStyle = '#fff'; g.font = '800 17px Tajawal,sans-serif'; g.textAlign = 'center'; g.fillText(Array.from(m.name)[0] || '?', 0, 6); }
+  g.restore();
+}
+function draw() {
+  g.clearRect(0, 0, W, VH);
+  g.save(); g.translate(0, -camY);
+  g.fillStyle = '#ffffff10'; g.fillRect(8, camY, 6, VH); g.fillRect(W - 14, camY, 6, VH);
+  for (const p of pegs) if (p.y > camY - 20 && p.y < camY + VH + 20) { g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fillStyle = '#fff4e0'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#0d0618'; g.stroke(); }
+  for (let x = 0; x < W; x += 30) { g.fillStyle = (x / 30) % 2 ? '#fff4e0' : '#0d0618'; g.fillRect(x, FINISH, 30, 16); g.fillStyle = (x / 30) % 2 ? '#0d0618' : '#fff4e0'; g.fillRect(x, FINISH + 16, 30, 16); }
+  for (const m of marbles) if (m.y > camY - 40 && m.y < camY + VH + 40) drawMarble(m, m.y);
+  g.restore();
+}
+function hud() {
+  $('state').textContent = state === 'lobby' ? T('انضمام ', 'Join ') + Math.ceil(lobbyLeft) + 's · ' + marbles.length + ' 🔮' : state === 'race' ? T('السباق جارٍ', 'Racing') : T('جولة جديدة قريباً', 'Next round soon');
+  const live = marbles.filter(m => !m.done).sort((a, b) => b.y - a.y), list = ranks.concat(live).slice(0, 3), box = $('rank'); box.replaceChildren();
+  if (state === 'lobby') return;
+  list.forEach((m, i) => { const d = document.createElement('div'); d.className = 'tp-sticker'; const p = document.createElement('div'); p.className = 'p'; p.append(TikPlay.avatarEl({ nickname: m.name, profilePictureUrl: m.img && m.img.src }, 'tp-av')); const s = document.createElement('span'); s.dir = 'auto'; s.textContent = ['🥇', '🥈', '🥉'][i] + ' ' + m.name; d.append(p, s); box.append(d); });
+}
+let hudT = 0;
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now; t += dt;
+  if (state === 'lobby') { lobbyLeft -= dt; if (lobbyLeft <= 0) { if (marbles.length >= 2) startRace(); else lobbyLeft = 6; } }
+  else { for (let i = 0; i < 2; i++) step(dt / 2); }
+  if (state === 'race') { const lead = Math.max(0, ...marbles.filter(m => !m.done).map(m => m.y)); camY += (Math.min(H - VH, Math.max(0, lead - 560)) - camY) * Math.min(1, dt * 3); }
+  if (state === 'win') { camY += (H - VH - camY) * Math.min(1, dt * 2); if (t > 7) { ranks = []; reset(); } }
+  draw(); hudT += dt; if (hudT > .25) { hudT = 0; hud(); }
+  requestAnimationFrame(frame);
+}
+$('hint').textContent = WORD ? T(`اكتب «${WORD}» لتنضم · الهدية تدفع كرتك`, `Type “${WORD}” to join · gifts boost your marble`) : T('اكتب أي تعليق لتنضم · الهدية تدفع كرتك', 'Type anything to join · gifts boost your marble');
+TikPlay.start({
+  chat: e => { if (WORD && String(e.comment || '').trim().toLowerCase() !== WORD) return; join(e); },
+  gift: e => { const m = join(e) || byUser[e.uniqueId || e.nickname]; if (m && state === 'race' && !m.done) boost(m); },
+  status: t2 => { $('hint').textContent = t2; }
+});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

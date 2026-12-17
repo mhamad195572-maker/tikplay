@@ -4,29 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spin Wheel — TikPlay</title>
+<link rel="stylesheet" href="/sdk/tp-brand.css">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#fff}
-  html.bg body{background:#120a1c}
-  #stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-  #wheelBox{position:relative;width:min(78vmin,560px);aspect-ratio:1}
-  canvas{width:100%;height:100%;filter:drop-shadow(0 12px 30px #000a)}
-  #pin{position:absolute;left:50%;top:-10px;width:0;height:0;transform:translateX(-50%);border-left:16px solid transparent;border-right:16px solid transparent;border-top:34px solid #fbbf24;filter:drop-shadow(0 3px 4px #000a);z-index:2}
-  #who{min-height:1.4em;font-size:clamp(16px,3vw,26px);font-weight:700;text-shadow:0 2px 10px #000;text-align:center}
-  #res{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000a;opacity:0;pointer-events:none;transition:opacity .35s;text-align:center;padding:20px}
-  #res.show{opacity:1}
-  #res b{font-size:clamp(34px,9vw,96px);text-shadow:0 4px 24px #000}
-  #res span{font-size:clamp(16px,3.4vw,30px)}
-  #hint{position:fixed;bottom:10px;left:0;right:0;text-align:center;font-size:clamp(11px,1.6vw,15px);opacity:.6}
+  #who{position:absolute;top:70px;left:20px;right:20px;min-height:44px;text-align:center;font-size:26px;text-shadow:0 2px 0 var(--tp-ink)}
+  #ttl{position:absolute;top:14px;left:0;right:0;text-align:center;font-size:42px}
+  #wheelBox{position:absolute;left:30px;top:150px;width:480px;height:480px}
+  #wheelBox canvas{width:100%;height:100%}
+  #pin{position:absolute;left:50%;top:-22px;width:46px;height:56px;transform:translateX(-50%);z-index:2;background:var(--tp-coral);border:3px solid var(--tp-ink);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(3px 3px 0 var(--tp-ink))}
+  #hist{position:absolute;left:20px;right:20px;top:670px;display:flex;flex-direction:column;gap:8px}
+  #hist .r{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;font-size:20px}
+  #hist .r span:last-child{opacity:.7;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #res{position:absolute;left:30px;right:30px;top:290px;padding:22px 16px;text-align:center;display:none;z-index:5;background:var(--tp-gold)}
+  #res.show{display:block;animation:tp-pop .55s both}
+  #res span{font-size:24px}
+  #res b{display:block;font-size:46px;line-height:1.15;margin-top:6px}
 </style>
 </head>
 <body>
-<div id="stage">
+<div class="tp-stage"><div class="tp-frame" id="fr">
+  <div id="ttl" class="tp-title"></div>
   <div id="who"></div>
-  <div id="wheelBox"><div id="pin"></div><canvas id="cv" width="800" height="800"></canvas></div>
-</div>
-<div id="res"><span id="rw"></span><b id="rv"></b></div>
-<div id="hint"></div>
+  <div id="wheelBox"><div id="pin"></div><canvas id="cv" width="960" height="960"></canvas></div>
+  <div id="hist"></div>
+  <div id="res" class="tp-sticker"><span id="rw"></span><b id="rv" dir="auto"></b></div>
+  <div class="tp-hint" id="hint"></div>
+</div></div>
 <script src="/sdk/tikplay.js"></script>
 <script>
 /* ?opts=جائزة1,جائزة2,...  &min=1 (أقل ماسات لتشغيل الدوران)  &word=دوّر  &lang=en */
@@ -35,40 +37,46 @@ if (!EN) document.documentElement.dir = 'rtl';
 const T = (ar, en) => EN ? en : ar;
 const DEFAULT = EN ? ['Dance 💃', 'Sing a line 🎤', 'Shoutout 📣', 'Joke 😂', 'Free gift 🎁', 'Spin again 🔁', 'Challenge 🔥', 'Wave 👋']
                    : ['ارقص 💃', 'غنِّ مقطعاً 🎤', 'تحية خاصة 📣', 'نكتة 😂', 'هدية 🎁', 'دوّر مرة ثانية 🔁', 'تحدٍّ 🔥', 'لوّح بيدك 👋'];
-let opts = (Q.get('opts') || '').split(',').map(s => s.trim().slice(0, 28)).filter(Boolean).slice(0, 16);
+let opts = (Q.get('opts') || '').split(',').map(s => s.trim().slice(0, 24)).filter(Boolean).slice(0, 16);
 if (opts.length < 2) opts = DEFAULT;
 const MIN = Math.max(0, Number(Q.get('min')) || 1), WORD = (Q.get('word') || T('دوّر', 'spin')).toLowerCase();
 const N = opts.length, ARC = Math.PI * 2 / N, cv = $('cv'), g = cv.getContext('2d'), C = cv.width / 2;
-const COLORS = ['#a855f7', '#ec4899', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#ef4444'];
-let angle = 0, spinning = false; const queue = [];
+const COLORS = ['#ff4d6d', '#ffc53d', '#22d3ee', '#a78bfa', '#34d399', '#fb923c', '#60a5fa', '#f472b6'];
+TikPlay.fit($('fr'), 540, 960, 2);
+$('ttl').textContent = T('عجلة الحظ', 'Spin Wheel');
+let angle = 0, spinning = false; const queue = [], hist = [];
 function draw() {
   g.clearRect(0, 0, cv.width, cv.height); g.save(); g.translate(C, C); g.rotate(angle);
   for (let i = 0; i < N; i++) {
-    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, C - 14, i * ARC, (i + 1) * ARC); g.closePath();
-    g.fillStyle = COLORS[i % COLORS.length]; g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffffffcc'; g.stroke();
-    g.save(); g.rotate(i * ARC + ARC / 2); g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = '700 ' + (N > 10 ? 26 : 32) + 'px system-ui,Tahoma,sans-serif';
-    g.shadowColor = '#0008'; g.shadowBlur = 6; g.fillText(opts[i], C - 44, 11); g.restore();
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, C - 18, i * ARC, (i + 1) * ARC); g.closePath();
+    g.fillStyle = (N % COLORS.length === 1 && i === N - 1) ? '#fff4e0' : COLORS[i % COLORS.length]; g.fill(); g.lineWidth = 8; g.strokeStyle = '#0d0618'; g.lineJoin = 'round'; g.stroke();
+    g.save(); g.rotate(i * ARC + ARC / 2); g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = '#0d0618'; g.font = '800 ' + (N > 10 ? 36 : 44) + 'px Tajawal,system-ui,sans-serif';
+    g.fillText(opts[i], C - 64, 0, C - 170); g.restore();
   }
-  g.beginPath(); g.arc(0, 0, 40, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#fbbf24'; g.stroke(); g.restore();
+  g.beginPath(); g.arc(0, 0, 62, 0, Math.PI * 2); g.fillStyle = '#fff4e0'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#0d0618'; g.stroke();
+  g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(0, 0, 22, 0, Math.PI * 2); g.fill(); g.lineWidth = 6; g.stroke(); g.restore();
+}
+function renderHist() {
+  const box = $('hist'); box.replaceChildren();
+  hist.slice(0, 5).forEach(h => { const r = document.createElement('div'); r.className = 'r tp-sticker'; const a = document.createElement('span'); a.dir = 'auto'; a.textContent = h.prize; const b = document.createElement('span'); b.dir = 'auto'; b.textContent = h.who || ''; r.append(a, b); box.append(r); });
 }
 function spin(who, why) {
   if (spinning) { if (queue.length < 6) queue.push([who, why]); return; }
   spinning = true; $('who').textContent = (who ? who + ' ' : '') + why;
   const win = Math.floor(Math.random() * N);
-  // المؤشر في الأعلى (زاوية -90°): نُدير بحيث يقع منتصف القطاع الفائز عليه
-  const target = -Math.PI / 2 - (win * ARC + ARC / 2), turns = 6 + Math.floor(Math.random() * 3);
+  const target = -Math.PI / 2 - (win * ARC + ARC / 2), turns = 6 + Math.floor(Math.random() * 3);   // المؤشر في الأعلى
   const from = angle % (Math.PI * 2), to = target + Math.PI * 2 * turns, dur = 5200, t0 = performance.now();
   (function frame(now) {
     const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
     angle = from + (to - from) * e; draw();
     if (p < 1) return requestAnimationFrame(frame);
     angle = to; draw(); $('rw').textContent = who ? T('🏆 الفائز لـ ', '🏆 Result for ') + who : T('🏆 النتيجة', '🏆 Result'); $('rv').textContent = opts[win];
-    $('res').classList.add('show');
+    $('res').classList.add('show'); hist.unshift({ prize: opts[win], who }); renderHist();
     setTimeout(() => { $('res').classList.remove('show'); spinning = false; $('who').textContent = ''; if (queue.length) { const n = queue.shift(); setTimeout(() => spin(n[0], n[1]), 400); } }, 4200);
   })(t0);
 }
 draw();
-$('hint').textContent = T(`أرسل هدية (${MIN}💎 فأكثر) أو اكتب «${WORD}» في التعليقات لتدوير العجلة`, `Send a gift (${MIN}💎+) or type “${WORD}” in chat to spin`);
+$('hint').textContent = T(`أرسل هدية (${MIN}💎 فأكثر) أو اكتب «${WORD}» لتدوير العجلة`, `Send a gift (${MIN}💎+) or type “${WORD}” to spin`);
 const lastSpin = {};
 TikPlay.start({
   gift: e => { if ((Number(e.diamondCount) || 0) >= MIN) spin(e.nickname, '🎁 ' + (e.giftName || '')); },

@@ -1,2 +1,15 @@
-{ "id": "gift-tower", "status": "soon", "category": "arcade", "emoji": "🏗️", "colors": ["#2dd4bf", "#1d4ed8"],
-  "title": { "ar": "برج الهدايا", "en": "Gift Tower" }, "desc": { "ar": "كل هدية تضيف طابقاً لبرج يتسابق عليه المشاهدون.", "en": "Every gift adds a floor to a tower viewers race to build." }, "tags": [], "addedAt": "2026-12-17" }
+{
+  "id": "gift-tower",
+  "status": "live",
+  "category": "arcade",
+  "emoji": "🏗️",
+  "colors": ["#ffc53d", "#ff4d6d"],
+  "new": true,
+  "title": { "ar": "برج الهدايا", "en": "Gift Tower" },
+  "desc": {
+    "ar": "كل هدية تضيف طابقاً بصورة صاحبها فوق البرج، وكلما كبرت الهدية اتسع الطابق. البرج يتمايل بفيزياء حقيقية، ومن يضع الطابق الأخير قبل الانهيار يُعلَن اسمه.",
+    "en": "Every gift stacks a floor with the sender's photo; bigger gifts make wider floors. The tower sways with real balance rules, and whoever places the last floor before it falls gets named."
+  },
+  "tags": ["gifts", "physics"],
+  "addedAt": "2026-12-17"
+}

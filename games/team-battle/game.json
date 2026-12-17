@@ -1,0 +1,15 @@
+{
+  "id": "team-battle",
+  "status": "live",
+  "category": "versus",
+  "emoji": "⚔️",
+  "colors": ["#ff4d6d", "#22d3ee"],
+  "new": true,
+  "title": { "ar": "معركة الفرق", "en": "Team Battle" },
+  "desc": {
+    "ar": "فريقان يتشدّان على حبل: التعليقات تعطي قوة صغيرة والهدايا قوة كبيرة لفريق صاحبها. جولات من 60 ثانية مع إعلان الفائز وأفضل لاعب.",
+    "en": "Two teams in a tug-of-war: comments add a little power, gifts add a lot for the sender's team. 60-second rounds with a winner and MVP announcement."
+  },
+  "tags": ["chat", "gifts", "rounds"],
+  "addedAt": "2026-12-17"
+}

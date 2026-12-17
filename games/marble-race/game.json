@@ -1,2 +1,15 @@
-{ "id": "marble-race", "status": "soon", "category": "racing", "emoji": "🔮", "colors": ["#a78bfa", "#0ea5e9"],
-  "title": { "ar": "سباق الكرات", "en": "Marble Race" }, "desc": { "ar": "كرات بأسماء المشاهدين تتسابق، والهدايا تعطيها دفعة.", "en": "Marbles named after viewers race; gifts give them a boost." }, "tags": [], "addedAt": "2026-12-17" }
+{
+  "id": "marble-race",
+  "status": "live",
+  "category": "racing",
+  "emoji": "🔮",
+  "colors": ["#22d3ee", "#2a1448"],
+  "new": true,
+  "title": { "ar": "سباق الكرات", "en": "Marble Race" },
+  "desc": {
+    "ar": "كل مشاهد يكتب أي تعليق فتنزل كرة بصورته إلى المضمار، والهدية تدفع كرة صاحبها للأمام. أول كرة تصل الخط تفوز، وجولة جديدة تبدأ تلقائياً.",
+    "en": "Any comment drops a marble with the viewer's photo onto the track, and a gift gives their marble a boost. First across the line wins, then a new round starts on its own."
+  },
+  "tags": ["chat", "gifts", "rounds"],
+  "addedAt": "2026-12-17"
+}

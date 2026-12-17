@@ -192,3 +192,26 @@ html[dir="rtl"] .acts{direction:rtl}
 html[dir="rtl"] .glink{direction:rtl}
 html[dir="rtl"] .keybox{direction:rtl}
 html[dir="rtl"] input,html[dir="rtl"] textarea{ text-align:start }
+
+/* ===== TikPlay brand v2 — نفس هوية الألعاب: ملصقات بحدود حبرية وظل صلب (tp-brand.css) ===== */
+:root{--bg:#140a24;--s1:#2a1448;--s2:#341a5a;--bd:#4a2a7a;--tx:#fff4e0;--mu:#c3b2dd;--a1:#ff4d6d;--a2:#22d3ee;--a3:#ffc53d;--ink:#0d0618;--grad:linear-gradient(135deg,#ff4d6d,#ffc53d)}
+body{background-image:radial-gradient(900px 520px at 85% -10%,#22d3ee22,transparent 60%),radial-gradient(800px 500px at 0% 0%,#ff4d6d26,transparent 60%)}
+.nav{background:#140a24ee;border-bottom:3px solid var(--ink)}
+.eyebrow{text-transform:none;letter-spacing:0;color:var(--a3)}
+.btn{color:var(--ink);background:var(--a1);border:3px solid var(--ink);border-radius:14px;font-weight:800;box-shadow:4px 4px 0 var(--ink)}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.ghost{background:var(--s1);color:var(--tx);border-color:var(--ink)}
+.btn.ghost:hover{background:var(--s2)}
+.card,.gcard,.plan,details,.modal .box{background:var(--s1);border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink)}
+.gcard{transition:transform .15s,box-shadow .15s}
+.gcard:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--a3)}
+.plan.pro{border-color:var(--a3);box-shadow:5px 5px 0 var(--a3)}
+.badge{border:2px solid var(--ink);font-weight:800}
+.badge.new{background:var(--a3);color:var(--ink)}
+.chip,.tags span{border:2px solid var(--ink);background:var(--s2)}
+.phone{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--a1)}
+.band{background:var(--a1);color:var(--ink);border-top:3px solid var(--ink);border-bottom:3px solid var(--ink)}
+.band .btn{background:var(--a3)}
+footer{border-top:3px solid var(--ink)}
+@media (prefers-reduced-motion:reduce){.btn,.gcard{transition:none}}

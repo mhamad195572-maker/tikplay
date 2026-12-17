@@ -1,0 +1,15 @@
+{
+  "id": "pfp-printer",
+  "status": "live",
+  "category": "printer",
+  "emoji": "🖨️",
+  "colors": ["#ff4d6d", "#2a1448"],
+  "new": true,
+  "title": { "ar": "طابعة البروفايل", "en": "Profile Printer" },
+  "desc": {
+    "ar": "طابعة تطبع بطاقة بصورة كل مشاهد يعلّق أو يتابع أو يرسل هدية، وتعلّقها على جدار مباشر. بطاقات الهدايا ذهبية ولوحة متصدّرين جاهزة.",
+    "en": "A printer prints a card with the photo of every viewer who comments, follows or gifts, and pins it on a live wall. Gift cards turn gold, with a top-gifters board."
+  },
+  "tags": ["gifts", "chat", "follow"],
+  "addedAt": "2026-12-17"
+}
