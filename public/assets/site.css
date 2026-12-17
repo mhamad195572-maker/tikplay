@@ -47,7 +47,7 @@ section.blk{padding:72px 0}
 .lang-option:hover{background:#ffffff0b;color:var(--tx)}
 .lang-option.active{background:#342713;border-color:#5a421d;color:#f2bd50;font-weight:800}
 .lang-check{position:absolute;inset-inline-start:10px;color:#f2bd50;font-size:17px;font-weight:900}
-@media(max-width:480px){.lang-panel{inset-inline-start:auto;inset-inline-end:-4px;width:min(350px,calc(100vw - 28px));max-height:68vh}.lang-option{font-size:13px;min-height:42px;padding-inline:22px 7px}}
+@media(max-width:480px){.lang-panel{position:fixed;top:calc(64px + env(safe-area-inset-top) + 8px);inset-inline-start:auto;inset-inline-end:14px;width:min(370px,calc(100vw - 28px));max-height:min(68dvh,calc(100dvh - 92px));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}.lang-option{font-size:13px;min-height:42px;padding-inline:22px 7px}}
 
 @media(max-width:760px){.nav nav{display:none}}
 
