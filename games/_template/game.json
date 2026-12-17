@@ -1,0 +1,11 @@
+{
+  "id": "my-game",
+  "status": "live",
+  "category": "general",
+  "emoji": "🎮",
+  "colors": ["#ff7a1a", "#6a1b9a"],
+  "title": { "ar": "لعبتي", "en": "My Game" },
+  "desc": { "ar": "وصف قصير للعبة.", "en": "A short description of the game." },
+  "tags": ["chat", "gifts"],
+  "addedAt": "2026-01-01"
+}

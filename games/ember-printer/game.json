@@ -1,0 +1,14 @@
+{
+  "id": "ember-printer",
+  "status": "live",
+  "category": "idle",
+  "emoji": "🖨️",
+  "colors": ["#ff7a1a", "#8a1c4a"],
+  "title": { "ar": "طابعة الجمر", "en": "Ember Printer" },
+  "desc": {
+    "ar": "طابعة تجلس على المدفأة وتطبع تعليقات المشاهدين وهداياهم بصورهم، ثم تُلقي الورقة في النار.",
+    "en": "A printer on a fireplace prints viewers' comments and gifts with their photos, then feeds each page to the fire."
+  },
+  "tags": ["comments", "gifts", "avatars"],
+  "addedAt": "2026-12-16"
+}

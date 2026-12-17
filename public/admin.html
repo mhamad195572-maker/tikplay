@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TikPlay — لوحة الإدارة</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<meta name="robots" content="noindex">
+<style>@font-face{font-family:"Tajawal";font-weight:400 800;src:url(/assets/fonts/tajawal-arabic-700-normal.woff2) format("woff2");unicode-range:U+0600-06FF}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0e1a;color:#eef2ff;font-family:"Tajawal",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.5}
+header{padding:16px 20px;background:#121829;border-bottom:1px solid #242d48;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;color:#2ee6a6}
+header a{color:#97a3c2;font-size:14px}
+main{display:grid;gap:16px;padding:16px;max-width:1100px;margin:auto;grid-template-columns:1fr 1fr}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+section{background:#121829;border:1px solid #242d48;border-radius:14px;padding:14px;min-width:0}
+section.wide{grid-column:1/-1}
+h2{font-size:15px;margin:0 0 10px;color:#ffb020}
+input,select,button{font:inherit;color:inherit;background:#1a2238;border:1px solid #2d3757;border-radius:8px;padding:8px 10px}
+input:focus,select:focus{outline:2px solid #2ee6a6}
+button{cursor:pointer;background:#2ee6a6;border-color:#2ee6a6;color:#04121a;font-weight:700}
+button.sec{background:#1a2238;border-color:#2d3757;color:#eef2ff;font-weight:400}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input{flex:1;min-width:140px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stat{background:#1a2238;border-radius:10px;padding:8px;text-align:center}
+.stat b{display:block;font-size:20px;color:#ffb020}
+.stat span{font-size:12px;color:#97a3c2}
+#msg{margin-top:8px;font-size:13px;color:#97a3c2;min-height:20px}
+#msg.err{color:#ff7a7a}
+ul{list-style:none;margin:0;padding:0}
+#feed{max-height:320px;overflow:auto}
+#feed li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1f2740;font-size:14px}
+#feed img,#feed .ph{width:28px;height:28px;border-radius:50%;flex:none;background:#2d3757;object-fit:cover}
+.k{font-size:11px;padding:1px 6px;border-radius:6px;background:#242d48;color:#ffb020;flex:none}
+#lb li{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1f2740;font-size:14px}
+#lb li b{color:#ffb020}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:start;color:#97a3c2;font-weight:500;padding:4px}
+td{padding:3px}
+td input,td select{width:100%;padding:5px 6px}
+td.c{text-align:center}
+.link{direction:ltr;text-align:left;font-size:13px;word-break:break-all;background:#1a2238;border-radius:8px;padding:8px;margin:6px 0}
+.pill{font-size:12px;padding:2px 8px;border-radius:999px;background:#242d48}
+.pill.on{background:#0f5a44}
+.hint{font-size:12px;color:#97a3c2;margin-top:6px}
+.utab{overflow:auto;max-height:340px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/assets/logo.svg" alt="" style="width:26px;height:26px;vertical-align:-6px;margin-inline-end:8px">TikPlay — إدارة</h1>
+  <span class="pill" id="pill">غير متصل</span>
+  <span class="pill" id="demo" hidden>وضع التجربة</span>
+  <a href="/">الموقع</a>
+</header>
+<main>
+  <section>
+    <h2>الاتصال بالبث</h2>
+    <div class="row">
+      <input id="user" placeholder="اسم مستخدم TikTok" dir="ltr" autocomplete="off">
+      <button id="go">اتصال</button>
+    </div>
+    <div id="msg"></div>
+    <div class="stats">
+      <div class="stat"><b id="sv">0</b><span>مشاهدون</span></div>
+      <div class="stat"><b id="sl">0</b><span>إعجابات</span></div>
+      <div class="stat"><b id="sf">–</b><span>متابعون</span></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="sec" id="demoBtn" hidden>🎁 هدية تجريبية</button></div>
+  </section>
+
+  <section>
+    <h2>روابط العرض</h2>
+    <div class="row"><select id="gsel"></select></div>
+    <div class="link" id="ovl">—</div>
+    <div class="row"><button class="sec" id="cp">نسخ رابط OBS</button><button class="sec" id="op">معاينة</button></div>
+    <div class="hint">لا تشارك رابط OBS علناً إذا كان فيه مفتاح الوصول. العملاء المشتركون لهم روابط خاصة من صفحة حسابهم.</div>
+  </section>
+
+  <section>
+    <h2>الأحداث المباشرة</h2>
+    <ul id="feed"></ul>
+  </section>
+
+  <section>
+    <h2>🏆 المتصدرون <button class="sec" id="reset" style="float:left;padding:3px 8px;font-size:12px">تصفير</button></h2>
+    <ul id="lb"></ul>
+  </section>
+
+  <section class="wide">
+    <h2>العملاء</h2>
+    <div class="row" style="margin-bottom:8px">
+      <input id="gem" placeholder="بريد العميل لمنحه وصولاً مجانياً" dir="ltr">
+      <input id="gdays" type="number" min="0" max="3650" value="30" style="max-width:90px;flex:none">
+      <button id="grant">منح أيام (0 = إلغاء)</button>
+      <button class="sec" id="resetpw">كلمة مرور مؤقتة</button>
+    </div>
+    <div class="utab"><table><thead><tr><th>البريد</th><th>TikTok</th><th>الحالة</th><th>الخطة</th><th>ينتهي</th><th>سُجّل</th></tr></thead><tbody id="users"></tbody></table></div>
+  </section>
+
+  <section class="wide">
+    <h2>قواعد التفاعل (عامة لكل الغرف)</h2>
+    <table>
+      <thead><tr><th>مفعّلة</th><th>الحدث</th><th>يحتوي</th><th>الإجراء</th><th>القيمة</th><th>الرسالة ({user} {comment} {gift})</th><th></th></tr></thead>
+      <tbody id="rules"></tbody>
+    </table>
+    <div class="row" style="margin-top:10px"><button class="sec" id="add">+ قاعدة</button><button id="save">حفظ القواعد</button></div>
+  </section>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const K = new URLSearchParams(location.search).get('k') || '';
+const HDR = K ? { 'x-access-key': K } : {};
+let room = '', ws = null, retry = 0, rules = [], gamesList = [];
+
+async function api(path, opt = {}) {
+  const r = await fetch(path, { ...opt, credentials: 'same-origin', headers: { ...HDR, 'content-type': 'application/json', ...(opt.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+function say(t, err) { const m = $('msg'); m.textContent = t || ''; m.className = err ? 'err' : ''; }
+const validUser = u => /^[A-Za-z0-9._]{2,40}$/.test(u);
+const keyQ = () => K ? '&k=' + encodeURIComponent(K) : '';
+
+async function connect() {
+  const u = $('user').value.trim().replace(/^@/, '');
+  if (!validUser(u)) return say('اكتب اسم حساب صحيحاً (حروف إنجليزية وأرقام . _)', true);
+  try { localStorage.setItem('tp_user', u); } catch {}
+  say('جارٍ الاتصال…');
+  try { await api('/api/connect?user=' + encodeURIComponent(u), { method: 'POST' }); }
+  catch (e) { return say(e.message, true); }
+  room = u; say(''); links(); openWS(); loadLB();
+}
+function gameUrl(extra = '') { const g = $('gsel').value || 'ember-printer'; return `${location.origin}/games/${g}/?u=${encodeURIComponent(room)}${keyQ()}${extra}`; }
+function links() { if (!room) return; $('ovl').textContent = gameUrl(); }
+function openWS() {
+  if (ws) { ws.onclose = null; ws.close(); }
+  const w = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live?u=${encodeURIComponent(room)}${keyQ()}`);
+  w.onopen = () => { retry = 0; };
+  w.onmessage = e => { try { onMsg(JSON.parse(e.data)); } catch {} };
+  w.onclose = e => { $('pill').textContent = 'غير متصل'; $('pill').classList.remove('on'); if (ws === w && !(e.code >= 4400 && e.code < 4500)) setTimeout(openWS, Math.min(15000, 1000 + retry++ * 1500)); };
+}
+const fmt = n => n == null ? '–' : Number(n).toLocaleString('en');
+function onMsg(m) {
+  switch (m.type) {
+    case 'hello':
+      $('pill').textContent = m.connected ? 'متصل بالبث' : 'بانتظار البث'; $('pill').classList.toggle('on', !!m.connected);
+      $('sv').textContent = fmt(m.viewers); $('sl').textContent = fmt(m.likes); $('sf').textContent = fmt(m.followers);
+      if (m.fake) { $('demo').hidden = false; $('demoBtn').hidden = false; }
+      break;
+    case 'status': say(m.message, true); break;
+    case 'viewers': $('sv').textContent = fmt(m.viewerCount); break;
+    case 'like': $('sl').textContent = fmt(m.totalLikeCount); break;
+    case 'leaderboard': renderLB(m.leaderboard); break;
+    case 'rules-updated': loadRules(); break;
+    case 'chat': case 'gift': case 'follow': case 'share': feed(m); break;
+    case 'stream-end': say('انتهى البث'); break;
+  }
+}
+function feed(m) {
+  const li = document.createElement('li');
+  let av;
+  if (m.profilePictureUrl && /^https:\/\//.test(m.profilePictureUrl)) { av = document.createElement('img'); av.referrerPolicy = 'no-referrer'; av.src = m.profilePictureUrl; av.onerror = () => av.replaceWith(Object.assign(document.createElement('div'), { className: 'ph' })); }
+  else av = Object.assign(document.createElement('div'), { className: 'ph' });
+  const k = document.createElement('span'); k.className = 'k'; k.textContent = { chat: 'تعليق', gift: 'هدية', follow: 'متابعة', share: 'مشاركة' }[m.type];
+  const n = document.createElement('b'); n.textContent = m.nickname || m.uniqueId || 'ضيف'; n.dir = 'auto';
+  const t = document.createElement('span'); t.dir = 'auto';
+  t.textContent = m.type === 'chat' ? m.comment : m.type === 'gift' ? `${m.giftName} ×${m.repeatCount || 1}` : '';
+  li.append(av, k, n, t);
+  const f = $('feed'); f.prepend(li); while (f.children.length > 60) f.lastChild.remove();
+}
+
+function renderLB(rows) {
+  const ul = $('lb'); ul.textContent = '';
+  (rows || []).slice(0, 10).forEach((r, i) => {
+    const li = document.createElement('li');
+    const a = document.createElement('span'); a.textContent = `${i + 1}. ${r.nickname}`; a.dir = 'auto';
+    const b = document.createElement('b'); b.textContent = `${r.points}`; li.append(a, b); ul.appendChild(li);
+  });
+  if (!ul.children.length) ul.textContent = 'لا نقاط بعد';
+}
+async function loadLB() { if (!room) return; try { renderLB((await api('/api/leaderboard?user=' + encodeURIComponent(room))).leaderboard); } catch {} }
+$('reset').onclick = async () => {
+  if (!room) return say('اتصل بغرفة أولاً', true);
+  if (!confirm('تصفير نقاط ' + room + '؟')) return;
+  try { await api('/api/leaderboard/reset?user=' + encodeURIComponent(room), { method: 'POST' }); } catch (e) { say(e.message, true); }
+};
+
+/* العملاء */
+const D = ms => ms ? new Date(ms).toLocaleDateString('en-GB') : '–';
+async function loadUsers() {
+  try {
+    const { users } = await api('/api/admin/users'); const tb = $('users'); tb.textContent = '';
+    users.forEach(u => {
+      const tr = document.createElement('tr');
+      [u.email, u.tiktokUser || '–', u.status + (u.active ? ' ✓' : ''), u.plan || '–', D(u.until), D(u.createdAt)].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+  } catch (e) { say(e.message, true); }
+}
+$('grant').onclick = async () => {
+  try { await api('/api/admin/grant', { method: 'POST', body: JSON.stringify({ email: $('gem').value, days: Number($('gdays').value) }) }); say('تم ✓'); loadUsers(); }
+  catch (e) { say(e.message, true); }
+};
+
+$('resetpw').onclick = async () => {
+  const em = $('gem').value.trim(); if (!em) return say('اكتب بريد العميل أولاً', true);
+  if (!confirm('سيُنشأ كلمة مرور مؤقتة لـ ' + em + ' وتُلغى جلساته. متابعة؟')) return;
+  try { const r = await api('/api/admin/reset-password', { method: 'POST', body: JSON.stringify({ email: em }) }); prompt('كلمة المرور المؤقتة (أرسلها للعميل ليغيّرها فوراً):', r.temporaryPassword); }
+  catch (e) { say(e.message, true); }
+};
+
+/* القواعد */
+const EV = ['gift', 'chat', 'follow', 'share', 'like'], EVN = { gift: 'هدية', chat: 'تعليق', follow: 'متابعة', share: 'مشاركة', like: 'إعجاب' };
+const AC = ['announce', 'points', 'effect'], ACN = { announce: 'إعلان', points: 'نقاط', effect: 'مؤثر' };
+function sel(opts, names, v) { const s = document.createElement('select'); opts.forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = names[o]; if (o === v) op.selected = true; s.appendChild(op); }); return s; }
+function inp(v, max, ph) { const i = document.createElement('input'); i.value = v ?? ''; i.maxLength = max; if (ph) i.placeholder = ph; return i; }
+function renderRules() {
+  const tb = $('rules'); tb.textContent = '';
+  rules.forEach((r, idx) => {
+    const tr = document.createElement('tr');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!r.enabled; cb.onchange = () => r.enabled = cb.checked;
+    const ev = sel(EV, EVN, r.event); ev.onchange = () => r.event = ev.value;
+    const mt = inp(r.match, 80, '* = الكل'); mt.oninput = () => r.match = mt.value;
+    const ac = sel(AC, ACN, r.action); ac.onchange = () => r.action = ac.value;
+    const vl = inp(r.value, 40); vl.oninput = () => r.value = vl.value;
+    const ms = inp(r.message, 240); ms.oninput = () => r.message = ms.value;
+    const del = document.createElement('button'); del.className = 'sec'; del.textContent = '✕'; del.onclick = () => { rules.splice(idx, 1); renderRules(); };
+    [cb, ev, mt, ac, vl, ms, del].forEach((el, i) => { const td = document.createElement('td'); if (i === 0 || i === 6) td.className = 'c'; td.appendChild(el); tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+async function loadRules() { try { rules = await api('/api/rules'); renderRules(); } catch (e) { say(e.message, true); } }
+$('add').onclick = () => { if (rules.length >= 100) return; rules.push({ id: 'rule-' + Date.now().toString(36), enabled: true, event: 'gift', match: '*', action: 'announce', value: 0, message: '{user}' }); renderRules(); };
+$('save').onclick = async () => {
+  try { const j = await api('/api/rules', { method: 'PUT', body: JSON.stringify({ rules }) }); rules = j.rules; renderRules(); say('تم حفظ القواعد ✓'); setTimeout(() => say(''), 2500); }
+  catch (e) { say(e.message, true); }
+};
+
+$('go').onclick = connect;
+$('user').onkeydown = e => { if (e.key === 'Enter') connect(); };
+$('gsel').onchange = links;
+$('cp').onclick = async () => { if (!room) return say('اتصل بغرفة أولاً', true); try { await navigator.clipboard.writeText(gameUrl()); say('تم النسخ ✓'); setTimeout(() => say(''), 2000); } catch { say('انسخ الرابط يدوياً', true); } };
+$('op').onclick = () => { if (!room) return say('اتصل بغرفة أولاً', true); window.open(gameUrl('&bg=1'), '_blank'); };
+$('demoBtn').onclick = () => api('/api/demo?user=' + encodeURIComponent(room), { method: 'POST' }).catch(e => say(e.message, true));
+try { $('user').value = localStorage.getItem('tp_user') || ''; } catch {}
+fetch('/api/games').then(r => r.json()).then(j => { gamesList = j.games.filter(g => g.status === 'live'); gamesList.forEach(g => { const o = document.createElement('option'); o.value = g.id; o.textContent = g.title.ar; $('gsel').appendChild(o); }); links(); });
+api('/api/state').then(s => { if (s.fake) $('demo').hidden = false; }).catch(e => say(e.message === 'للمشرف فقط' || /HTTP 40/.test(e.message) || e.message.includes('مفتاح') ? 'هذه الصفحة للمشرف: افتحها بـ ?k=مفتاح_المشرف أو سجّل الدخول ببريد مشرف.' : e.message, true));
+loadRules(); loadUsers();
+</script>
+</body>
+</html>

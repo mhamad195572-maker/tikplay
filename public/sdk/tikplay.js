@@ -1,0 +1,95 @@
+/* TikPlay Game SDK — يربط أي لعبة بأحداث البث.
+ *
+ *   TikPlay.start({
+ *     chat(e){}, gift(e){}, follow(e){}, share(e){}, like(e){}, viewers(e){},
+ *     leaderboard(rows){}, action(a){} /* إجراءات القواعد: announce|points|effect *​/,
+ *     hello(h){}, status(text){}, end(){}, any(msg){}
+ *   });
+ *
+ * الرابط: ?u=USERNAME&k=KEY للبث الحقيقي، أو ?demo=1 لأحداث تجريبية محلية بلا خادم.
+ * ?bg=1 يضيف خلفية (للمعاينة)؛ بدونها تكون الصفحة شفافة لـ OBS.
+ */
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var params = {
+    user: (q.get('u') || '').replace(/^@/, ''), key: q.get('k') || '',
+    demo: q.get('demo') === '1', bg: q.get('bg') === '1' || q.get('demo') === '1'
+  };
+  if (params.bg) document.documentElement.classList.add('bg');
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  /* صورة الحساب (أو دائرة بالحرف الأول إن لم تتوفر/فشلت) — textContent فقط، آمن من XSS */
+  function avatarEl(ev, cls) {
+    var nm = (ev && (ev.nickname || ev.uniqueId)) || '?';
+    var hue = Array.from(nm).reduce(function (a, c) { return a + c.charCodeAt(0); }, 0) % 360;
+    function fallback() {
+      var d = document.createElement('div'); d.className = cls || 'av';
+      d.style.background = 'hsl(' + hue + ' 55% 50%)'; d.textContent = Array.from(nm)[0].toUpperCase(); return d;
+    }
+    var url = ev && ev.profilePictureUrl;
+    if (url && /^https:\/\//.test(url)) {
+      var i = document.createElement('img'); i.className = cls || 'av'; i.referrerPolicy = 'no-referrer'; i.alt = '';
+      i.src = url; i.onerror = function () { i.replaceWith(fallback()); }; return i;
+    }
+    return fallback();
+  }
+  /* يكبّر/يصغّر عنصراً بحجم ثابت ليناسب الشاشة */
+  function fit(el, w, h, max) {
+    function f() { el.style.setProperty('--s', Math.min(innerWidth / w, innerHeight / h, max || 1.6)); }
+    addEventListener('resize', f); f();
+  }
+
+  /* ---------- وضع التجربة المحلي ---------- */
+  function demo(dispatch) {
+    var names = ['Ayman_123', 'Lina_88', 'SaraDream', 'Rania_22', 'Ali.K', 'Omar_VIP', 'Nour', 'Maya'];
+    var comments = ['مرحبا بالجميع 👋', 'يلا نبدأ!', 'من سيفوز اليوم؟', 'Hello from Cairo', 'ما شاء الله 🔥', 'GG!', 'أحلى بث', 'Love this game ❤️'];
+    var gifts = [['Rose', 1, 1], ['Heart', 5, 1], ['Finger Heart', 5, 3], ['Gold', 100, 1], ['Lion', 29999, 1]];
+    var pts = {}, n = 0, likes = 0, viewers = 88;
+    dispatch({ type: 'hello', room: 'demo', fake: true, connected: true, viewers: viewers, likes: 0, followers: 1200 });
+    function ev(extra, name) { return Object.assign({ nickname: name, uniqueId: name, userId: name, profilePictureUrl: '' }, extra); }
+    function award(name, amount) {
+      pts[name] = (pts[name] || 0) + amount;
+      dispatch({ type: 'leaderboard', leaderboard: Object.keys(pts).map(function (k) { return { nickname: k, points: pts[k] }; }).sort(function (a, b) { return b.points - a.points; }).slice(0, 10) });
+    }
+    return setInterval(function () {
+      n++; var name = names[n % names.length];
+      dispatch(ev({ type: 'chat', comment: comments[n % comments.length] }, name)); award(name, 1);
+      likes += 3; dispatch({ type: 'like', likeCount: 3, totalLikeCount: likes });
+      viewers += (n % 5) - 2; dispatch({ type: 'viewers', viewerCount: viewers });
+      if (n % 3 === 0) {
+        var g = gifts[(n / 3) % gifts.length | 0];
+        dispatch(ev({ type: 'gift', giftName: g[0], diamondCount: g[1], repeatCount: g[2] }, name)); award(name, g[1] > 50 ? 20 : 5);
+        if (g[0] === 'Lion') dispatch({ type: 'rule-action', action: 'announce', message: '🦁 ' + name + ' أطلق هدية الأسد!' });
+      }
+      if (n % 7 === 0) dispatch(ev({ type: 'follow' }, name));
+      if (n % 11 === 0) dispatch(ev({ type: 'share' }, name));
+    }, 2300);
+  }
+
+  /* ---------- الاتصال ---------- */
+  function start(h) {
+    h = h || {};
+    function dispatch(m) {
+      if (h.any) h.any(m);
+      var fn = ({ hello: h.hello, status: h.status && function (x) { h.status(x.message); }, chat: h.chat, gift: h.gift, follow: h.follow, share: h.share,
+        like: h.like, viewers: h.viewers, leaderboard: h.leaderboard && function (x) { h.leaderboard(x.leaderboard); }, 'rule-action': h.action,
+        'stream-end': h.end })[m.type];
+      if (fn) try { fn(m); } catch (e) { console.error(e); }
+    }
+    if (params.demo) { demo(dispatch); return; }
+    var say = function (t) { if (h.status) h.status(t); };
+    if (!params.user) { say('أضف ?u=USERNAME&k=KEY إلى الرابط — أو ?demo=1 للتجربة'); return; }
+    var retry = 0;
+    (function open() {
+      var ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/live?u=' + encodeURIComponent(params.user) + (params.key ? '&k=' + encodeURIComponent(params.key) : ''));
+      ws.onopen = function () { retry = 0; };
+      ws.onmessage = function (e) { try { dispatch(JSON.parse(e.data)); } catch (_) {} };
+      ws.onclose = function (e) {
+        if (e.code >= 4400 && e.code < 4500) return;   // رفض نهائي: الرسالة وصلت عبر status
+        setTimeout(open, Math.min(15000, 1000 + retry++ * 1500));
+      };
+    })();
+  }
+  window.TikPlay = { params: params, sleep: sleep, avatarEl: avatarEl, fit: fit, start: start };
+})();

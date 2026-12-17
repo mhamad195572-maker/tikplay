@@ -1,0 +1,2 @@
+{ "id": "gift-tower", "status": "soon", "category": "arcade", "emoji": "🏗️", "colors": ["#2dd4bf", "#1d4ed8"],
+  "title": { "ar": "برج الهدايا", "en": "Gift Tower" }, "desc": { "ar": "كل هدية تضيف طابقاً لبرج يتسابق عليه المشاهدون.", "en": "Every gift adds a floor to a tower viewers race to build." }, "tags": [], "addedAt": "2026-12-17" }

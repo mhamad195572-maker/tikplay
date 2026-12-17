@@ -1,0 +1,2 @@
+{ "id": "comment-quiz", "status": "soon", "category": "trivia", "emoji": "❓", "colors": ["#fbbf24", "#dc2626"],
+  "title": { "ar": "مسابقة التعليقات", "en": "Comment Quiz" }, "desc": { "ar": "سؤال على الشاشة والمشاهدون يجيبون بالتعليقات.", "en": "A question on screen; viewers answer in the comments." }, "tags": [], "addedAt": "2026-12-17" }

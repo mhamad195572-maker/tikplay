@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-ar-title="الدخول — TikPlay" data-en-title="Log in — TikPlay">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الدخول — TikPlay</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0e1a">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header id="nav" class="nav"></header>
+<main class="wrap">
+  <div class="formbox">
+    <div class="tabs"><button id="tLogin" data-ar="دخول" data-en="Log in">دخول</button><button id="tSign" data-ar="حساب جديد" data-en="Sign up">حساب جديد</button></div>
+    <form id="f" novalidate>
+      <div id="nameRow"><label for="name" data-ar="الاسم" data-en="Name">الاسم</label><input class="f" id="name" maxlength="60" autocomplete="name"></div>
+      <label for="email" data-ar="البريد الإلكتروني" data-en="Email">البريد الإلكتروني</label>
+      <input class="f" id="email" type="email" dir="ltr" autocomplete="email" required>
+      <label for="pw" data-ar="كلمة المرور" data-en="Password">كلمة المرور</label>
+      <input class="f" id="pw" type="password" dir="ltr" minlength="8" autocomplete="current-password" required>
+      <p class="mu" id="hint" style="font-size:13px;margin-top:6px"></p>
+      <button class="btn block" id="go" style="margin-top:18px" type="submit"></button>
+      <div class="msg" id="msg"></div>
+      <p class="mu" id="forgot" style="font-size:13px;margin-top:14px"></p>
+    </form>
+  </div>
+</main>
+<footer id="foot"></footer>
+<script src="/assets/site.js"></script>
+<script>
+(() => {
+  const S = TPSite, t = S.t, $ = S.$;
+  let mode = location.pathname === '/signup' ? 'signup' : 'login';
+  const qp = new URLSearchParams(location.search), plan = qp.get('plan');
+  function paint() {
+    $('#tLogin').classList.toggle('on', mode === 'login'); $('#tSign').classList.toggle('on', mode === 'signup');
+    $('#nameRow').style.display = mode === 'signup' ? 'block' : 'none';
+    $('#go').textContent = mode === 'signup' ? t('أنشئ الحساب', 'Create account') : t('دخول', 'Log in');
+    $('#pw').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+    $('#hint').textContent = mode === 'signup' ? t('8 أحرف على الأقل.', 'At least 8 characters.') : '';
+  }
+  $('#tLogin').onclick = () => { mode = 'login'; history.replaceState(null, '', '/login' + location.search); paint(); };
+  $('#tSign').onclick = () => { mode = 'signup'; history.replaceState(null, '', '/signup' + location.search); paint(); };
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const m = $('#msg'), b = $('#go'); m.className = 'msg'; m.textContent = ''; b.disabled = true;
+    try {
+      await S.api('/auth/' + mode, { method: 'POST', body: { name: $('#name').value, email: $('#email').value, password: $('#pw').value } });
+      if (mode === 'signup' && plan && ['monthly', 'yearly'].includes(plan)) {
+        try { const r = await S.api('/billing/checkout', { method: 'POST', body: { plan } }); location.href = r.url; return; } catch {}
+      }
+      location.href = '/account';
+    } catch (err) { m.className = 'msg err'; m.textContent = err.message; b.disabled = false; }
+  };
+  let support = '';
+  S.api('/api/config').then(c => { support = c.support || ''; paint(); }).catch(() => {});
+  const _paint = paint;
+  function paint2() { _paint(); const f = $('#forgot'); f.textContent = ''; if (mode === 'login') { f.append(document.createTextNode(t('نسيت كلمة المرور؟ ', 'Forgot your password? '))); if (support) { const a = S.el('a', '', t('راسل الدعم', 'Email support')); a.href = 'mailto:' + support; a.style.color = 'var(--a1)'; f.appendChild(a); } else f.append(document.createTextNode(t('تواصل مع الدعم لإعادة تعيينها.', 'Contact support to reset it.'))); } }
+  $('#tLogin').onclick = () => { mode = 'login'; history.replaceState(null, '', '/login' + location.search); paint2(); };
+  $('#tSign').onclick = () => { mode = 'signup'; history.replaceState(null, '', '/signup' + location.search); paint2(); };
+  S.onLang(paint2); paint2();
+  S.me().then(u => { if (u) location.replace('/account'); });
+})();
+</script>
+</body>
+</html>

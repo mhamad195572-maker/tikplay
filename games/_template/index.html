@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Game</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#fff}
+  html.bg body{background:#14101f}              /* الخلفية تظهر فقط مع ?bg=1 أو ?demo=1 */
+  #log{position:fixed;inset:12px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+  .row{display:flex;align-items:center;gap:8px;background:#000a;border-radius:12px;padding:6px 10px}
+  .av{width:32px;height:32px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;font-weight:700}
+</style>
+</head>
+<body>
+<div id="log"></div>
+<script src="/sdk/tikplay.js"></script>
+<script>
+const log = document.getElementById('log');
+function add(ev, text) {                       // textContent دائماً: لا تُدخل نصوص المشاهدين كـ HTML
+  const r = document.createElement('div'); r.className = 'row';
+  const t = document.createElement('span'); t.dir = 'auto'; t.textContent = (ev.nickname || '') + ': ' + text;
+  r.append(TikPlay.avatarEl(ev), t); log.appendChild(r);
+  while (log.children.length > 8) log.firstChild.remove();
+}
+TikPlay.start({
+  chat:   e => add(e, e.comment),
+  gift:   e => add(e, '🎁 ' + e.giftName + ' ×' + (e.repeatCount || 1)),
+  follow: e => add(e, '💜 follow'),
+  status: t => add({ nickname: 'system' }, t)
+  // like, share, viewers, leaderboard, action, end, hello, any ... انظر public/sdk/tikplay.js
+});
+</script>
+</body>
+</html>

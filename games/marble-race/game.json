@@ -1,0 +1,2 @@
+{ "id": "marble-race", "status": "soon", "category": "racing", "emoji": "🔮", "colors": ["#a78bfa", "#0ea5e9"],
+  "title": { "ar": "سباق الكرات", "en": "Marble Race" }, "desc": { "ar": "كرات بأسماء المشاهدين تتسابق، والهدايا تعطيها دفعة.", "en": "Marbles named after viewers race; gifts give them a boost." }, "tags": [], "addedAt": "2026-12-17" }

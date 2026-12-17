@@ -1,0 +1,14 @@
+{
+  "id": "heart-rain",
+  "status": "live",
+  "category": "interactive",
+  "emoji": "💗",
+  "colors": ["#ff4d8d", "#5b2bd9"],
+  "title": { "ar": "مطر القلوب", "en": "Heart Rain" },
+  "desc": {
+    "ar": "كل إعجاب يُسقط قلوباً، والهدايا تفجّرها، والمتابعون الجدد يطفون بصورهم على الشاشة.",
+    "en": "Every like drops hearts, gifts make them burst, and new followers float up with their photos."
+  },
+  "tags": ["likes", "follows", "gifts"],
+  "addedAt": "2026-12-16"
+}

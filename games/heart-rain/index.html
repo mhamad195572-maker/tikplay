@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heart Rain — مطر القلوب</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#fff}
+html.bg body{background:linear-gradient(180deg,#1a0b2e,#3b1250 60%,#6b1d57)}
+#world{position:fixed;inset:0;overflow:hidden}
+.heart{position:absolute;top:-60px;will-change:transform;animation:fall linear forwards;filter:drop-shadow(0 2px 6px #0006)}
+@keyframes fall{to{transform:translateY(calc(100vh + 120px)) rotate(var(--r))}}
+.burst{position:absolute;font-size:30px;animation:burst 1.4s ease-out forwards}
+@keyframes burst{from{opacity:1;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3) rotate(var(--r))}}
+.bubble{position:absolute;bottom:-90px;display:flex;align-items:center;gap:8px;background:#000a;border:2px solid #ff8cc0;border-radius:999px;padding:5px 14px 5px 6px;animation:float 5.5s ease-out forwards;white-space:nowrap}
+@keyframes float{0%{transform:translateY(0);opacity:0}10%{opacity:1}85%{opacity:1}100%{transform:translateY(-70vh);opacity:0}}
+.av{width:38px;height:38px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex:none}
+.bubble b{font-size:14px}.bubble small{display:block;font-size:11px;color:#ffb3d4}
+#meter{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000a;border-radius:999px;padding:8px 22px;font-size:22px;font-weight:800;z-index:5}
+#meter span{color:#ff8cc0}
+#chat{position:fixed;left:12px;bottom:12px;width:min(300px,60vw);display:flex;flex-direction:column;gap:6px;z-index:5}
+.msg{background:#000a;border-radius:12px;padding:6px 10px;font-size:14px;animation:in .3s}
+.msg b{color:#ffb3d4}
+@keyframes in{from{opacity:0;transform:translateX(-12px)}}
+#banner{position:fixed;top:70px;left:50%;transform:translate(-50%,-300%);opacity:0;padding:10px 20px;border-radius:14px;background:linear-gradient(135deg,#ff4d8d,#8b3cf0);font-size:20px;font-weight:800;transition:transform .4s cubic-bezier(.2,1.3,.4,1),opacity .3s;z-index:9;text-align:center;max-width:90vw}
+#banner.show{transform:translate(-50%,0);opacity:1}
+#st{position:fixed;right:12px;top:12px;font-size:12px;background:#0007;padding:4px 10px;border-radius:999px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="st"></div>
+<div id="meter">💗 <span id="n">0</span></div>
+<div id="world"></div>
+<div id="chat"></div>
+<div id="banner"></div>
+<script src="/sdk/tikplay.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), world = $('world');
+let total = 0, bt;
+const HEARTS = ['💗', '💖', '💕', '❤️', '💜'];
+function heart(size) {
+  const h = document.createElement('div'); h.className = 'heart'; h.textContent = HEARTS[Math.random() * HEARTS.length | 0];
+  h.style.left = Math.random() * 96 + 'vw'; h.style.fontSize = (size || 20 + Math.random() * 26) + 'px';
+  h.style.setProperty('--r', (Math.random() * 360 - 180) + 'deg'); h.style.animationDuration = (3 + Math.random() * 3) + 's';
+  world.appendChild(h); setTimeout(() => h.remove(), 6500);
+}
+function burst(n, chars) {
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('div'); b.className = 'burst'; b.textContent = chars[i % chars.length];
+    b.style.left = '50%'; b.style.top = '45%';
+    b.style.setProperty('--dx', (Math.random() * 90 - 45) + 'vw'); b.style.setProperty('--dy', (Math.random() * 70 - 35) + 'vh'); b.style.setProperty('--r', (Math.random() * 540 - 270) + 'deg');
+    world.appendChild(b); setTimeout(() => b.remove(), 1500);
+  }
+}
+function banner(t) { if (!t) return; const b = $('banner'); b.textContent = t; b.classList.add('show'); clearTimeout(bt); bt = setTimeout(() => b.classList.remove('show'), 4000); }
+function bubble(ev, sub) {
+  const b = document.createElement('div'); b.className = 'bubble'; b.style.left = (8 + Math.random() * 60) + 'vw';
+  b.appendChild(TikPlay.avatarEl(ev));
+  const t = document.createElement('div'); const n = document.createElement('b'); n.dir = 'auto'; n.textContent = ev.nickname || ev.uniqueId || 'ضيف';
+  const s = document.createElement('small'); s.textContent = sub; t.append(n, s); b.appendChild(t);
+  world.appendChild(b); setTimeout(() => b.remove(), 5600);
+}
+function say(ev) {
+  const c = $('chat'), m = document.createElement('div'); m.className = 'msg';
+  const n = document.createElement('b'); n.dir = 'auto'; n.textContent = (ev.nickname || ev.uniqueId || 'ضيف') + ': ';
+  const t = document.createElement('span'); t.dir = 'auto'; t.textContent = String(ev.comment || '').slice(0, 100); m.append(n, t);
+  c.appendChild(m); while (c.children.length > 5) c.firstChild.remove(); setTimeout(() => m.remove(), 12000);
+}
+TikPlay.start({
+  status: t => { const st = $('st'); st.textContent = t; st.style.display = 'block'; },
+  like: m => {
+    const c = Math.min(m.likeCount || 1, 12); total = Math.max(total + c, m.totalLikeCount || 0); $('n').textContent = total.toLocaleString('en');
+    for (let i = 0; i < c; i++) setTimeout(heart, i * 90);
+  },
+  chat: say,
+  gift: m => { burst(18 + Math.min(40, Math.log10((m.diamondCount || 1) * (m.repeatCount || 1) + 1) * 12 | 0), ['💎', '💖', '✨', '🎁']); bubble(m, `🎁 ${m.giftName || ''}${m.repeatCount > 1 ? ' ×' + m.repeatCount : ''}`); },
+  follow: m => bubble(m, '💜 تابع البث'),
+  share: m => bubble(m, '🔗 شارك البث'),
+  action: m => { if (m.action === 'announce') banner(m.message); else if (m.action === 'effect') { burst(40, ['✨', '💖', '⭐']); banner(m.message); } }
+});
+</script>
+</body>
+</html>

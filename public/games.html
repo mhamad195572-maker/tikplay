@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-ar-title="الألعاب — TikPlay" data-en-title="Games — TikPlay">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الألعاب — TikPlay</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0e1a">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header id="nav" class="nav"></header>
+<section class="blk" style="padding-top:48px">
+  <div class="wrap">
+    <div class="head"><span class="eyebrow" data-ar="المكتبة" data-en="Library">المكتبة</span>
+      <h1 style="font-size:clamp(30px,4vw,44px)" data-ar="ألعاب لبثّك المباشر" data-en="Games for your live stream">ألعاب لبثّك المباشر</h1>
+      <p data-ar="اضغط «جرّب الآن» لتشاهد أي لعبة تعمل بأحداث تجريبية، بلا حساب." data-en="Press “Try it live” to watch any game run on simulated events, no account needed.">اضغط «جرّب الآن» لتشاهد أي لعبة تعمل بأحداث تجريبية، بلا حساب.</p></div>
+    <div class="filters">
+      <input id="q" type="search" data-ar-ph="ابحث عن لعبة…" data-en-ph="Search games…" placeholder="ابحث عن لعبة…">
+      <select id="cat"></select>
+    </div>
+    <div class="grid g3" id="grid"></div>
+    <p class="mu" id="empty" style="display:none;margin-top:20px"></p>
+  </div>
+</section>
+<footer id="foot"></footer>
+<script src="/assets/site.js"></script>
+<script>
+(async () => {
+  const S = TPSite, t = S.t;
+  const all = await S.games();
+  const CAT = { idle: ['هادئة', 'Idle'], interactive: ['تفاعلية', 'Interactive'], arcade: ['أركيد', 'Arcade'], trivia: ['مسابقات', 'Trivia'], racing: ['سباقات', 'Racing'], general: ['عامة', 'General'] };
+  const label = c => CAT[c] ? t(CAT[c][0], CAT[c][1]) : c;
+  function render() {
+    const cat = S.$('#cat'), keep = cat.value || '';
+    cat.textContent = '';
+    const o0 = S.el('option', '', t('كل الأنواع', 'All categories')); o0.value = ''; cat.appendChild(o0);
+    [...new Set(all.map(g => g.category))].forEach(c => { const o = S.el('option', '', label(c)); o.value = c; cat.appendChild(o); });
+    cat.value = keep;
+    const q = S.$('#q').value.trim().toLowerCase();
+    const list = all.filter(g => (!cat.value || g.category === cat.value) && (!q || (g.title.ar + ' ' + g.title.en + ' ' + g.desc.ar + ' ' + g.desc.en + ' ' + g.tags.join(' ')).toLowerCase().includes(q)));
+    const grid = S.$('#grid'); grid.textContent = ''; list.forEach(g => grid.appendChild(S.gameCard(g)));
+    const e = S.$('#empty'); e.style.display = list.length ? 'none' : 'block'; e.textContent = t('لا نتائج مطابقة.', 'No matching games.');
+  }
+  S.$('#q').oninput = render; S.$('#cat').onchange = render; S.onLang(render); render();
+})();
+</script>
+</body>
+</html>

@@ -1,137 +1,230 @@
-// TikPlay live-gifts server
-// Browser (game)  <--WebSocket /live?u=handle-->  this server  <--TikTok LIVE-->
+import 'dotenv/config';
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
+import { identify, canRoom, roomOf, entitledById, jsonStore } from './lib/users.js';
+import { handleSite } from './lib/site.js';
 
-const VERSION = '2.2';
-const PORT = process.env.PORT || 3000;
-const FAKE = process.env.FAKE === '1'; // local test mode, no TikTok connection
-const ALLOWED = (process.env.ALLOWED_ORIGINS || 'https://tikplay.mhamad195572.workers.dev,http://localhost:3000')
-  .split(',').map(s => s.trim()).filter(Boolean);
-const MAX_ROOMS = +process.env.MAX_ROOMS || 10;
-const MAX_CLIENTS = +process.env.MAX_CLIENTS || 20;
-const IDLE_MS = 60_000;
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 3000);
+const FAKE = process.env.FAKE === '1';
+const DEFAULT_USER = (process.env.TIKTOK_USERNAME || '').replace(/^@/, '');
+const MAX_ROOMS = Math.max(1, Number(process.env.MAX_ROOMS || 10));
+const SIGN_KEY = process.env.EULER_API_KEY || '';
+const DATA = path.join(ROOT, 'data');
+const RULES_FILE = path.join(DATA, 'rules.json');
+const SCORES_FILE = path.join(DATA, 'scores.json');
+fs.mkdirSync(DATA, { recursive: true });
+let rules = loadRules();
+let scores = loadScores();
+const RR = jsonStore('room-rules.json', () => ({}));
+const roomRules = RR.data;   // { room: rules[] } — قواعد خاصة بكل غرفة، وإلا تُستخدم القواعد الافتراضية العامة
+const rooms = new Map();
+const clients = new Set();
+const stats = { startedAt: Date.now(), events: 0, errors: 0 };
+const rateBuckets = new Map();
 
-const rooms = new Map(); // handle -> { h, clients:Set, conn, timer, retry, fakeTimer }
-
-const clean = x => String(x || '').trim().replace(/^@/, '');
-const valid = h => /^[A-Za-z0-9._]{2,30}$/.test(h);
-const send = (ws, o) => { try { if (ws.readyState === 1) ws.send(JSON.stringify(o)); } catch {} };
-const bcast = (room, o) => room.clients.forEach(c => send(c, o));
-const pic = u => u?.profilePicture?.url || u?.profilePicture?.urls?.[0] || u?.avatarThumb?.urlList?.[0] || '';
-
-function onGift(room, d) {
-  const gd = d.giftDetails || {};
-  // streakable gifts (type 1) fire many times while the streak runs: print once, when it ends
-  if (gd.giftType === 1 && !d.repeatEnd) return;
-  const u = d.user || {};
-  const rc = Math.max(1, d.repeatCount || 1);
-  bcast(room, { type: 'gift', data: {
-    n: u.nickname || u.uniqueId || 'Guest',
-    giftName: gd.giftName || '',
-    diamonds: (gd.diamondCount || 0) * rc,
-    img: pic(u)
-  } });
+function loadRules() {
+  try { const x = JSON.parse(fs.readFileSync(RULES_FILE, 'utf8')); return Array.isArray(x) ? x : defaultRules(); }
+  catch { return defaultRules(); }
 }
-
-async function connect(room) {
-  if (room.stopped) return;
-  const conn = new TikTokLiveConnection(room.h, process.env.EULER_API_KEY ? { apiKey: process.env.EULER_API_KEY } : {});
-  room.conn = conn;
-  conn.on(WebcastEvent.GIFT, d => onGift(room, d));
-  // free events: follow / like / share / join / chat (throttled)
-  const ev = (k, d, extra = {}) => {
-    const now = Date.now();
-    if (now - (room.evT || 0) < 40) return; // max ~25 events/sec per room
-    room.evT = now;
-    const u = d.user || {}, n = u.nickname || u.uniqueId || 'Guest';
-    if (k === 'like') { // one like message per user every 8s
-      room.lk = room.lk || new Map();
-      if (now - (room.lk.get(n) || 0) < 8000) return;
-      room.lk.set(n, now); if (room.lk.size > 500) room.lk.clear();
-    }
-    bcast(room, { type: 'event', data: { k, n, img: pic(u), ...extra } });
-  };
-  conn.on(WebcastEvent.FOLLOW, d => ev('follow', d));
-  conn.on(WebcastEvent.SHARE, d => ev('share', d));
-  conn.on(WebcastEvent.LIKE, d => ev('like', d, { count: d.likeCount || 1 }));
-  conn.on(WebcastEvent.MEMBER, d => ev('join', d));
-  conn.on(WebcastEvent.CHAT, d => ev('chat', d, { text: String(d.comment || '').slice(0, 60) }));
-  conn.on(ControlEvent.DISCONNECTED, () => { bcast(room, { type: 'status', text: '⚠️ انقطع الاتصال بالبث — إعادة المحاولة' }); retry(room); });
-  conn.on(ControlEvent.ERROR, e => console.log(`[${room.h}] error:`, e?.message || e));
-  try {
-    const st = await conn.connect();
-    room.retry = 0;
-    console.log(`[${room.h}] connected, room ${st?.roomId ?? '?'}`);
-    bcast(room, { type: 'status', text: '🟢 متصل ببث @' + room.h + ' — بانتظار الهدايا' });
-  } catch (e) {
-    const msg = String(e?.message || e);
-    console.log(`[${room.h}] connect failed:`, msg);
-    const hint = /room id|sigi/i.test(msg)
-      ? (process.env.EULER_API_KEY ? ' — تحقق من صلاحية مفتاح EULER_API_KEY ومن أن البث شغّال' : ' — تيك توك يحجب عنوان الخادم، يلزم مفتاح EULER_API_KEY')
-      : ' (هل البث شغّال؟)';
-    bcast(room, { type: 'status', text: '⚠️ تعذر الاتصال ببث @' + room.h + hint + ' — سنعيد المحاولة' });
-    retry(room);
-  }
+function saveRules() { fs.writeFileSync(RULES_FILE, JSON.stringify(rules, null, 2)); }
+function loadScores() { try { const x = JSON.parse(fs.readFileSync(SCORES_FILE, 'utf8')); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; } catch { return {}; } }
+function saveScores() { fs.writeFileSync(SCORES_FILE, JSON.stringify(scores, null, 2)); }
+function awardPoints(room, event, amount, message) {
+  const userId = String(event.userId || event.uniqueId || event.nickname || 'guest').slice(0, 100);
+  const nickname = String(event.nickname || event.uniqueId || 'ضيف').slice(0, 80);
+  scores[room] ||= {}; scores[room][userId] ||= { userId, nickname, points: 0, gifts: 0, diamonds: 0 };
+  const row = scores[room][userId]; row.nickname = nickname; row.points = Math.max(0, row.points + amount);
+  if (event.type === 'gift') { row.gifts += 1; row.diamonds += Math.max(0, Number(event.diamondCount || 0) * Number(event.repeatCount || 1)); }
+  saveScores();
+  const leaderboard = Object.values(scores[room]).sort((a,b) => b.points-a.points).slice(0,10);
+  broadcast({ type: 'leaderboard', leaderboard, room }, room);
+  broadcast({ type: 'rule-action', action: 'points', value: amount, total: row.points, nickname, userId, message, source: event }, room);
 }
-function retry(room) {
-  if (room.stopped || !room.clients.size) return;
-  try { room.conn?.disconnect(); } catch {}
-  const wait = Math.min(60, 5 * 2 ** room.retry++);
-  clearTimeout(room.rt); room.rt = setTimeout(() => connect(room), wait * 1000);
-}
-function stop(room) {
-  room.stopped = true; clearTimeout(room.rt); clearInterval(room.fakeTimer);
-  try { room.conn?.disconnect(); } catch {}
-  rooms.delete(room.h);
-  console.log(`[${room.h}] closed`);
-}
-function join(h, ws) {
-  let room = rooms.get(h);
-  if (!room) {
-    if (rooms.size >= MAX_ROOMS) return false;
-    room = { h, clients: new Set(), conn: null, retry: 0, stopped: false };
-    rooms.set(h, room);
-    if (FAKE) {
-      const G = [['Rose', 1], ['Heart', 5], ['Finger Heart', 5], ['Gold', 100], ['Lion', 1000]];
-      let i = 0;
-      room.fakeTimer = setInterval(() => { const g = G[i++ % 5];
-        bcast(room, { type: 'gift', data: { n: 'Tester' + i, giftName: g[0], diamonds: g[1] } }); }, 4000);
-    } else connect(room);
-  }
-  if (room.clients.size >= MAX_CLIENTS) return false;
-  clearTimeout(room.timer);
-  room.clients.add(ws);
-  ws.on('close', () => {
-    room.clients.delete(ws);
-    if (!room.clients.size) room.timer = setTimeout(() => stop(room), IDLE_MS);
+function sanitizeRules(list) {
+  return list.map((r, i) => {
+    if (!r || typeof r !== 'object') throw new Error('قاعدة غير صالحة');
+    const event = ['gift','chat','follow','share','like'].includes(r.event) ? r.event : 'gift';
+    const action = ['announce','points','effect'].includes(r.action) ? r.action : 'announce';
+    const value = action === 'points' ? Math.max(0, Math.min(100000, Math.floor(Number(r.value) || 1))) : String(r.value || 'spark').slice(0, 40);
+    return { id: String(r.id || `rule-${i}`).slice(0, 60), enabled: !!r.enabled, event, match: String(r.match || '*').slice(0, 80), action, value, message: String(r.message || '').slice(0, 240) };
   });
+}
+function defaultRules() { return [
+  { id: 'rose-points', enabled: true, event: 'gift', match: 'rose', action: 'points', value: 1, message: '🌹 {user} أرسل وردة! +1 نقطة' },
+  { id: 'lion-boss', enabled: true, event: 'gift', match: 'lion', action: 'announce', value: 0, message: '🦁 {user} أطلق هدية الأسد!' },
+  { id: 'follow-welcome', enabled: true, event: 'follow', match: '*', action: 'announce', value: 0, message: '💜 أهلاً بالمتابع الجديد {user}!' },
+  { id: 'chat-keyword', enabled: false, event: 'chat', match: 'hello', action: 'announce', value: 0, message: '💬 {user}: {comment}' }
+]; }
+function safeJson(res, code, data) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); }
+function broadcast(payload, room = null) {
+  const data = JSON.stringify(payload);
+  for (const ws of clients) if (ws.readyState === 1 && (!room || ws.room === room)) ws.send(data);
+}
+function normUser(user) {
+  return { userId: String(user?.userId ?? user?.id ?? user?.idStr ?? ''), uniqueId: user?.uniqueId || user?.displayId || '', nickname: user?.nickname || user?.uniqueId || user?.displayId || 'ضيف', profilePictureUrl: avatar(user) };
+}
+function avatar(user) {
+  const vals = [user?.avatarLarge, user?.avatarMedium, user?.avatarThumb].flatMap(x => x?.urlList || (typeof x?.url === 'string' ? [x.url] : []));
+  return vals.find(x => typeof x === 'string' && x.startsWith('https://') && !/\.heic|\.avif/i.test(x)) || user?.profilePictureUrl || '';
+}
+function emit(room, event) {
+  const enriched = { ...event, room: room.user, at: Date.now() };
+  stats.events++;
+  broadcast(enriched, room.user);
+  runRules(enriched);
+}
+function runRules(event) {
+  for (const rule of (roomRules[event.room] || rules)) {
+    if (!rule.enabled || rule.event !== event.type) continue;
+    const hay = String(event.giftName || event.comment || event.type || '').toLowerCase();
+    const needle = String(rule.match || '*').toLowerCase();
+    if (needle !== '*' && !hay.includes(needle)) continue;
+    const user = event.nickname || event.uniqueId || 'ضيف';
+    const message = String(rule.message || '').replaceAll('{user}', user).replaceAll('{comment}', event.comment || '').replaceAll('{gift}', event.giftName || '');
+    if (rule.action === 'points') awardPoints(event.room, event, Number(rule.value || 1), message);
+    else if (rule.action === 'announce') broadcast({ type: 'rule-action', action: 'announce', message, source: event }, event.room);
+    else if (rule.action === 'effect') broadcast({ type: 'rule-action', action: 'effect', value: rule.value || 'spark', message, source: event }, event.room);
+  }
+}
+function roomHello(room) { return { type: 'hello', room: room.user, fake: FAKE, connected: !room.state.ended, ...room.state }; }
+function startRoom(user) {
+  const room = { user, clients: 0, conn: null, timer: null, retry: 0, closed: false, state: { ended: true, avatar: '', viewers: 0, likes: 0, followers: null } };
+  rooms.set(user, room);
+  if (FAKE) startFake(room); else connectTikTok(room);
   return room;
 }
+async function connectTikTok(room) {
+  if (room.closed) return;
+  const options = { processInitialData: false, enableExtendedGiftInfo: true };
+  if (SIGN_KEY) options.apiKey = SIGN_KEY;
+  const conn = new TikTokLiveConnection(room.user, options); room.conn = conn;
+  const on = (name, fn) => conn.on(name, data => { try { fn(data || {}); } catch (e) { stats.errors++; console.error('event', name, e); } });
+  on(WebcastEvent.GIFT, d => { const u = normUser(d.user); emit(room, { type: 'gift', ...u, giftId: String(d.giftId ?? d.gift?.id ?? ''), giftName: d.giftDetails?.giftName || d.gift?.name || d.giftName || 'هدية', diamondCount: Number(d.gift?.diamondCount || d.diamondCount || 0), repeatCount: Number(d.repeatCount || 1), repeatEnd: !!d.repeatEnd }); });
+  on(WebcastEvent.CHAT, d => emit(room, { type: 'chat', ...normUser(d.user), comment: String(d.comment || d.content || '') }));
+  on(WebcastEvent.LIKE, d => { room.state.likes = Math.max(room.state.likes, Number(d.totalLikeCount || d.total || 0)); emit(room, { type: 'like', likeCount: Number(d.likeCount || d.count || 1), totalLikeCount: room.state.likes }); });
+  on(WebcastEvent.ROOM_USER, d => { room.state.viewers = Number(d.viewerCount || d.totalUser || d.total || 0); emit(room, { type: 'viewers', viewerCount: room.state.viewers }); });
+  on(WebcastEvent.FOLLOW, d => emit(room, { type: 'follow', ...normUser(d.user) }));
+  on(WebcastEvent.SHARE, d => emit(room, { type: 'share', ...normUser(d.user) }));
+  on(WebcastEvent.STREAM_END, () => { room.state.ended = true; emit(room, { type: 'stream-end' }); });
+  on(ControlEvent.DISCONNECTED, () => { room.state.ended = true; retryRoom(room); });
+  conn.on(ControlEvent.ERROR, err => { stats.errors++; console.error(`[${room.user}]`, err?.message || err); });
+  try {
+    const state = await conn.connect(); room.retry = 0; room.state.ended = false;
+    const info = state?.roomInfo || conn.roomInfo || {};
+    room.state.avatar = avatar(info.owner); room.state.viewers = Number(info.user_count || info.stats?.user_count || 0);
+    room.state.likes = Number(info.like_count || info.stats?.like_count || 0);
+    room.state.followers = info.owner?.follow_info?.follower_count ?? null;
+    broadcast(roomHello(room), room.user);
+  } catch (err) { stats.errors++; broadcast({ type: 'status', message: String(err?.message || err).slice(0, 160) }, room.user); retryRoom(room); }
+}
+function retryRoom(room) {
+  if (room.closed || room.timer) return;
+  const delay = Math.min(60000, 5000 + room.retry++ * 5000);
+  room.timer = setTimeout(() => { room.timer = null; try { room.conn?.disconnect(); } catch {} connectTikTok(room); }, delay);
+}
+function startFake(room) {
+  room.state.ended = false; room.state.viewers = 83;
+  const names = ['Ayman', 'Lina', 'Sara', 'Omar', 'Nour', 'Maya']; let i = 0;
+  room.fakeTimer = setInterval(() => {
+    i++; const name = names[i % names.length];
+    emit(room, { type: 'chat', nickname: name, uniqueId: name, comment: ['مرحبا بالجميع', 'يلا نبدأ اللعبة!', 'من سيفوز؟'][i % 3] });
+    emit(room, { type: 'like', likeCount: 4, totalLikeCount: i * 4 });
+    room.state.viewers = 83 + (i % 31); emit(room, { type: 'viewers', viewerCount: room.state.viewers });
+    if (i % 3 === 0) { const g = [['Rose', 1], ['Heart', 5], ['Finger Heart', 5], ['Gold', 100], ['Lion', 29999]][(i / 3 - 1) % 5]; emit(room, { type: 'gift', nickname: name, uniqueId: name, giftName: g[0], diamondCount: g[1], repeatCount: 1 }); }
+    if (i % 8 === 0) emit(room, { type: 'follow', nickname: name, uniqueId: name });
+  }, 2200);
+}
+function stopRoom(room) { room.closed = true; clearTimeout(room.timer); clearInterval(room.fakeTimer); try { room.conn?.disconnect(); } catch {} rooms.delete(room.user); }
+function readBody(req) { return new Promise((resolve, reject) => {
+  let body = '', failed = false;
+  req.on('data', c => { if (failed) return; body += c; if (body.length > 1e6) { failed = true; reject(new Error('body too large')); req.destroy(); } });
+  req.on('end', () => { if (failed) return; try { resolve(body ? JSON.parse(body) : {}); } catch { reject(new Error('invalid JSON')); } });
+  req.on('error', err => { if (!failed) reject(err); });
+}); }
+function validUsername(value) { return /^[A-Za-z0-9._]{2,40}$/.test(String(value || '')); }
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+function clientIp(req) { return (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || 'unknown'; }
+function allowRate(req, key, limit = 30, windowMs = 60000) {
+  const now = Date.now(), ip = clientIp(req), id = `${ip}:${key}`;
+  let bucket = rateBuckets.get(id);
+  if (!bucket || now - bucket.start >= windowMs) bucket = { start: now, count: 0 };
+  bucket.count++; rateBuckets.set(id, bucket);
+  if (rateBuckets.size > 2000) for (const [k, v] of rateBuckets) if (now - v.start >= windowMs) rateBuckets.delete(k);
+  return bucket.count <= limit;
+}
 
-const server = http.createServer((req, res) => {
-  if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify({ ok: true, fake: FAKE, rooms: rooms.size, v: VERSION })); return; }
-  if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('TikPlay live server OK v' + VERSION); return; }
-  res.writeHead(404); res.end();
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (url.pathname === '/health') return safeJson(res, 200, { ok: true, fake: FAKE, rooms: rooms.size, clients: clients.size, uptime: Math.round((Date.now() - stats.startedAt) / 1000), events: stats.events, errors: stats.errors });
+  try { if (await handleSite(req, res, url, { readBody, allowRate })) return; }
+  catch (e) { stats.errors++; console.error('site', e); return safeJson(res, 500, { error: 'خطأ في الخادم' }); }
+  const who = identify(req, url);
+  if (!who) return safeJson(res, 401, { error: 'مفتاح الوصول غير صحيح أو الاشتراك منتهي' });
+  if (url.pathname.startsWith('/api/')) {
+    const adminOnly = () => safeJson(res, 403, { error: 'للمشرف فقط' });
+    const roomParam = () => roomOf(who, url.searchParams.get('user') || DEFAULT_USER);
+    if (req.method === 'GET' && url.pathname === '/api/state') { if (!who.admin) return adminOnly(); return safeJson(res, 200, { fake: FAKE, rooms: [...rooms.values()].map(r => ({ user: r.user, clients: r.clients, ...r.state })), rules, stats }); }
+    if (req.method === 'GET' && url.pathname === '/api/rules') { if (!who.admin) return adminOnly(); return safeJson(res, 200, rules); }
+    if (req.method === 'GET' && url.pathname === '/api/leaderboard') { const user = roomParam(); if (!canRoom(who, user)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' }); const rows = Object.values(scores[user] || {}).sort((a,b) => b.points-a.points).slice(0,50); return safeJson(res, 200, { room: user, leaderboard: rows }); }
+    if (req.method === 'POST' && url.pathname === '/api/leaderboard/reset') { if (!allowRate(req, 'leaderboard-reset', 5)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' }); const user = roomParam(); if (!validUsername(user)) return safeJson(res, 400, { error: 'اسم الغرفة غير صالح' }); if (!canRoom(who, user)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' }); delete scores[user]; saveScores(); broadcast({ type: 'leaderboard', leaderboard: [], room: user }, user); return safeJson(res, 200, { ok: true }); }
+    if (req.method === 'PUT' && url.pathname === '/api/rules') {
+      if (!who.admin) return adminOnly();
+      if (!allowRate(req, 'rules', 20)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' });
+      try { const body = await readBody(req); if (!Array.isArray(body.rules) || body.rules.length > 100) return safeJson(res, 400, { error: 'قائمة القواعد غير صالحة' });
+        rules = sanitizeRules(body.rules); saveRules(); broadcast({ type: 'rules-updated' }); return safeJson(res, 200, { ok: true, rules });
+      } catch (e) { return safeJson(res, 400, { error: e.message }); }
+    }
+    if (url.pathname === '/api/room-rules') {
+      const room = roomParam();
+      if (!validUsername(room)) return safeJson(res, 400, { error: 'اربط حساب TikTok من صفحة حسابك أولاً' });
+      if (!canRoom(who, room)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' });
+      if (req.method === 'GET') return safeJson(res, 200, { room, custom: !!roomRules[room], rules: roomRules[room] || rules });
+      if (req.method === 'PUT' || req.method === 'DELETE') {
+        if (!allowRate(req, 'room-rules', 20)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' });
+        if (req.method === 'DELETE') { delete roomRules[room]; RR.save(); broadcast({ type: 'rules-updated' }, room); return safeJson(res, 200, { ok: true, custom: false, rules }); }
+        try { const body = await readBody(req); if (!Array.isArray(body.rules) || body.rules.length > 50) return safeJson(res, 400, { error: 'قائمة القواعد غير صالحة (الحد 50)' });
+          roomRules[room] = sanitizeRules(body.rules); RR.save(); broadcast({ type: 'rules-updated' }, room); return safeJson(res, 200, { ok: true, custom: true, rules: roomRules[room] });
+        } catch (e) { return safeJson(res, 400, { error: e.message }); }
+      }
+    }
+    if (req.method === 'POST' && url.pathname === '/api/connect') {
+      const user = roomParam();
+      if (!validUsername(user)) return safeJson(res, 400, { error: 'اسم حساب TikTok غير صالح — اربطه من صفحة حسابك' });
+      if (!canRoom(who, user)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' });
+      if (!rooms.has(user) && rooms.size >= MAX_ROOMS) return safeJson(res, 429, { error: 'وصل الخادم إلى الحد الأقصى للغرف' });
+      const room = rooms.get(user) || startRoom(user); return safeJson(res, 200, roomHello(room));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/demo') { if (!who.admin) return adminOnly(); if (!FAKE) return safeJson(res, 403, { error: 'وضع التجربة غير مفعّل' }); if (!allowRate(req, 'demo', 10)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' }); const user = String(url.searchParams.get('user') || DEFAULT_USER || 'demo_room').replace(/^@/, '').trim(); if (!validUsername(user)) return safeJson(res, 400, { error: 'اسم حساب تجريبي غير صالح' }); if (!rooms.has(user) && rooms.size >= MAX_ROOMS) return safeJson(res, 429, { error: 'وصل الخادم إلى الحد الأقصى للغرف' }); if (!rooms.has(user)) startRoom(user); emit(rooms.get(user), { type: 'gift', nickname: 'Demo Guest', uniqueId: 'demo_guest', giftName: 'Rose', diamondCount: 1 }); return safeJson(res, 200, { ok: true }); }
+    return safeJson(res, 404, { error: 'API route not found' });
+  }
+  return safeJson(res, 404, { error: 'not found' });
 });
-const wss = new WebSocketServer({ noServer: true });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 server.on('upgrade', (req, socket, head) => {
-  const url = new URL(req.url, 'http://x');
-  const origin = req.headers.origin;
-  if (url.pathname !== '/live' || (origin && !ALLOWED.includes(origin))) { console.log('[ws] rejected: path=' + url.pathname + ' origin=' + origin); socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy(); return; }
-  wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname !== '/live') return socket.destroy();
+  wss.handleUpgrade(req, socket, head, ws => { ws.who = identify(req, url); wss.emit('connection', ws, req); });
 });
 wss.on('connection', (ws, req) => {
-  const h = clean(new URL(req.url, 'http://x').searchParams.get('u'));
-  if (!valid(h)) { send(ws, { type: 'status', text: '⚠️ اسم الحساب غير صالح' }); ws.close(); return; }
-  console.log('[ws] client for @' + h + ' (origin ' + (req.headers.origin || '-') + ')');
-  ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
-  const room = join(h, ws);
-  if (!room) { send(ws, { type: 'status', text: '⚠️ الخادم مشغول الآن، حاول لاحقاً' }); ws.close(); return; }
-  send(ws, { type: 'hello', fake: FAKE });
-  ws.on('error', () => {});
+  const reject = (code, message) => { try { ws.send(JSON.stringify({ type: 'status', message })); } catch {} ws.close(code, message.slice(0, 100)); };
+  const url = new URL(req.url, 'http://localhost'); const who = ws.who;
+  if (!who) return reject(4401, 'مفتاح الوصول غير صحيح أو الاشتراك منتهي');
+  const asked = String(url.searchParams.get('u') || '').replace(/^@/, '').trim();
+  const user = who.admin ? (asked || DEFAULT_USER) : who.user.tiktokUser;
+  if (!user) return reject(4400, 'اربط حساب TikTok من صفحة حسابك أولاً');
+  if (!validUsername(user)) return reject(4400, 'اسم المستخدم غير صالح');
+  if (!who.admin && asked && asked.toLowerCase() !== user) return reject(4403, 'هذا المفتاح مرتبط بحساب TikTok آخر');
+  if (!rooms.has(user) && rooms.size >= MAX_ROOMS) return reject(4429, 'الخادم ممتلئ حالياً');
+  const room = rooms.get(user) || startRoom(user); ws.room = user; ws.uid = who.admin ? null : who.user.id; room.clients++; clients.add(ws); ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; }); ws.send(JSON.stringify(roomHello(room)));
+  ws.on('close', () => { clients.delete(ws); room.clients = Math.max(0, room.clients - 1); if (!room.clients) setTimeout(() => { if (!room.clients && rooms.get(user) === room) stopRoom(room); }, 30000); });
 });
-server.listen(PORT, () => console.log('TikPlay live server on :' + PORT + (FAKE ? ' (FAKE mode)' : '') + (process.env.EULER_API_KEY ? ' [sign key set]' : ' [no sign key]')));
-setInterval(() => wss.clients.forEach(c => { if (c.isAlive === false) return c.terminate(); c.isAlive = false; try { c.ping(); } catch {} }), 25_000);
-process.on('unhandledRejection', e => console.log('unhandled:', e?.message || e));
+setInterval(() => { for (const ws of clients) { if (ws.uid && !entitledById(ws.uid)) { ws.close(4402, 'subscription ended'); continue; } if (!ws.isAlive) { ws.terminate(); continue; } ws.isAlive = false; ws.ping(); } }, 25000).unref();
+if (!process.env.PUBLIC_URL) console.log('ℹ️  PUBLIC_URL غير مضبوط: روابط Stripe وsitemap تستخدم عنوان الطلب.');
+server.listen(PORT, () => console.log(`TikPlay على http://localhost:${PORT} ${FAKE ? '(DEMO)' : ''}`));
+process.on('unhandledRejection', e => { stats.errors++; console.error('Unhandled rejection:', e); });

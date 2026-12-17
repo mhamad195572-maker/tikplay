@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-ar-title="حسابي — TikPlay" data-en-title="My account — TikPlay">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حسابي — TikPlay</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0e1a">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header id="nav" class="nav"></header>
+<main class="wrap">
+  <div class="dash" id="dash" hidden>
+    <div class="wide" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><h1 style="font-size:30px" id="hello"></h1><div class="mu" id="email"></div></div>
+      <div class="row" style="display:flex;gap:8px"><a class="btn ghost sm" id="adminLink" href="/admin" hidden data-ar="لوحة الإدارة" data-en="Admin">لوحة الإدارة</a><button class="btn ghost sm" id="logout" data-ar="خروج" data-en="Log out">خروج</button></div>
+    </div>
+    <div class="warn wide" id="banner" hidden></div>
+
+    <section class="card">
+      <h3 data-ar="اشتراكك" data-en="Your plan">اشتراكك</h3>
+      <div class="stat" style="margin:12px 0 4px"><b id="planName"></b><span class="pillst" id="planPill"></span></div>
+      <p id="planText"></p>
+      <div id="planBtns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"></div>
+      <div class="msg" id="planMsg"></div>
+    </section>
+
+    <section class="card">
+      <h3 data-ar="حساب TikTok" data-en="TikTok account">حساب TikTok</h3>
+      <p data-ar="اسم المستخدم الذي ستبثّ منه (بدون @). لكل حساب مستخدم واحد فقط." data-en="The username you stream from (without @). Each username can belong to one customer only.">اسم المستخدم الذي ستبثّ منه (بدون @). لكل حساب مستخدم واحد فقط.</p>
+      <div class="keybox"><input class="f" id="tt" dir="ltr" placeholder="username" maxlength="40"><button class="btn sm" id="ttSave" data-ar="حفظ" data-en="Save">حفظ</button></div>
+      <div class="msg" id="ttMsg"></div>
+    </section>
+
+    <section class="card wide">
+      <h3 data-ar="روابط الألعاب لـ OBS" data-en="Game links for OBS">روابط الألعاب لـ OBS</h3>
+      <p data-ar="في OBS: Sources ← + ← Browser، ألصق الرابط، المقاس المقترح 1080×1920 للعمودي أو 1920×1080 للأفقي. الروابط خاصة بك فلا تشاركها." data-en="In OBS: Sources → + → Browser, paste the link; suggested size 1080×1920 portrait or 1920×1080 landscape. These links are private, don't share them.">في OBS: Sources ← + ← Browser، ألصق الرابط، المقاس المقترح 1080×1920 للعمودي أو 1920×1080 للأفقي. الروابط خاصة بك فلا تشاركها.</p>
+      <div id="links" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="mu" data-ar="مفتاحك:" data-en="Your key:">مفتاحك:</span><span class="mono" id="keyMask"></span>
+        <button class="btn ghost sm" id="rot" data-ar="تجديد المفتاح" data-en="Rotate key">تجديد المفتاح</button>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h3 data-ar="قواعد التفاعل لبثّك" data-en="Interaction rules for your stream">قواعد التفاعل لبثّك</h3>
+      <p data-ar="حدّد ماذا يحدث عند هدية أو تعليق أو متابعة: إعلان على الشاشة، نقاط للمشاهد، أو مؤثر. المتغيرات في الرسالة: {user} {comment} {gift}." data-en="Decide what happens on a gift, comment or follow: an on-screen announcement, points for the viewer, or an effect. Message variables: {user} {comment} {gift}.">حدّد ماذا يحدث عند هدية أو تعليق أو متابعة: إعلان على الشاشة، نقاط للمشاهد، أو مؤثر. المتغيرات في الرسالة: {user} {comment} {gift}.</p>
+      <div style="overflow-x:auto;margin-top:10px"><table id="rtab" style="width:100%;border-collapse:collapse;font-size:14px"><tbody id="rules"></tbody></table></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" id="rAdd" data-ar="+ قاعدة" data-en="+ Rule">+ قاعدة</button><button class="btn sm" id="rSave" data-ar="حفظ القواعد" data-en="Save rules">حفظ القواعد</button><button class="btn ghost sm" id="rReset" data-ar="العودة للافتراضي" data-en="Restore defaults">العودة للافتراضي</button></div>
+      <div class="msg" id="rMsg"></div>
+    </section>
+
+    <section class="card">
+      <h3 data-ar="الأمان" data-en="Security">الأمان</h3>
+      <label for="cur" data-ar="كلمة المرور الحالية" data-en="Current password">كلمة المرور الحالية</label><input class="f" id="cur" type="password" dir="ltr" autocomplete="current-password">
+      <label for="nw" data-ar="كلمة المرور الجديدة" data-en="New password">كلمة المرور الجديدة</label><input class="f" id="nw" type="password" dir="ltr" autocomplete="new-password">
+      <button class="btn sm" id="pwGo" style="margin-top:14px" data-ar="تغيير كلمة المرور" data-en="Change password">تغيير كلمة المرور</button>
+      <div class="msg" id="pwMsg"></div>
+    </section>
+  </div>
+</main>
+<footer id="foot"></footer>
+<script src="/assets/site.js"></script>
+<script>
+(async () => {
+  const S = TPSite, $ = S.$;
+  const t = S.t, qp = new URLSearchParams(location.search);
+  const cfg = await S.api('/api/config').catch(() => ({ plans: [], currency: 'USD', billing: 'off', trialDays: 0 }));
+  let u = await S.me();
+  if (!u) return location.replace('/login');
+  let games = (await S.games()).filter(g => g.status === 'live');
+  const msg = (id, text, kind) => { const m = $(id); m.className = 'msg ' + (kind || ''); m.textContent = text || ''; };
+
+  function paint() {
+    $('#dash').hidden = false;
+    $('#hello').textContent = t('أهلاً، ', 'Hi, ') + u.name; $('#email').textContent = u.email; $('#adminLink').hidden = !u.isAdmin;
+    const e = u.entitlement, until = e.until ? S.dateStr(e.until) : '';
+    const pill = $('#planPill'); pill.className = 'pillst ' + (e.active ? 'ok' : 'bad');
+    const names = { monthly: t('شهري', 'Monthly'), yearly: t('سنوي', 'Yearly') };
+    let name, text;
+    switch (e.reason) {
+      case 'paid': name = 'Plus' + (e.plan ? ' · ' + names[e.plan] : ''); pill.textContent = t('فعّال', 'Active');
+        text = e.cancelAtPeriodEnd ? t(`سيُلغى اشتراكك في ${until}.`, `Your subscription ends on ${until}.`) : until ? t(`يتجدد في ${until}.`, `Renews on ${until}.`) : ''; break;
+      case 'grace': name = 'Plus'; pill.textContent = t('تعذّر الدفع', 'Payment issue'); text = t('تعذّرت آخر دفعة. حدّث وسيلة الدفع قبل ' + until, 'Your last payment failed. Update your payment method before ' + until); break;
+      case 'trial': name = t('تجربة مجانية', 'Free trial'); pill.textContent = t('فعّال', 'Active'); text = t(`تنتهي في ${until}. بعدها يتوقف الاتصال بالبث المباشر حتى تشترك.`, `Ends on ${until}. After that, live stream connection pauses until you subscribe.`); break;
+      case 'comp': name = t('وصول مجاني', 'Complimentary access'); pill.textContent = t('فعّال', 'Active'); text = t(`حتى ${until}.`, `Until ${until}.`); break;
+      case 'admin': name = t('مشرف', 'Admin'); pill.textContent = t('فعّال', 'Active'); text = ''; break;
+      default: name = t('لا اشتراك', 'No plan'); pill.textContent = t('غير فعّال', 'Inactive');
+        text = t('انتهت التجربة أو الاشتراك. التجارب التفاعلية ما زالت متاحة، اشترك لإعادة تفعيل البث المباشر.', 'Your trial or subscription has ended. Demos still work; subscribe to re-enable live streams.');
+    }
+    $('#planName').textContent = name; $('#planText').textContent = text;
+    const b = $('#planBtns'); b.textContent = '';
+    if (e.reason !== 'paid' && e.reason !== 'admin' && cfg.billing !== 'off') cfg.plans.forEach(p => {
+      const x = S.el('button', 'btn sm' + (p.id === 'yearly' ? ' ghost' : ''), `${t('اشترك', 'Subscribe')} ${names[p.id]} · ${S.money(p.amount, cfg.currency)}`);
+      x.onclick = async () => { x.disabled = true; try { const r = await S.api('/billing/checkout', { method: 'POST', body: { plan: p.id } }); location.href = r.url; } catch (er) { msg('#planMsg', er.message, 'err'); x.disabled = false; } };
+      b.appendChild(x);
+    });
+    if (e.reason !== 'paid' && e.reason !== 'admin' && cfg.billing === 'off') msg('#planMsg', t('الدفع غير مفعّل بعد على هذا الخادم.', 'Payments are not enabled on this server yet.'), '');
+    if (u.hasBilling || u.simulated) {
+      const x = S.el('button', 'btn ghost sm', u.simulated ? t('إلغاء الاشتراك التجريبي', 'Cancel demo subscription') : t('إدارة الفوترة', 'Manage billing'));
+      x.onclick = async () => { x.disabled = true; try { const r = await S.api('/billing/portal', { method: 'POST', body: {} }); location.href = r.url; } catch (er) { msg('#planMsg', er.message, 'err'); x.disabled = false; } };
+      b.appendChild(x);
+    }
+    $('#tt').value = u.tiktokUser || '';
+    $('#keyMask').textContent = u.overlayKey.slice(0, 8) + '••••••••••••';
+    paintLinks();
+  }
+  function paintLinks() {
+    const box = $('#links'); box.textContent = '';
+    if (!u.entitlement.active) { box.appendChild(S.el('p', 'mu', t('فعّل اشتراكك لاستخدام الروابط المباشرة.', 'Activate your plan to use live links.'))); }
+    if (!u.tiktokUser) box.appendChild(S.el('p', 'warn', t('اربط حساب TikTok أولاً لتظهر الروابط.', 'Link your TikTok account first to get your links.')));
+    games.forEach(g => {
+      const row = S.el('div', 'glink'), l = S.el('div', 't');
+      l.append(S.el('span', '', g.emoji), S.el('b', '', g.title[S.lang()]));
+      const acts = S.el('div'); acts.style.cssText = 'display:flex;gap:6px';
+      const demo = S.el('button', 'btn ghost sm', t('تجربة', 'Demo')); demo.onclick = () => S.openDemo(g);
+      const cp = S.el('button', 'btn sm', t('نسخ الرابط', 'Copy link')); cp.disabled = !u.tiktokUser;
+      cp.onclick = async () => { const url = `${location.origin}${g.url}?u=${encodeURIComponent(u.tiktokUser)}&k=${encodeURIComponent(u.overlayKey)}`; try { await navigator.clipboard.writeText(url); S.toast(t('تم النسخ ✓', 'Copied ✓')); } catch { prompt('', url); } };
+      acts.append(demo, cp); row.append(l, acts); box.appendChild(row);
+    });
+  }
+  $('#ttSave').onclick = async () => {
+    try { const r = await S.api('/account/tiktok', { method: 'POST', body: { username: $('#tt').value } }); u = r.user; msg('#ttMsg', t('تم الحفظ ✓', 'Saved ✓'), 'ok'); paint(); loadRules(); } catch (e) { msg('#ttMsg', e.message, 'err'); }
+  };
+  $('#rot').onclick = async () => {
+    if (!confirm(t('سيتوقف أي رابط قديم عن العمل. متابعة؟', 'Any old link will stop working. Continue?'))) return;
+    try { const r = await S.api('/account/rotate-key', { method: 'POST', body: {} }); u = r.user; paint(); S.toast(t('تم تجديد المفتاح — انسخ الروابط من جديد', 'Key rotated — copy your links again')); } catch (e) { S.toast(e.message); }
+  };
+  $('#pwGo').onclick = async () => {
+    try { await S.api('/auth/password', { method: 'POST', body: { current: $('#cur').value, next: $('#nw').value } }); $('#cur').value = $('#nw').value = ''; msg('#pwMsg', t('تم تغيير كلمة المرور ✓', 'Password changed ✓'), 'ok'); } catch (e) { msg('#pwMsg', e.message, 'err'); }
+  };
+  $('#logout').onclick = async () => { await S.api('/auth/logout', { method: 'POST', body: {} }).catch(() => {}); location.href = '/'; };
+
+
+  /* ---- قواعد التفاعل ---- */
+  let rules = [];
+  const EVN = { gift: t('هدية', 'Gift'), chat: t('تعليق', 'Comment'), follow: t('متابعة', 'Follow'), share: t('مشاركة', 'Share'), like: t('إعجاب', 'Like') };
+  const ACN = { announce: t('إعلان', 'Announce'), points: t('نقاط', 'Points'), effect: t('مؤثر', 'Effect') };
+  function ctl(tag, cls) { const e = document.createElement(tag); e.className = 'f ' + (cls || ''); e.style.padding = '7px 9px'; return e; }
+  function selectEl(map, v, on) { const x = ctl('select'); Object.keys(map).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = map[k]; if (k === v) o.selected = true; x.appendChild(o); }); x.onchange = () => on(x.value); return x; }
+  function renderRules() {
+    const tb = $('#rules'); tb.textContent = '';
+    if (!u.tiktokUser) { const tr = document.createElement('tr'), td = document.createElement('td'); td.className = 'mu'; td.textContent = t('اربط حساب TikTok أولاً لتحرير القواعد.', 'Link your TikTok account first to edit rules.'); tr.appendChild(td); tb.appendChild(tr); return; }
+    rules.forEach((r, i) => {
+      const tr = document.createElement('tr');
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!r.enabled; cb.onchange = () => r.enabled = cb.checked;
+      const m = ctl('input'); m.value = r.match; m.maxLength = 80; m.placeholder = '* = ' + t('الكل', 'any'); m.oninput = () => r.match = m.value;
+      const v = ctl('input'); v.value = r.value; v.maxLength = 40; v.style.width = '90px'; v.oninput = () => r.value = v.value;
+      const msg = ctl('input'); msg.value = r.message; msg.maxLength = 240; msg.style.minWidth = '220px'; msg.oninput = () => r.message = msg.value;
+      const del = S.el('button', 'btn ghost sm', '✕'); del.onclick = () => { rules.splice(i, 1); renderRules(); };
+      [cb, selectEl(EVN, r.event, x => r.event = x), m, selectEl(ACN, r.action, x => r.action = x), v, msg, del].forEach(el => { const td = document.createElement('td'); td.style.padding = '4px'; td.appendChild(el); tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+  }
+  async function loadRules() { if (!u.tiktokUser) { rules = []; return renderRules(); } try { rules = (await S.api('/api/room-rules')).rules; } catch (e) { msg('#rMsg', e.message, 'err'); } renderRules(); }
+  $('#rAdd').onclick = () => { if (rules.length >= 50) return; rules.push({ id: 'r' + Date.now().toString(36), enabled: true, event: 'gift', match: '*', action: 'announce', value: 0, message: '{user}' }); renderRules(); };
+  $('#rSave').onclick = async () => { try { rules = (await S.api('/api/room-rules', { method: 'PUT', body: { rules } })).rules; renderRules(); msg('#rMsg', t('تم حفظ القواعد ✓', 'Rules saved ✓'), 'ok'); } catch (e) { msg('#rMsg', e.message, 'err'); } };
+  $('#rReset').onclick = async () => { if (!confirm(t('العودة إلى القواعد الافتراضية؟', 'Restore the default rules?'))) return; try { rules = (await S.api('/api/room-rules', { method: 'DELETE' })).rules; renderRules(); msg('#rMsg', t('تمت الاستعادة ✓', 'Restored ✓'), 'ok'); } catch (e) { msg('#rMsg', e.message, 'err'); } };
+
+  const co = qp.get('checkout');
+  if (co) { const b = $('#banner'); b.hidden = false; b.textContent = co === 'success' ? t('🎉 تم تفعيل اشتراكك. قد يستغرق التأكيد من Stripe لحظات.', '🎉 Your subscription is active. Confirmation from Stripe can take a moment.') : t('تم إلغاء الاشتراك.', 'Subscription cancelled.'); history.replaceState(null, '', '/account');
+    if (co === 'success') setTimeout(async () => { u = await S.me(true); paint(); }, 2500); }
+  S.onLang(() => { paint(); renderRules(); });
+  paint(); loadRules();
+})();
+</script>
+</body>
+</html>
