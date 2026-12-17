@@ -90,6 +90,9 @@ ro:['Română','Numele susținătorului','Trandafir','Inimă','Inimă cu degetel
 sv:['Svenska','Supporterns namn','Ros','Hjärta','Fingerhjärta','Guld','Lejon','Antal','Foto','Skicka gåva','Automatisk demo','Starta','Stoppa','Zooma','Hela studion','Skrivarhastighet','Anslut till TikPlay-servern','Koppla från','Dölj kontroller','Visa kontroller','Logg','Avancerade inställningar','Ljud, combo, prioritet, anpassning','@TikTok-användarnamn','Inte ansluten','Digital utskrift: varje supporter får en kortbild; inget fysiskt papper skrivs ut.'],
 th:['ไทย','ชื่อผู้สนับสนุน','กุหลาบ','หัวใจ','มินิฮาร์ต','ทอง','สิงโต','จำนวน','รูปภาพ','ส่งของขวัญ','เดโมอัตโนมัติ','เริ่ม','หยุด','ซูม','สตูดิโอทั้งหมด','ความเร็วเครื่องพิมพ์','เชื่อมต่อเซิร์ฟเวอร์ TikPlay','ตัดการเชื่อมต่อ','ซ่อนตัวควบคุม','แสดงตัวควบคุม','บันทึก','การตั้งค่าขั้นสูง','เสียง คอมโบ ลำดับความสำคัญ ปรับแต่ง','@ชื่อผู้ใช้ TikTok','ไม่ได้เชื่อมต่อ','การพิมพ์ดิจิทัล: ผู้สนับสนุนแต่ละคนจะได้รับภาพการ์ด ไม่มีการพิมพ์กระดาษจริง。']
 };
+
+const P_STATUS={"ar":["جارٍ الاتصال بالخادم…","افتح الصفحة من رابط الخادم وليس كملف محلي","تعذر الاتصال","الخادم غير متاح","الخادم متصل بوضع التجربة","الخادم متصل — بانتظار هدايا TikTok","هدايا مستلمة","اتصال الصفحة بالخادم — بانتظار الهدايا","انقطع اتصال الخادم","إعادة المحاولة بعد","ثانية"],"en":["Connecting to server…","Open this page from the server URL, not as a local file","Connection failed","Server unavailable","Server connected in demo mode","Server connected — waiting for TikTok gifts","Gifts received","Page connected to server — waiting for gifts","Server connection lost","Retrying in","seconds"],"de":["Verbindung zum Server wird hergestellt…","Öffne diese Seite über die Server-URL, nicht als lokale Datei","Verbindung fehlgeschlagen","Server nicht verfügbar","Server im Demomodus verbunden","Server verbunden — warte auf TikTok-Geschenke","Erhaltene Geschenke","Seite mit Server verbunden — warte auf Geschenke","Serververbindung unterbrochen","Neuer Versuch in","Sekunden"],"fr":["Connexion au serveur…","Ouvrez cette page depuis l’URL du serveur, pas comme fichier local","Échec de connexion","Serveur indisponible","Serveur connecté en mode démo","Serveur connecté — en attente de cadeaux TikTok","Cadeaux reçus","Page connectée au serveur — en attente de cadeaux","Connexion au serveur interrompue","Nouvelle tentative dans","secondes"],"es":["Conectando al servidor…","Abre esta página desde la URL del servidor, no como archivo local","Error de conexión","Servidor no disponible","Servidor conectado en modo demo","Servidor conectado — esperando regalos de TikTok","Regalos recibidos","Página conectada al servidor — esperando regalos","Conexión con el servidor interrumpida","Reintentando en","segundos"],"tr":["Sunucuya bağlanılıyor…","Bu sayfayı yerel dosya olarak değil, sunucu URL'sinden açın","Bağlantı başarısız","Sunucu kullanılamıyor","Sunucu demo modunda bağlı","Sunucu bağlı — TikTok hediyeleri bekleniyor","Alınan hediyeler","Sayfa sunucuya bağlandı — hediyeler bekleniyor","Sunucu bağlantısı kesildi","Yeniden denenecek süre","saniye"],"ru":["Подключение к серверу…","Откройте страницу по URL сервера, а не как локальный файл","Ошибка подключения","Сервер недоступен","Сервер подключён в демо-режиме","Сервер подключён — ожидание подарков TikTok","Получено подарков","Страница подключена к серверу — ожидание подарков","Соединение с сервером потеряно","Повтор через","секунд"],"pt":["Conectando ao servidor…","Abra esta página pelo URL do servidor, não como arquivo local","Falha na conexão","Servidor indisponível","Servidor conectado no modo de demonstração","Servidor conectado — aguardando presentes do TikTok","Presentes recebidos","Página conectada ao servidor — aguardando presentes","Conexão com o servidor perdida","Tentando novamente em","segundos"],"it":["Connessione al server…","Apri questa pagina dall’URL del server, non come file locale","Connessione non riuscita","Server non disponibile","Server connesso in modalità demo","Server connesso — in attesa di regali TikTok","Regali ricevuti","Pagina connessa al server — in attesa di regali","Connessione al server persa","Nuovo tentativo tra","secondi"],"nl":["Verbinden met server…","Open deze pagina via de server-URL, niet als lokaal bestand","Verbinding mislukt","Server niet beschikbaar","Server verbonden in demomodus","Server verbonden — wachten op TikTok-cadeaus","Ontvangen cadeaus","Pagina verbonden met server — wachten op cadeaus","Serververbinding verbroken","Opnieuw proberen over","seconden"],"zh":["正在连接服务器…","请通过服务器网址打开此页面，不要作为本地文件打开","连接失败","服务器不可用","服务器已连接（演示模式）","服务器已连接 — 正在等待 TikTok 礼物","收到的礼物","页面已连接服务器 — 正在等待礼物","服务器连接已断开","将在","秒后重试"],"ja":["サーバーに接続中…","ローカルファイルではなくサーバーのURLからこのページを開いてください","接続に失敗しました","サーバーを利用できません","デモモードでサーバーに接続しました","サーバーに接続しました — TikTokギフトを待っています","受信したギフト","ページがサーバーに接続しました — ギフト待機中","サーバー接続が切断されました","再試行まで","秒"],"ko":["서버에 연결 중…","로컬 파일이 아닌 서버 URL에서 이 페이지를 여세요","연결 실패","서버를 사용할 수 없습니다","데모 모드로 서버에 연결됨","서버 연결됨 — TikTok 선물 대기 중","받은 선물","페이지가 서버에 연결됨 — 선물 대기 중","서버 연결이 끊겼습니다","재시도까지","초"],"hi":["सर्वर से कनेक्ट हो रहा है…","इस पेज को स्थानीय फ़ाइल के रूप में नहीं, सर्वर URL से खोलें","कनेक्शन विफल","सर्वर उपलब्ध नहीं है","डेमो मोड में सर्वर कनेक्ट है","सर्वर कनेक्ट है — TikTok उपहारों की प्रतीक्षा","प्राप्त उपहार","पेज सर्वर से जुड़ा है — उपहारों की प्रतीक्षा","सर्वर कनेक्शन टूट गया","फिर कोशिश में","सेकंड"],"ur":["سرور سے رابطہ ہو رہا ہے…","اس صفحے کو مقامی فائل کے بجائے سرور URL سے کھولیں","رابطہ ناکام","سرور دستیاب نہیں","سرور ڈیمو موڈ میں منسلک ہے","سرور منسلک ہے — TikTok تحائف کا انتظار","موصولہ تحائف","صفحہ سرور سے منسلک ہے — تحائف کا انتظار","سرور کا رابطہ منقطع ہو گیا","دوبارہ کوشش میں","سیکنڈ"],"fa":["در حال اتصال به سرور…","این صفحه را از نشانی سرور باز کنید، نه به‌صورت فایل محلی","اتصال ناموفق بود","سرور در دسترس نیست","سرور در حالت آزمایشی متصل است","سرور متصل است — در انتظار هدیه‌های TikTok","هدیه‌های دریافت‌شده","صفحه به سرور متصل است — در انتظار هدیه","اتصال سرور قطع شد","تلاش دوباره تا","ثانیه"],"id":["Menghubungkan ke server…","Buka halaman ini dari URL server, bukan sebagai file lokal","Koneksi gagal","Server tidak tersedia","Server terhubung dalam mode demo","Server terhubung — menunggu hadiah TikTok","Hadiah diterima","Halaman terhubung ke server — menunggu hadiah","Koneksi server terputus","Mencoba lagi dalam","detik"],"bn":["সার্ভারে সংযোগ হচ্ছে…","স্থানীয় ফাইল হিসেবে নয়, সার্ভার URL থেকে এই পৃষ্ঠা খুলুন","সংযোগ ব্যর্থ","সার্ভার উপলব্ধ নয়","ডেমো মোডে সার্ভার সংযুক্ত","সার্ভার সংযুক্ত — TikTok উপহারের অপেক্ষায়","প্রাপ্ত উপহার","পৃষ্ঠা সার্ভারে সংযুক্ত — উপহারের অপেক্ষায়","সার্ভার সংযোগ বিচ্ছিন্ন হয়েছে","পুনরায় চেষ্টা করতে","সেকেন্ড"],"pl":["Łączenie z serwerem…","Otwórz tę stronę z adresu serwera, a nie jako plik lokalny","Nie udało się połączyć","Serwer niedostępny","Serwer połączony w trybie demo","Serwer połączony — oczekiwanie na prezenty TikTok","Otrzymane prezenty","Strona połączona z serwerem — oczekiwanie na prezenty","Połączenie z serwerem zostało utracone","Ponowna próba za","sekund"],"uk":["Підключення до сервера…","Відкрийте цю сторінку за URL сервера, а не як локальний файл","Не вдалося підключитися","Сервер недоступний","Сервер підключено в деморежимі","Сервер підключено — очікування подарунків TikTok","Отримано подарунків","Сторінку підключено до сервера — очікування подарунків","З’єднання із сервером втрачено","Повтор через","секунд"],"el":["Σύνδεση με τον διακομιστή…","Ανοίξτε αυτή τη σελίδα από τη διεύθυνση του διακομιστή, όχι ως τοπικό αρχείο","Η σύνδεση απέτυχε","Ο διακομιστής δεν είναι διαθέσιμος","Ο διακομιστής συνδέθηκε σε λειτουργία επίδειξης","Ο διακομιστής συνδέθηκε — αναμονή για δώρα TikTok","Δώρα που ελήφθησαν","Η σελίδα συνδέθηκε με τον διακομιστή — αναμονή για δώρα","Η σύνδεση με τον διακομιστή χάθηκε","Νέα προσπάθεια σε","δευτερόλεπτα"],"he":["מתחבר לשרת…","פתח את הדף דרך כתובת השרת, לא כקובץ מקומי","החיבור נכשל","השרת אינו זמין","השרת מחובר במצב הדגמה","השרת מחובר — ממתין למתנות TikTok","מתנות שהתקבלו","הדף מחובר לשרת — ממתין למתנות","החיבור לשרת נותק","ניסיון חוזר בעוד","שניות"],"ro":["Se conectează la server…","Deschide această pagină de la adresa serverului, nu ca fișier local","Conexiunea a eșuat","Server indisponibil","Server conectat în modul demo","Server conectat — se așteaptă cadouri TikTok","Cadouri primite","Pagina este conectată la server — se așteaptă cadouri","Conexiunea cu serverul s-a pierdut","Reîncercare în","secunde"],"sv":["Ansluter till servern…","Öppna sidan via serveradressen, inte som en lokal fil","Anslutningen misslyckades","Servern är inte tillgänglig","Servern är ansluten i demoläge","Servern är ansluten — väntar på TikTok-gåvor","Mottagna gåvor","Sidan är ansluten till servern — väntar på gåvor","Serveranslutningen bröts","Försöker igen om","sekunder"],"th":["กำลังเชื่อมต่อเซิร์ฟเวอร์…","เปิดหน้านี้จาก URL ของเซิร์ฟเวอร์ ไม่ใช่ไฟล์ในเครื่อง","เชื่อมต่อไม่สำเร็จ","เซิร์ฟเวอร์ไม่พร้อมใช้งาน","เชื่อมต่อเซิร์ฟเวอร์ในโหมดสาธิตแล้ว","เชื่อมต่อเซิร์ฟเวอร์แล้ว — กำลังรอของขวัญ TikTok","ของขวัญที่ได้รับ","หน้าเว็บเชื่อมต่อเซิร์ฟเวอร์แล้ว — กำลังรอของขวัญ","การเชื่อมต่อเซิร์ฟเวอร์ขาดหาย","ลองอีกครั้งใน","วินาที"]};
+P_CODES.forEach(code=>P_LANGS[code].push(...P_STATUS[code]));
 const P_CODES=Object.keys(P_LANGS),P_NAMES=['ar','en','de','fr','es','tr','ru','pt','it','nl','zh','ja','ko','hi','ur','fa','id','bn','pl','uk','el','he','ro','sv','th'];
 function pLang(){try{return localStorage.getItem('tp_lang')||'ar'}catch(e){return 'ar'}}
 let pLocale=P_CODES.includes(pLang())?pLang():'ar';
@@ -100,7 +103,7 @@ function applyPrinterLang(){
  $('nm').placeholder=pT(1);$('gf').options[0].textContent='🌹 '+pT(2);$('gf').options[1].textContent='❤️ '+pT(3);$('gf').options[2].textContent='🫰 '+pT(4);$('gf').options[3].textContent='👑 '+pT(5);$('gf').options[4].textContent='🦁 '+pT(6);
  $('cn').title=pT(7);$('phLabel').childNodes[0].nodeValue='📷 '+pT(8);$('go').textContent=pT(9);$('zm').textContent=(zoom?'🔍 '+pT(14):'🔍 '+pT(13));
  $('demo').textContent=pT(10)+': '+(demo?pT(11):pT(12));$('spLabel').childNodes[0].nodeValue='⚡ '+pT(15);
- $('lu').placeholder=pT(23);$('lh').textContent=pT(18);$('ld').textContent=pT(20);
+ $('lu').placeholder=pT(23);$('lh').textContent=pT(18);$('ld').textContent=pT(20);$('lc').textContent=$('lc').dataset.want==='1'?'⏹ '+pT(17):'🔴 '+pT(16);
  $('cfg').querySelector('summary').textContent='⚙️ '+pT(21)+' ('+pT(22)+')';$('nt').textContent='🖨️ '+pT(25);
 }
 
@@ -315,8 +318,8 @@ requestAnimationFrame(frame);
 /* TikPlay live gifts: connected through the deployed TikPlay server WebSocket. */
 (function(){
 const g=i=>document.getElementById(i);
-let ws=null,want=false,retry=0,timer=null,wl=null,seen=0;
-const ST=t=>g('ls').textContent=(t==='غير متصل'?pT(24):t);
+let ws=null,want=false,retry=0,timer=null,wl=null,seen=0;g('lc').dataset.want='0';
+const ST=t=>g('ls').textContent=t;
 const LS={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 const UP=new URLSearchParams(location.search);g('lu').value=(UP.get('u')||LS.get('tp_u')||'').replace(/^@/,'');
@@ -344,14 +347,14 @@ function onGift(d){
   cnt=rc>prev?rc-prev:(rc===prev?0:rc);SK[key]=d.repeatEnd?0:rc}
  if(cnt<=0)return;
  const pic=d.img||d.profilePictureUrl||((u.profilePicture&&(u.profilePicture.urls&&u.profilePicture.urls[0]||u.profilePicture.url))||u.avatarUrl||'');
- addGift(name.slice(0,30),mapGift(gname,dia),dia,cnt,pic);seen++;ST('🔴 اتصال TikPlay — هدايا مستلمة: '+seen)}
+ addGift(name.slice(0,30),mapGift(gname,dia),dia,cnt,pic);seen++;ST('🔴 '+pT(32)+': '+seen)}
 function handle(x){
  if(!x||typeof x!=='object')return;
  const mid=x.msgId||(x.data&&x.data.msgId);if(mid){if(SEEN.has(mid))return;SEEN.add(mid);if(SEEN.size>600)SEEN.delete(SEEN.values().next().value)}
  const t=String(x.type||x.event||x.messageType||x.method||x.name||'').toLowerCase();
  const d=x.data||x.payload||x;
  if(t==='hello'){onHello(x);
-  ST(x.fake?'⚠️ الخادم متصل بوضع التجربة':'🟢 الخادم متصل — بانتظار هدايا TikTok');
+  ST(x.fake?'⚠️ '+pT(30):'🟢 '+pT(31));
   return;
  }
  if(t==='status'){ST('⚠️ '+String(x.message||'').slice(0,120));return}
@@ -364,21 +367,21 @@ function handle(x){
  else if(/share/.test(t))onShare(d);
  else if(t==='social'){const l=String(d.displayType||d.label||'');if(/follow/i.test(l))onFollow(d);else if(/share/i.test(l))onShare(d)}}
 function open(){
- ST('جارٍ الاتصال بخادم TikPlay…');
- if(location.protocol==='file:'){ST('⚠️ افتح الصفحة من رابط الخادم (http/https) وليس كملف محلي');want=false;g('lc').textContent='🔴 '+pT(16);return}
+ ST(pT(26));
+ if(location.protocol==='file:'){ST('⚠️ '+pT(27));want=false;g('lc').dataset.want='0';g('lc').textContent='🔴 '+pT(16);return}
  const scheme=location.protocol==='https:'?'wss:':'ws:',u=g('lu').value.trim().replace(/^@/,''),qs=new URLSearchParams();
  if(u){qs.set('u',u);LS.set('tp_u',u)}if(UP.get('k'))qs.set('k',UP.get('k'));
- try{ws=new WebSocket(scheme+'//'+location.host+'/live'+(qs.toString()?'?'+qs:''))}catch(e){ST('تعذر الاتصال: '+e.message);return}
- ws.onopen=()=>{retry=0;setLive(true);ST('🟢 اتصال صفحة TikPlay بالخادم — بانتظار الهدايا')};
+ try{ws=new WebSocket(scheme+'//'+location.host+'/live'+(qs.toString()?'?'+qs:''))}catch(e){ST('⚠️ '+pT(28)+': '+e.message);return}
+ ws.onopen=()=>{retry=0;setLive(true);ST('🟢 '+pT(33))};
  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){if(g('lg').style.display!=='none')log('raw: '+String(ev.data).slice(0,160));return}
   (Array.isArray(m)?m:(m&&Array.isArray(m.messages)?m.messages:[m])).forEach(handle)};
- ws.onerror=()=>ST('تعذر الاتصال بخادم TikPlay');
+ ws.onerror=()=>ST('⚠️ '+pT(29));
  ws.onclose=e=>{setLive(false);ws=null;if(!want){ST('غير متصل');return}
-  const wait=Math.min(15,2+retry++*3);ST('انقطع اتصال الخادم ('+e.code+') — إعادة المحاولة بعد '+wait+' ث');timer=setTimeout(open,wait*1000)}}
+  const wait=Math.min(15,2+retry++*3);ST('⚠️ '+pT(34)+' ('+e.code+') — '+pT(35)+' '+wait+' '+pT(36));timer=setTimeout(open,wait*1000)}}
 async function keepAwake(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}}
 g('lc').onclick=()=>{
- if(want){want=false;clearTimeout(timer);if(ws)ws.close();g('lc').textContent='🔴 اتصال بخادم TikPlay';ST('غير متصل');return}
- want=true;seen=0;g('lc').textContent='⏹ '+pT(17);keepAwake();open()};
+ if(want){want=false;g('lc').dataset.want='0';clearTimeout(timer);if(ws)ws.close();g('lc').textContent='🔴 '+pT(16);ST(pT(24));return}
+ want=true;g('lc').dataset.want='1';seen=0;g('lc').textContent='⏹ '+pT(17);keepAwake();open()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&want)keepAwake()});
 if(BROADCAST_MODE&&!DEMO_URL&&UP.get('u')){want=true;keepAwake();open();}
 g('ld').onclick=()=>{const p=g('lg');p.style.display=p.style.display==='none'?'block':'none'};
