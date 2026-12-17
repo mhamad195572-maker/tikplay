@@ -15,7 +15,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   async function api(path, opt = {}) {
-    const o = { credentials: 'same-origin', ...opt, headers: { ...(opt.body ? { 'content-type': 'application/json' } : {}), ...(opt.headers || {}) } };
+    const o = { credentials: 'same-origin', ...opt, headers: { 'accept-language': lang, ...(opt.body ? { 'content-type': 'application/json' } : {}), ...(opt.headers || {}) } };
     if (opt.body && typeof opt.body !== 'string') o.body = JSON.stringify(opt.body);
     const r = await fetch(path, o), j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
@@ -23,7 +23,7 @@
   }
   let mePromise = null;
   const me = (force) => (!mePromise || force) ? (mePromise = api('/auth/me').then(j => j.user).catch(() => null)) : mePromise;
-  const money = (n, cur) => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur || 'USD', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
+  const money = (n, cur) => new Intl.NumberFormat(lang, { style: 'currency', currency: cur || 'USD', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
   const dateStr = ms => new Date(ms).toLocaleDateString(lang, { year: 'numeric', month: 'long', day: 'numeric' });
   function toast(msg) { const d = el('div', 'toast', msg); document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 
