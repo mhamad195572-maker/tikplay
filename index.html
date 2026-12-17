@@ -148,7 +148,7 @@ body.tr #st{background:transparent}
 <label><input type="checkbox" data-s="follow"> متابعات</label><label><input type="checkbox" data-s="chat"> تعليقات</label><label><input type="checkbox" data-s="like"> إعجابات</label><label><input type="checkbox" data-s="share"> مشاركات</label><label><input type="checkbox" data-s="join"> دخول</label>
 <label><input type="checkbox" data-s="hideTest"> إخفاء أدوات التجربة</label>
 <label>🌐 رابط خادم الهدايا <input type="text" dir="ltr" data-s="srv" placeholder="https://…onrender.com" style="min-width:230px"></label>
-<button class="alt" id="te">🧪 حدث تجريبي</button><button class="alt" id="lk2">🔗 رابط شفاف لـ OBS</button></div>
+<button class="alt" id="te">🧪 حدث تجريبي</button><button class="alt" id="hc">🩺 فحص الخادم</button><button class="alt" id="lk2">🔗 رابط شفاف لـ OBS</button></div>
 <div id="lv" style="width:100%;display:flex;flex-wrap:wrap;gap:8px"><input type="text" id="lu" dir="ltr" placeholder="@username (TikTok)" style="flex:1;min-width:150px"><button id="lc">🔴 اتصال بخادم TikPlay</button><button class="alt" id="lk">🔗 نسخ رابط البث</button><button class="alt" id="lh">إخفاء الأدوات</button><button class="alt" id="ld">سجل</button><div id="ls" style="width:100%;font-size:13px;color:#bbb;padding:0;border:0;background:none">غير متصل</div><pre id="lg" style="display:none;width:100%;max-height:120px;overflow:auto;font-size:11px;direction:ltr;text-align:left;white-space:pre-wrap;padding:6px;margin:0"></pre></div>
 <button id="lo" style="display:none;position:fixed;left:6px;bottom:6px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;opacity:.12;z-index:9;font-size:16px;padding:0">⚙</button>
 <div id="nt">🖨️ الطباعة رقمية: يستلم كل داعم بطاقته كصورة، ولا يوجد ورق يُطبع فعلياً.</div></div>
@@ -373,9 +373,9 @@ function open(){
  ws.onopen=()=>{retry=0;ST('🟢 اتصال صفحة TikPlay بالخادم — بانتظار الهدايا')};
  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){if(g('lg').style.display!=='none')log('raw: '+String(ev.data).slice(0,160));return}
   (Array.isArray(m)?m:(m&&Array.isArray(m.messages)?m.messages:[m])).forEach(handle)};
- ws.onerror=()=>ST('تعذر الاتصال بخادم TikPlay — تأكد من رابط الخادم في ⚙️ الإعدادات');
+ ws.onerror=()=>ST('تعذر الاتصال بـ '+base+' — جرّب زر 🩺 فحص الخادم في ⚙️ الإعدادات');
  ws.onclose=e=>{ws=null;if(!want){ST('غير متصل');return}
-  const wait=Math.min(15,2+retry++*3);ST('انقطع اتصال الخادم ('+e.code+') — إعادة المحاولة بعد '+wait+' ث');timer=setTimeout(open,wait*1000)}}
+  const wait=Math.min(15,2+retry++*3);ST('انقطع اتصال الخادم ('+e.code+') على '+base+' — إعادة المحاولة بعد '+wait+' ث');timer=setTimeout(open,wait*1000)}}
 async function keepAwake(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}}
 g('lc').onclick=()=>{
  if(want){want=false;clearTimeout(timer);if(ws)ws.close();g('lc').textContent='🔴 اتصال بخادم TikPlay';ST('غير متصل');return}
@@ -385,6 +385,7 @@ if(BROADCAST_MODE){want=true;keepAwake();open();}
 g('lk2').onclick=async()=>{if(!U()){ST('اكتب اسم حسابك في تيك توك أولاً');return}const l=lnk(1);try{await navigator.clipboard.writeText(l);ST('✅ تم نسخ الرابط الشفاف (للصقه كمصدر متصفح في OBS): '+l)}catch(e){ST('الرابط الشفاف: '+l)}};
 g('sb').onclick=()=>g('sp2').classList.toggle('on');
 document.querySelectorAll('[data-s]').forEach(e=>{const k=e.dataset.s;if(e.type==='checkbox')e.checked=!!CFG[k];else e.value=CFG[k];e.onchange=e.oninput=()=>{CFG[k]=e.type==='checkbox'?(e.checked?1:0):(e.type==='number'||e.type==='range'?+e.value:e.value);saveCfg();applyCfg()}});
+g('hc').onclick=async()=>{const b=String(CFG.srv||(parent.C&&parent.C.live)||'').trim().replace(/\/+$/,'');if(!b){ST('اكتب رابط الخادم أولاً');return}ST('جارٍ فحص '+b+' …');try{const r=await fetch(b+'/health',{cache:'no-store'});const t=await r.text();ST((r.ok?'✅ ':'⚠️ ')+b+' → '+r.status+' '+t.slice(0,120))}catch(e){ST('❌ تعذر فحص '+b+': العنوان خاطئ أو الخادم نائم أو لا يسمح بالفحص من المتصفح')}};
 const KS=['follow','like','share','join','chat'];let ki=0;g('te').onclick=()=>{const k=KS[ki++%5];onEvent({k,n:(g('nm').value.trim()||'Guest')+ki,text:'مرحبا بالجميع!',count:3})};
 g('ld').onclick=()=>{const p=g('lg');p.style.display=p.style.display==='none'?'block':'none'};
 g('lh').onclick=()=>{g('ctl').style.display='none';g('lo').style.display='block'};

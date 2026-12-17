@@ -4,6 +4,7 @@ import http from 'node:http';
 import { WebSocketServer } from 'ws';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
 
+const VERSION = '2.1';
 const PORT = process.env.PORT || 3000;
 const FAKE = process.env.FAKE === '1'; // local test mode, no TikTok connection
 const ALLOWED = (process.env.ALLOWED_ORIGINS || 'https://tikplay.mhamad195572.workers.dev,http://localhost:3000')
@@ -107,23 +108,27 @@ function join(h, ws) {
 }
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/' || req.url === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('TikPlay live server OK'); return; }
+  if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify({ ok: true, fake: FAKE, rooms: rooms.size, v: VERSION })); return; }
+  if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('TikPlay live server OK v' + VERSION); return; }
   res.writeHead(404); res.end();
 });
 const wss = new WebSocketServer({ noServer: true });
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, 'http://x');
   const origin = req.headers.origin;
-  if (url.pathname !== '/live' || (origin && !ALLOWED.includes(origin))) { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy(); return; }
+  if (url.pathname !== '/live' || (origin && !ALLOWED.includes(origin))) { console.log('[ws] rejected: path=' + url.pathname + ' origin=' + origin); socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy(); return; }
   wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
 });
 wss.on('connection', (ws, req) => {
   const h = clean(new URL(req.url, 'http://x').searchParams.get('u'));
   if (!valid(h)) { send(ws, { type: 'status', text: '⚠️ اسم الحساب غير صالح' }); ws.close(); return; }
+  console.log('[ws] client for @' + h + ' (origin ' + (req.headers.origin || '-') + ')');
+  ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
   const room = join(h, ws);
   if (!room) { send(ws, { type: 'status', text: '⚠️ الخادم مشغول الآن، حاول لاحقاً' }); ws.close(); return; }
   send(ws, { type: 'hello', fake: FAKE });
   ws.on('error', () => {});
 });
 server.listen(PORT, () => console.log('TikPlay live server on :' + PORT + (FAKE ? ' (FAKE mode)' : '') + (process.env.EULER_API_KEY ? ' [sign key set]' : ' [no sign key]')));
+setInterval(() => wss.clients.forEach(c => { if (c.isAlive === false) return c.terminate(); c.isAlive = false; try { c.ping(); } catch {} }), 25_000);
 process.on('unhandledRejection', e => console.log('unhandled:', e?.message || e));
