@@ -72,24 +72,24 @@ try {
   const allowed = await fetch(base + '/api/state', { headers });
   assert.equal(allowed.status, 200, 'admin API should accept configured key');
 
-  const demo = await fetch(base + '/api/demo?user=ci_demo_room', {
-    method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{}'
-  });
-  assert.equal(demo.status, 200, 'fake demo event endpoint should work');
-
   socket = new WebSocket('ws://127.0.0.1:' + port + '/live?u=ci_demo_room&k=' + key);
   socket.on('message', queueSocketMessage);
   await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
   const hello = await nextSocketMessage(socket);
   assert.equal(hello.type, 'hello');
   assert.equal(hello.fake, true);
+
+  const demo = await fetch(base + '/api/demo?user=ci_demo_room', {
+    method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{}'
+  });
+  assert.equal(demo.status, 200, 'fake demo event endpoint should work');
   let sawGift = false;
-  const deadline = Date.now() + 10000;
+  const deadline = Date.now() + 5000;
   while (!sawGift && Date.now() < deadline) {
     const event = await nextSocketMessage(socket, Math.max(1000, deadline - Date.now()));
     if (event.type === 'gift') sawGift = true;
   }
-  assert.ok(sawGift, 'fake LIVE stream should deliver a gift event to WebSocket clients');
+  assert.ok(sawGift, 'fake LIVE gift should reach an already-connected WebSocket client');
 
   console.log(JSON.stringify({
     result: 'PASS',
