@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goal Bar — TikPlay</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#fff}
+  html.bg body{background:#0b1020}
+  #wrap{position:fixed;left:50%;top:24px;width:min(92vw,780px);transform:translateX(-50%)}
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;text-shadow:0 2px 8px #000a}
+  #title{font-size:clamp(18px,3.2vw,30px);font-weight:800}
+  #count{font-size:clamp(16px,2.6vw,24px);font-weight:700;font-variant-numeric:tabular-nums;direction:ltr}
+  .bar{height:clamp(26px,5vw,44px);border-radius:999px;background:#0008;border:2px solid #ffffff33;overflow:hidden;position:relative;box-shadow:0 6px 24px #0007}
+  #fill{height:100%;width:0;background:linear-gradient(90deg,#22d3a6,#38bdf8,#818cf8);border-radius:999px;transition:width .7s cubic-bezier(.2,.9,.3,1);position:relative}
+  #fill:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff55,transparent);transform:translateX(-100%);animation:shine 2.4s infinite}
+  @keyframes shine{to{transform:translateX(100%)}}
+  #pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(14px,2.4vw,22px);text-shadow:0 1px 4px #000}
+  #last{margin-top:10px;text-align:center;font-size:clamp(14px,2.2vw,20px);opacity:0;transition:opacity .3s;text-shadow:0 2px 8px #000a}
+  #last.show{opacity:1}
+  #done{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(34px,9vw,90px);font-weight:900;pointer-events:none;opacity:0;transform:scale(.6);transition:all .5s;text-shadow:0 4px 30px #000}
+  #done.show{opacity:1;transform:scale(1)}
+  .conf{position:fixed;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards;pointer-events:none}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div class="top"><div id="title"></div><div id="count">0 / 0</div></div>
+  <div class="bar"><div id="fill"></div><div id="pct">0%</div></div>
+  <div id="last"></div>
+</div>
+<div id="done"></div>
+<script src="/sdk/tikplay.js"></script>
+<script>
+/* الإعدادات من الرابط:  ?goal=500  &type=gifts|likes|follows  &title=نص  &lang=en */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const TYPE = ['gifts', 'likes', 'follows'].includes(Q.get('type')) ? Q.get('type') : 'gifts';
+const EN = Q.get('lang') === 'en';
+if (!EN) document.documentElement.dir = 'rtl';
+const T = (ar, en) => EN ? en : ar;
+const UNIT = { gifts: T('💎 ماسة', '💎 diamonds'), likes: T('❤️ إعجاب', '❤️ likes'), follows: T('➕ متابع', '➕ follows') }[TYPE];
+const KEY = 'tp_goal_' + (TikPlay.params.user || 'demo') + '_' + TYPE;
+let goal = Math.max(1, Math.min(1e9, Number(Q.get('goal')) || (TYPE === 'gifts' ? 500 : TYPE === 'likes' ? 2000 : 25)));
+let cur = 0, level = 1, lastTotalLikes = null;
+const baseGoal = goal;
+const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
+const saved = TikPlay.params.demo ? null : store.get();
+if (saved && saved.base === baseGoal) { cur = saved.cur || 0; level = saved.level || 1; goal = saved.goal || goal; }
+
+$('title').textContent = Q.get('title') || T('🎯 الهدف', '🎯 Goal');
+function paint() {
+  const p = Math.min(100, cur / goal * 100);
+  $('fill').style.width = p + '%'; $('pct').textContent = Math.floor(p) + '%';
+  $('count').textContent = Math.floor(cur).toLocaleString('en') + ' / ' + goal.toLocaleString('en') + ' ' + UNIT + (level > 1 ? '  ·  x' + level : '');
+  if (!TikPlay.params.demo) store.set({ base: baseGoal, cur, goal, level });
+}
+let lt = 0;
+function note(text) { const l = $('last'); l.textContent = text; l.classList.add('show'); clearTimeout(lt); lt = setTimeout(() => l.classList.remove('show'), 3200); }
+function confetti() {
+  const colors = ['#22d3a6', '#38bdf8', '#818cf8', '#fbbf24', '#f472b6'];
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement('i'); c.className = 'conf';
+    c.style.left = Math.random() * 100 + 'vw'; c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 2 + Math.random() * 2.2 + 's'; c.style.animationDelay = Math.random() * .6 + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 5200);
+  }
+}
+function add(n, who, what) {
+  if (!(n > 0)) return; cur += n;
+  if (who) note((who + ' ') + what);
+  let reached = false;
+  while (cur >= goal) { cur -= goal; level++; goal = Math.round(goal * 1.5); reached = true; }
+  paint();
+  if (reached) { const d = $('done'); d.textContent = T('🎉 تحقق الهدف!', '🎉 Goal reached!'); d.classList.add('show'); confetti(); setTimeout(() => d.classList.remove('show'), 3200); }
+}
+paint();
+TikPlay.start({
+  gift: e => { if (TYPE === 'gifts') add((Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1), e.nickname, '🎁 ' + (e.giftName || '')); },
+  like: e => {
+    if (TYPE !== 'likes') return;
+    const tot = Number(e.totalLikeCount);
+    if (tot && lastTotalLikes !== null) add(Math.max(0, tot - lastTotalLikes)); else add(Number(e.likeCount) || 0);
+    if (tot) lastTotalLikes = tot;
+  },
+  follow: e => { if (TYPE === 'follows') add(1, e.nickname, T('➕ تابَع', '➕ followed')); }
+});
+</script>
+</body>
+</html>

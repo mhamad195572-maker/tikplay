@@ -82,7 +82,7 @@
     if (!params.user) { say('أضف ?u=USERNAME&k=KEY إلى الرابط — أو ?demo=1 للتجربة'); return; }
     var retry = 0;
     (function open() {
-      var ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/live?u=' + encodeURIComponent(params.user) + (params.key ? '&k=' + encodeURIComponent(params.key) : ''));
+      var ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/live?g=' + encodeURIComponent((location.pathname.match(/^\/games\/([a-z0-9-]+)\//) || [])[1] || '') + '&u=' + encodeURIComponent(params.user) + (params.key ? '&k=' + encodeURIComponent(params.key) : ''));
       ws.onopen = function () { retry = 0; };
       ws.onmessage = function (e) { try { dispatch(JSON.parse(e.data)); } catch (_) {} };
       ws.onclose = function (e) {

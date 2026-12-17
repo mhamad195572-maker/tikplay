@@ -1,0 +1,14 @@
+{
+  "id": "spin-wheel",
+  "status": "live",
+  "category": "interactive",
+  "emoji": "🎡",
+  "colors": ["#a855f7", "#ec4899"],
+  "title": { "ar": "عجلة الحظ", "en": "Spin Wheel" },
+  "desc": {
+    "ar": "عجلة تدور عند كل هدية أو عندما يكتب مشاهد «دوّر»، وتعلن الفائز باسمه. الخيارات من تصميمك.",
+    "en": "A wheel that spins on every gift or when a viewer types “spin”, then announces the winner by name. Your own options."
+  },
+  "tags": ["gifts", "chat"],
+  "addedAt": "2026-12-17"
+}

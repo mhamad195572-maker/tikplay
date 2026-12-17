@@ -22,7 +22,7 @@ services:
       - key: DEV_BILLING
         value: "0"
       - key: TRIAL_DAYS
-        value: "3"
+        value: "7"
       - key: ACCESS_KEYS
         generateValue: true   # مفتاح المشرف: انسخه من لوحة Render (Environment)
       - key: ADMIN_EMAILS

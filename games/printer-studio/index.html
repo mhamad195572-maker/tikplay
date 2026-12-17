@@ -371,7 +371,7 @@ function open(){
  if(location.protocol==='file:'){ST('⚠️ '+pT(27));want=false;g('lc').dataset.want='0';g('lc').textContent='🔴 '+pT(16);return}
  const scheme=location.protocol==='https:'?'wss:':'ws:',u=g('lu').value.trim().replace(/^@/,''),qs=new URLSearchParams();
  if(u){qs.set('u',u);LS.set('tp_u',u)}if(UP.get('k'))qs.set('k',UP.get('k'));
- try{ws=new WebSocket(scheme+'//'+location.host+'/live'+(qs.toString()?'?'+qs:''))}catch(e){ST('⚠️ '+pT(28)+': '+e.message);return}
+ try{ws=new WebSocket(scheme+'//'+location.host+'/live'+(qs.set('g','printer-studio'),'?'+qs))}catch(e){ST('⚠️ '+pT(28)+': '+e.message);return}
  ws.onopen=()=>{retry=0;setLive(true);ST('🟢 '+pT(33))};
  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){if(g('lg').style.display!=='none')log('raw: '+String(ev.data).slice(0,160));return}
   (Array.isArray(m)?m:(m&&Array.isArray(m.messages)?m.messages:[m])).forEach(handle)};

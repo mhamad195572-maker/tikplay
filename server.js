@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
-import { identify, canRoom, roomOf, entitledById, jsonStore } from './lib/users.js';
+import { identify, canRoom, roomOf, entitledById, entitlement, jsonStore } from './lib/users.js';
+import { listGames } from './lib/games.js';
 import { handleSite } from './lib/site.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -219,6 +220,10 @@ wss.on('connection', (ws, req) => {
   if (!user) return reject(4400, 'اربط حساب TikTok من صفحة حسابك أولاً');
   if (!validUsername(user)) return reject(4400, 'اسم المستخدم غير صالح');
   if (!who.admin && asked && asked.toLowerCase() !== user) return reject(4403, 'هذا المفتاح مرتبط بحساب TikTok آخر');
+  if (!who.admin && entitlement(who.user).free) {           // الخطة المجانية: ألعاب محددة فقط
+    const g = String(url.searchParams.get('g') || ''), ok = listGames().some(x => x.id === g && x.free);
+    if (!ok) return reject(4403, 'هذه اللعبة ضمن الخطة المدفوعة — اشترك لتفعيلها على بثك المباشر');
+  }
   if (!rooms.has(user) && rooms.size >= MAX_ROOMS) return reject(4429, 'الخادم ممتلئ حالياً');
   const room = rooms.get(user) || startRoom(user); ws.room = user; ws.uid = who.admin ? null : who.user.id; room.clients++; clients.add(ws); ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; }); ws.send(JSON.stringify(roomHello(room)));

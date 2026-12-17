@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment Quiz — TikPlay</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#fff}
+  html.bg body{background:#150f06}
+  #card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,820px);display:flex;flex-direction:column;gap:12px}
+  .panel{background:#0b1020e6;border:2px solid #ffffff26;border-radius:22px;padding:clamp(14px,2.4vw,26px);box-shadow:0 14px 40px #0009}
+  #meta{display:flex;justify-content:space-between;font-size:clamp(13px,2vw,18px);opacity:.85;margin-bottom:8px}
+  #q{font-size:clamp(20px,4.2vw,40px);font-weight:800;line-height:1.35}
+  #timer{height:8px;border-radius:99px;background:#ffffff22;margin-top:12px;overflow:hidden}
+  #tb{height:100%;width:100%;background:linear-gradient(90deg,#fbbf24,#ef4444);transform-origin:left}
+  #opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{display:flex;align-items:center;gap:10px;background:#111a33f2;border:2px solid #ffffff22;border-radius:16px;padding:clamp(10px,1.8vw,18px);font-size:clamp(16px,3vw,28px);font-weight:700;transition:all .3s}
+  .opt i{flex:none;width:1.7em;height:1.7em;border-radius:50%;background:#fbbf24;color:#111;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900}
+  .opt.ok{background:#14532df5;border-color:#4ade80;transform:scale(1.03)}
+  .opt.no{opacity:.35}
+  #info{min-height:1.5em;text-align:center;font-size:clamp(14px,2.4vw,22px);font-weight:700}
+  #lb{font-size:clamp(12px,1.9vw,17px);opacity:.9;text-align:center}
+  @media(max-width:520px){#opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="card">
+  <div class="panel"><div id="meta"><span id="no"></span><span id="how"></span></div><div id="q"></div><div id="timer"><div id="tb"></div></div></div>
+  <div id="opts"></div>
+  <div id="info"></div>
+  <div id="lb"></div>
+</div>
+<script src="/sdk/tikplay.js"></script>
+<script>
+/* ?lang=en  &time=20 (ثواني لكل سؤال)  &pts=10 */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
+if (!EN) document.documentElement.dir = 'rtl';
+const T = (ar, en) => EN ? en : ar;
+const TIME = Math.max(8, Math.min(90, Number(Q.get('time')) || 20)), PTS = Math.max(1, Number(Q.get('pts')) || 10);
+const BANK = [
+  { q: ['ما عاصمة اليابان؟', 'What is the capital of Japan?'], o: [['طوكيو', 'Tokyo'], ['أوساكا', 'Osaka'], ['كيوتو', 'Kyoto'], ['سيول', 'Seoul']], a: 0 },
+  { q: ['ما أكبر كوكب في المجموعة الشمسية؟', 'Which is the largest planet in the Solar System?'], o: [['المريخ', 'Mars'], ['المشتري', 'Jupiter'], ['زحل', 'Saturn'], ['الأرض', 'Earth']], a: 1 },
+  { q: ['كم عدد قارات العالم؟', 'How many continents are there?'], o: [['5', '5'], ['6', '6'], ['7', '7'], ['8', '8']], a: 2 },
+  { q: ['من رسم لوحة الموناليزا؟', 'Who painted the Mona Lisa?'], o: [['فان غوخ', 'Van Gogh'], ['بيكاسو', 'Picasso'], ['مايكل أنجلو', 'Michelangelo'], ['ليوناردو دا فينشي', 'Leonardo da Vinci']], a: 3 },
+  { q: ['ما أصغر عدد أولي؟', 'What is the smallest prime number?'], o: [['2', '2'], ['1', '1'], ['0', '0'], ['3', '3']], a: 0 },
+  { q: ['ما الغاز الذي نحتاجه للتنفس؟', 'Which gas do we need to breathe?'], o: [['النيتروجين', 'Nitrogen'], ['الأكسجين', 'Oxygen'], ['الهيليوم', 'Helium'], ['الهيدروجين', 'Hydrogen']], a: 1 },
+  { q: ['ما أكبر محيط في العالم؟', 'What is the largest ocean?'], o: [['الأطلسي', 'Atlantic'], ['الهندي', 'Indian'], ['المتجمد الشمالي', 'Arctic'], ['الهادئ', 'Pacific']], a: 3 },
+  { q: ['ما عاصمة مصر؟', 'What is the capital of Egypt?'], o: [['الإسكندرية', 'Alexandria'], ['القاهرة', 'Cairo'], ['الجيزة', 'Giza'], ['الأقصر', 'Luxor']], a: 1 },
+  { q: ['ما أسرع حيوان بري؟', 'What is the fastest land animal?'], o: [['الفهد', 'Cheetah'], ['الأسد', 'Lion'], ['الحصان', 'Horse'], ['الغزال', 'Gazelle']], a: 0 },
+  { q: ['ما الرمز الكيميائي للماء؟', 'What is the chemical formula of water?'], o: [['CO2', 'CO2'], ['H2O', 'H2O'], ['O2', 'O2'], ['NaCl', 'NaCl']], a: 1 },
+  { q: ['كم ثانية في الدقيقة الواحدة؟', 'How many seconds are in a minute?'], o: [['50', '50'], ['100', '100'], ['60', '60'], ['30', '30']], a: 2 },
+  { q: ['في أي قارة تقع مصر؟', 'On which continent is Egypt?'], o: [['آسيا', 'Asia'], ['أوروبا', 'Europe'], ['أفريقيا', 'Africa'], ['أمريكا الجنوبية', 'South America']], a: 2 },
+  { q: ['ما أكبر دولة في العالم مساحةً؟', 'Which is the largest country by area?'], o: [['كندا', 'Canada'], ['الصين', 'China'], ['الولايات المتحدة', 'United States'], ['روسيا', 'Russia']], a: 3 },
+  { q: ['كم ضلعاً للمثلث؟', 'How many sides does a triangle have?'], o: [['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']], a: 0 }
+];
+const L = EN ? 1 : 0, LET = ['A', 'B', 'C', 'D'];
+const order = BANK.map((_, i) => i).sort(() => Math.random() - .5);
+const score = {}; let idx = 0, cur = null, answered = new Set(), timer = 0, tEnd = 0, raf = 0;
+$('how').textContent = T('أجب بالتعليق: A أو B أو C أو D', 'Answer in chat: A, B, C or D');
+function leaderboard() {
+  const top = Object.entries(score).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('lb').textContent = top.length ? '🏆 ' + top.map(([n, s], i) => (i + 1) + '. ' + n + ' (' + s + ')').join('   ') : '';
+}
+function ask() {
+  cur = BANK[order[idx % order.length]]; idx++; answered = new Set();
+  $('no').textContent = T('سؤال ', 'Question ') + idx; $('q').textContent = cur.q[L]; $('info').textContent = '';
+  const box = $('opts'); box.textContent = '';
+  cur.o.forEach((o, i) => { const d = document.createElement('div'); d.className = 'opt'; d.id = 'o' + i; const b = document.createElement('i'); b.textContent = LET[i]; const t = document.createElement('span'); t.textContent = o[L]; d.append(b, t); box.appendChild(d); });
+  tEnd = Date.now() + TIME * 1000; cancelAnimationFrame(raf);
+  (function f() { const p = Math.max(0, (tEnd - Date.now()) / (TIME * 1000)); $('tb').style.transform = 'scaleX(' + p + ')'; if (p > 0 && cur) raf = requestAnimationFrame(f); })();
+  clearTimeout(timer); timer = setTimeout(reveal, TIME * 1000);
+  if (TikPlay.params.demo) { const a = cur.a, bots = ['Lina_88', 'SaraDream', 'Ayman_123']; setTimeout(() => { if (cur && cur.a === a) onChat({ nickname: bots[idx % 3], uniqueId: bots[idx % 3], comment: LET[idx % 4 === a ? (a + 1) % 4 : a] }); }, 3500 + Math.random() * 2500); }
+}
+let winner = null;
+function reveal() {
+  if (!cur) return; const c = cur; cur = null; cancelAnimationFrame(raf);
+  for (let i = 0; i < 4; i++) $('o' + i).classList.add(i === c.a ? 'ok' : 'no');
+  $('info').textContent = winner ? '✅ ' + winner + T(' أجاب أولاً!', ' answered first!') : T('⏰ انتهى الوقت — الجواب: ', '⏰ Time is up — answer: ') + c.o[c.a][L];
+  winner = null; leaderboard(); clearTimeout(timer); timer = setTimeout(ask, 5000);
+}
+ask();
+function onChat(e) {
+    if (!cur) return;
+    const m = String(e.comment || '').trim().toUpperCase().match(/^([A-D1-4])\b/); if (!m) return;
+    const who = e.uniqueId || e.nickname; if (answered.has(who)) return; answered.add(who);
+    const pick = isNaN(m[1]) ? m[1].charCodeAt(0) - 65 : Number(m[1]) - 1;
+    if (pick !== cur.a) return;
+    const rank = [...answered].length;                    // مكافأة السرعة: الأوائل أعلى
+    score[e.nickname || who] = (score[e.nickname || who] || 0) + Math.max(1, PTS - (rank - 1));
+    if (!winner) { winner = e.nickname || who; reveal(); }
+}
+TikPlay.start({ chat: onChat });
+</script>
+</body>
+</html>

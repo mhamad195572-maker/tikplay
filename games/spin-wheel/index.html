@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spin Wheel — TikPlay</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#fff}
+  html.bg body{background:#120a1c}
+  #stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+  #wheelBox{position:relative;width:min(78vmin,560px);aspect-ratio:1}
+  canvas{width:100%;height:100%;filter:drop-shadow(0 12px 30px #000a)}
+  #pin{position:absolute;left:50%;top:-10px;width:0;height:0;transform:translateX(-50%);border-left:16px solid transparent;border-right:16px solid transparent;border-top:34px solid #fbbf24;filter:drop-shadow(0 3px 4px #000a);z-index:2}
+  #who{min-height:1.4em;font-size:clamp(16px,3vw,26px);font-weight:700;text-shadow:0 2px 10px #000;text-align:center}
+  #res{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000a;opacity:0;pointer-events:none;transition:opacity .35s;text-align:center;padding:20px}
+  #res.show{opacity:1}
+  #res b{font-size:clamp(34px,9vw,96px);text-shadow:0 4px 24px #000}
+  #res span{font-size:clamp(16px,3.4vw,30px)}
+  #hint{position:fixed;bottom:10px;left:0;right:0;text-align:center;font-size:clamp(11px,1.6vw,15px);opacity:.6}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="who"></div>
+  <div id="wheelBox"><div id="pin"></div><canvas id="cv" width="800" height="800"></canvas></div>
+</div>
+<div id="res"><span id="rw"></span><b id="rv"></b></div>
+<div id="hint"></div>
+<script src="/sdk/tikplay.js"></script>
+<script>
+/* ?opts=جائزة1,جائزة2,...  &min=1 (أقل ماسات لتشغيل الدوران)  &word=دوّر  &lang=en */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
+if (!EN) document.documentElement.dir = 'rtl';
+const T = (ar, en) => EN ? en : ar;
+const DEFAULT = EN ? ['Dance 💃', 'Sing a line 🎤', 'Shoutout 📣', 'Joke 😂', 'Free gift 🎁', 'Spin again 🔁', 'Challenge 🔥', 'Wave 👋']
+                   : ['ارقص 💃', 'غنِّ مقطعاً 🎤', 'تحية خاصة 📣', 'نكتة 😂', 'هدية 🎁', 'دوّر مرة ثانية 🔁', 'تحدٍّ 🔥', 'لوّح بيدك 👋'];
+let opts = (Q.get('opts') || '').split(',').map(s => s.trim().slice(0, 28)).filter(Boolean).slice(0, 16);
+if (opts.length < 2) opts = DEFAULT;
+const MIN = Math.max(0, Number(Q.get('min')) || 1), WORD = (Q.get('word') || T('دوّر', 'spin')).toLowerCase();
+const N = opts.length, ARC = Math.PI * 2 / N, cv = $('cv'), g = cv.getContext('2d'), C = cv.width / 2;
+const COLORS = ['#a855f7', '#ec4899', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#ef4444'];
+let angle = 0, spinning = false; const queue = [];
+function draw() {
+  g.clearRect(0, 0, cv.width, cv.height); g.save(); g.translate(C, C); g.rotate(angle);
+  for (let i = 0; i < N; i++) {
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, C - 14, i * ARC, (i + 1) * ARC); g.closePath();
+    g.fillStyle = COLORS[i % COLORS.length]; g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffffffcc'; g.stroke();
+    g.save(); g.rotate(i * ARC + ARC / 2); g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = '700 ' + (N > 10 ? 26 : 32) + 'px system-ui,Tahoma,sans-serif';
+    g.shadowColor = '#0008'; g.shadowBlur = 6; g.fillText(opts[i], C - 44, 11); g.restore();
+  }
+  g.beginPath(); g.arc(0, 0, 40, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#fbbf24'; g.stroke(); g.restore();
+}
+function spin(who, why) {
+  if (spinning) { if (queue.length < 6) queue.push([who, why]); return; }
+  spinning = true; $('who').textContent = (who ? who + ' ' : '') + why;
+  const win = Math.floor(Math.random() * N);
+  // المؤشر في الأعلى (زاوية -90°): نُدير بحيث يقع منتصف القطاع الفائز عليه
+  const target = -Math.PI / 2 - (win * ARC + ARC / 2), turns = 6 + Math.floor(Math.random() * 3);
+  const from = angle % (Math.PI * 2), to = target + Math.PI * 2 * turns, dur = 5200, t0 = performance.now();
+  (function frame(now) {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+    angle = from + (to - from) * e; draw();
+    if (p < 1) return requestAnimationFrame(frame);
+    angle = to; draw(); $('rw').textContent = who ? T('🏆 الفائز لـ ', '🏆 Result for ') + who : T('🏆 النتيجة', '🏆 Result'); $('rv').textContent = opts[win];
+    $('res').classList.add('show');
+    setTimeout(() => { $('res').classList.remove('show'); spinning = false; $('who').textContent = ''; if (queue.length) { const n = queue.shift(); setTimeout(() => spin(n[0], n[1]), 400); } }, 4200);
+  })(t0);
+}
+draw();
+$('hint').textContent = T(`أرسل هدية (${MIN}💎 فأكثر) أو اكتب «${WORD}» في التعليقات لتدوير العجلة`, `Send a gift (${MIN}💎+) or type “${WORD}” in chat to spin`);
+const lastSpin = {};
+TikPlay.start({
+  gift: e => { if ((Number(e.diamondCount) || 0) >= MIN) spin(e.nickname, '🎁 ' + (e.giftName || '')); },
+  chat: e => {
+    if (String(e.comment || '').trim().toLowerCase() !== WORD) return;
+    const k = e.uniqueId || e.nickname, now = Date.now();
+    if (now - (lastSpin[k] || 0) < 30000) return; lastSpin[k] = now;   // مرة كل 30 ثانية لكل مشاهد
+    spin(e.nickname, '💬 ' + WORD);
+  }
+});
+</script>
+</body>
+</html>
