@@ -116,15 +116,8 @@
       l.append(S.el('span', '', g.emoji), S.el('b', '', g.title[S.lang()]));
       const acts = S.el('div'); acts.style.cssText = 'display:flex;gap:6px';
       const demo = S.el('button', 'btn ghost sm', t('تجربة', 'Demo')); demo.onclick = () => S.openDemo(g);
-      const liveUrl = () => `${location.origin}${g.url}?u=${encodeURIComponent(u.tiktokUser)}&k=${encodeURIComponent(u.overlayKey)}`;
-      if (g.id === 'ember-printer') {
-        const open = S.el('button', 'btn sm', t('فتح الطابعة', 'Open printer'));
-        open.disabled = !u.tiktokUser || !u.entitlement.active;
-        open.onclick = () => { if (u.tiktokUser && u.entitlement.active) location.href = liveUrl(); };
-        acts.appendChild(open);
-      }
-      const cp = S.el('button', 'btn ghost sm', t('نسخ الرابط', 'Copy link')); cp.disabled = !u.tiktokUser;
-      cp.onclick = async () => { const url = liveUrl(); try { await navigator.clipboard.writeText(url); S.toast(t('تم النسخ ✓', 'Copied ✓')); } catch { prompt('', url); } };
+      const cp = S.el('button', 'btn sm', t('نسخ الرابط', 'Copy link')); cp.disabled = !u.tiktokUser;
+      cp.onclick = async () => { const url = `${location.origin}${g.url}?u=${encodeURIComponent(u.tiktokUser)}&k=${encodeURIComponent(u.overlayKey)}`; try { await navigator.clipboard.writeText(url); S.toast(t('تم النسخ ✓', 'Copied ✓')); } catch { prompt('', url); } };
       acts.append(demo, cp); row.append(l, acts); box.appendChild(row);
     });
   }
