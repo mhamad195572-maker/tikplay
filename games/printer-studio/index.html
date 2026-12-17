@@ -367,7 +367,7 @@ function handle(x){
  else if(/share/.test(t))onShare(d);
  else if(t==='social'){const l=String(d.displayType||d.label||'');if(/follow/i.test(l))onFollow(d);else if(/share/i.test(l))onShare(d)}}
 function open(){
- ST(pT(26));
+ g('lc').dataset.want=want?'1':'0';ST(pT(26));
  if(location.protocol==='file:'){ST('⚠️ '+pT(27));want=false;g('lc').dataset.want='0';g('lc').textContent='🔴 '+pT(16);return}
  const scheme=location.protocol==='https:'?'wss:':'ws:',u=g('lu').value.trim().replace(/^@/,''),qs=new URLSearchParams();
  if(u){qs.set('u',u);LS.set('tp_u',u)}if(UP.get('k'))qs.set('k',UP.get('k'));
