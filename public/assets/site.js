@@ -71,9 +71,31 @@
       const brand = el('a', 'brand'); brand.href = '/'; const i = el('img'); i.src = '/assets/logo.svg'; i.alt = ''; const bw = el('b', '', 'Tik'); bw.appendChild(el('span', '', 'Play')); brand.append(i, bw);
       const links = el('nav'); links.append(link('/games', 'الألعاب', 'Games'), link('/#pricing', 'الأسعار', 'Pricing'), link('/#faq', 'الأسئلة', 'FAQ'));
       const acts = el('div', 'acts');
-      const picker = el('select', 'btn ghost sm'); picker.setAttribute('aria-label', t('اللغة','Language')); picker.style.maxWidth = '150px'; picker.style.padding = '8px 10px';
-      supported.forEach(code => { const o = el('option', '', LANGUAGES[code].name); o.value = code; o.selected = code === lang; picker.appendChild(o); });
-      picker.onchange = () => setLang(picker.value); acts.appendChild(picker);
+      const languageMenu = el('div', 'lang-menu');
+      const picker = el('button', 'lang-trigger'); picker.type = 'button';
+      picker.setAttribute('aria-label', t('اختيار اللغة','Choose language'));
+      picker.setAttribute('aria-haspopup', 'true'); picker.setAttribute('aria-expanded', 'false');
+      const current = el('span', 'lang-current', lang.toUpperCase());
+      const globe = el('span', 'lang-globe', '◎'); globe.setAttribute('aria-hidden', 'true');
+      picker.append(current, globe);
+      const panel = el('div', 'lang-panel'); panel.setAttribute('role', 'menu');
+      const panelTitle = el('div', 'lang-panel-title', t('اختر اللغة','Choose your language'));
+      panel.appendChild(panelTitle);
+      const options = el('div', 'lang-options');
+      supported.forEach(code => {
+        const item = el('button', 'lang-option' + (code === lang ? ' active' : ''), LANGUAGES[code].name);
+        item.type = 'button'; item.dataset.lang = code; item.setAttribute('role', 'menuitemradio');
+        item.setAttribute('aria-checked', code === lang ? 'true' : 'false');
+        if (code === lang) item.appendChild(el('span', 'lang-check', '✓'));
+        item.onclick = () => { languageMenu.classList.remove('open'); picker.setAttribute('aria-expanded', 'false'); setLang(code); };
+        options.appendChild(item);
+      });
+      panel.appendChild(options);
+      picker.onclick = () => {
+        const open = languageMenu.classList.toggle('open');
+        picker.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      languageMenu.append(picker, panel); acts.appendChild(languageMenu);
       if (user) { const a = el('a', 'btn sm', t('حسابي', 'My account')); a.href = '/account'; acts.appendChild(a); }
       else if (user === null) {
         const a = el('a', 'btn ghost sm', t('دخول', 'Log in')); a.href = '/login';
