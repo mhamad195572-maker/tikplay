@@ -193,7 +193,7 @@ function renderLB(rows) {
 
 /* events */
 TikPlay.start({
-  hello: m => { $('st').textContent = (m.connected ? '● متصل: ' : '○ بانتظار البث: ') + (m.room || '') + (m.fake ? ' (تجربة)' : ''); },
+  hello: m => { const st = $('st'); st.style.display = m.fake ? 'none' : ''; st.textContent = (m.connected ? '● متصل: ' : '○ بانتظار البث: ') + (m.room || ''); },
   status: t => { const st = $('st'); st.textContent = t; st.style.display = 'block'; },
   chat: enqueue, gift: enqueue, follow: enqueue, share: enqueue,
   end: () => banner('انتهى البث'),

@@ -50,9 +50,10 @@ section.blk{padding:72px 0}
 @media(max-width:480px){.lang-panel{position:fixed;top:calc(64px + env(safe-area-inset-top) + 8px);inset-inline-start:auto;inset-inline-end:14px;width:min(370px,calc(100vw - 28px));max-height:min(68dvh,calc(100dvh - 92px));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}.lang-option{font-size:13px;min-height:42px;padding-inline:22px 7px}}
 
 @media(max-width:760px){.nav nav{display:none}}
+@media(max-width:480px){.nav .acts{gap:6px}.nav .acts .btn.sm{padding:7px 10px;font-size:13px}.nav .wrap{gap:8px}}
 
 /* buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;font-size:15px;padding:11px 20px;border-radius:12px;border:1px solid transparent;cursor:pointer;color:var(--ink);background:var(--grad);transition:transform .15s,box-shadow .15s,opacity .15s;box-shadow:0 8px 24px #2ee6a62e}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;font-size:15px;padding:11px 20px;border-radius:12px;border:1px solid transparent;cursor:pointer;color:var(--ink);background:var(--grad);transition:transform .15s,box-shadow .15s,opacity .15s;box-shadow:0 8px 24px #2ee6a62e}
 .btn:hover{transform:translateY(-2px);box-shadow:0 12px 30px #2ee6a655}
 .btn:disabled{opacity:.55;cursor:default;transform:none}
 .btn.ghost{background:transparent;border-color:var(--bd);box-shadow:none;color:var(--tx)}
@@ -72,7 +73,7 @@ section.blk{padding:72px 0}
 @media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero{padding-top:36px}}
 .phone{width:min(300px,100%);aspect-ratio:9/17;margin-inline:auto;border-radius:34px;border:8px solid #1d2540;background:#000;overflow:hidden;position:relative;box-shadow:0 30px 80px #4aa8ff2e,0 0 0 1px #ffffff14}
 .phone iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.phone .tag{position:absolute;top:10px;inset-inline-start:10px;z-index:2;font-size:11px;font-weight:700;background:#000a;padding:3px 10px;border-radius:999px;display:flex;gap:6px;align-items:center}
+.phone .tag{position:absolute;bottom:10px;inset-inline-start:10px;z-index:2;font-size:11px;font-weight:700;background:#000a;padding:3px 10px;border-radius:999px;display:flex;gap:6px;align-items:center}
 .phone .tag:before{content:"";width:7px;height:7px;border-radius:50%;background:#ff3b5c;animation:pulse 1.4s infinite}
 @keyframes pulse{50%{opacity:.3}}
 
