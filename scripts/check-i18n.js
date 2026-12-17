@@ -8,7 +8,7 @@ function literalAfter(source, declaration) {
   let i = source.indexOf(marker);
   if (i < 0) throw new Error('Missing declaration: ' + declaration);
   i += marker.length;
-  while (/\\s/.test(source[i])) i++;
+  while (/\s/.test(source[i])) i++;
   const open = source[i], close = open === '{' ? '}' : ']';
   let depth = 0, quote = '', escaped = false;
   for (let k = i; k < source.length; k++) {
@@ -35,7 +35,7 @@ const pages = ['public/index.html','public/games.html','public/auth.html','publi
 
 new vm.Script(site, { filename: 'public/assets/site.js' });
 for (const [file, source] of [['public/admin.html', admin], ['games/printer-studio/index.html', printer]]) {
-  const scripts = [...source.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(m => m[1]).filter(x => x.trim());
+  const scripts = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(x => x.trim());
   assert.ok(scripts.length, file + ' must contain an inline script');
   scripts.forEach((code, i) => new vm.Script(code, { filename: file + '#' + i }));
 }
