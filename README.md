@@ -2,7 +2,7 @@
 
 العب مع جمهورك، مباشرة. متجر وخدمة ألعاب تفاعلية لبثوث TikTok LIVE: صفحة بيع، كتالوج ألعاب بتجربة حية، حسابات واشتراكات (Stripe)، روابط OBS خاصة بكل عميل، قواعد تفاعل لكل عميل، ولوحة إدارة. الألعاب تُضاف لاحقاً بمجلد واحد لكل لعبة.
 
-الموقع المنشور: https://tikplay-cloud-5k1u.onrender.com
+الموقع المنشور: https://tikplay-cloud-f730.onrender.com
 
 ## التشغيل محلياً
 ```bash
@@ -17,7 +17,7 @@ npm run dev          # FAKE=1: أحداث وهمية، ثم افتح http://loca
 1. ارفع المشروع إلى GitHub (ملف `.gitignore` يمنع رفع `.env` و`data/` و`node_modules/`).
 2. في Render: **New ← Blueprint** واختر المستودع (يقرأ `render.yaml`)، أو أنشئ Web Service يدوياً: Build `npm ci --omit=dev`، Start `npm start`، Health check `/health`.
 3. أضف **Disk** دائماً مربوطاً بـ `/opt/render/project/src/data` (يحتاج خطة مدفوعة). بدونه تضيع الحسابات والنقاط عند كل نشر.
-4. اضبط المتغيرات (انظر `.env.production.example`): `PUBLIC_URL=https://tikplay-cloud-5k1u.onrender.com`، `COOKIE_SECURE=1`، `TRUST_PROXY=1`، `FAKE=0`، `DEV_BILLING=0`، `ACCESS_KEYS` (مفتاح طويل)، `ADMIN_EMAILS` (بريدك)، `SUPPORT_EMAIL`، ومفاتيح Stripe.
+4. اضبط المتغيرات (انظر `.env.production.example`): `PUBLIC_URL=https://tikplay-cloud-f730.onrender.com`، `COOKIE_SECURE=1`، `TRUST_PROXY=1`، `FAKE=0`، `DEV_BILLING=0`، `ACCESS_KEYS` (مفتاح طويل)، `ADMIN_EMAILS` (بريدك)، `SUPPORT_EMAIL`، ومفاتيح Stripe.
 5. تحقق: `/health` يردّ `ok:true`، ثم سجّل ببريد المشرف وافتح `/admin`.
 
 > **لا تنشر هذا المشروع على Cloudflare Workers/Pages**: يحتاج خادم Node دائماً. والنشر الثابت يكشف ملفات المستودع كلها للعموم.
@@ -43,7 +43,7 @@ npm run dev          # FAKE=1: أحداث وهمية، ثم افتح http://loca
 
 ## الدفع (Stripe)
 - محلياً بلا مفاتيح Stripe و`DEV_BILLING=1`: **محاكاة** تُفعّل الحساب بلا دفع حقيقي.
-- الإنتاج: أنشئ في Stripe منتجاً بسعرين (شهري وسنوي) وضع `STRIPE_PRICE_MONTHLY/YEARLY` و`STRIPE_SECRET_KEY`. أضف Webhook على `https://tikplay-cloud-5k1u.onrender.com/billing/webhook` للأحداث: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`، وضع سرّه في `STRIPE_WEBHOOK_SECRET`. فعّل Customer Portal من لوحة Stripe.
+- الإنتاج: أنشئ في Stripe منتجاً بسعرين (شهري وسنوي) وضع `STRIPE_PRICE_MONTHLY/YEARLY` و`STRIPE_SECRET_KEY`. أضف Webhook على `https://tikplay-cloud-f730.onrender.com/billing/webhook` للأحداث: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`، وضع سرّه في `STRIPE_WEBHOOK_SECRET`. فعّل Customer Portal من لوحة Stripe.
 - بيانات البطاقة لا تمر بخادمك (Stripe Checkout المستضاف). الأسعار في `.env` يجب أن تطابق أسعار Stripe.
 
 ## كلمة المرور المنسية
