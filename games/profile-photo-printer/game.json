@@ -1,0 +1,15 @@
+{
+  "id": "profile-photo-printer",
+  "status": "live",
+  "category": "interactive",
+  "emoji": "🖨️",
+  "colors": ["#162d35", "#2ba88b"],
+  "title": { "ar": "طابعة صور الداعمين", "en": "Supporter Photo Printer" },
+  "desc": {
+    "ar": "طابعة واقعية تطبع صورة الداعم عند وصول الهدية، مع حركة رأس الطباعة وتقدّم الورق وتأثير VIP.",
+    "en": "A realistic printer that progressively prints each gift sender's profile photo, advances the paper, and highlights VIP gifts."
+  },
+  "tags": ["profile photos", "gift events", "VIP", "printer"],
+  "addedAt": "2026-12-17",
+  "new": true
+}
