@@ -3,15 +3,11 @@ services:
   - type: web
     name: tikplay-cloud
     runtime: node
-    plan: starter            # القرص الدائم يتطلب خطة مدفوعة؛ بدونه تضيع الحسابات عند كل نشر
+    plan: free               # تجريبي: الحسابات تُمحى عند كل نشر وتنام الخدمة بعد 15 دقيقة. للإنتاج: starter + قرص دائم
     buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
-    disk:
-      name: tikplay-data
-      mountPath: /opt/render/project/src/data
-      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: 20
