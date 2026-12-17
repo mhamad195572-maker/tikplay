@@ -75,7 +75,7 @@ try {
   socket = new WebSocket('ws://127.0.0.1:' + port + '/live?u=ci_demo_room&k=' + key);
   socket.on('message', queueSocketMessage);
   await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
-  const hello = await nextSocketMessage(socket);
+  const hello = await nextSocketMessage();
   assert.equal(hello.type, 'hello');
   assert.equal(hello.fake, true);
 
@@ -86,7 +86,7 @@ try {
   let sawGift = false;
   const deadline = Date.now() + 5000;
   while (!sawGift && Date.now() < deadline) {
-    const event = await nextSocketMessage(socket, Math.max(1000, deadline - Date.now()));
+    const event = await nextSocketMessage(Math.max(1000, deadline - Date.now()));
     if (event.type === 'gift') sawGift = true;
   }
   assert.ok(sawGift, 'fake LIVE gift should reach an already-connected WebSocket client');
