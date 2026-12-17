@@ -166,3 +166,11 @@ input[dir=ltr]{text-align:left}
 .prose p,.prose li{color:var(--mu);margin:8px 0}
 .prose ul{padding-inline-start:22px}
 .warn{background:#fbbf2418;border:1px solid #fbbf2455;color:#fcd34d;border-radius:12px;padding:12px 16px;font-size:14px;margin-bottom:18px}
+
+/* Multilingual UI */
+.acts select.btn{color:var(--tx);background:var(--panel);border:1px solid var(--bd);font:inherit;cursor:pointer;min-height:36px}
+.acts select.btn option{background:#10182b;color:#fff}
+html[dir="rtl"] .acts{direction:rtl}
+html[dir="rtl"] .glink{direction:rtl}
+html[dir="rtl"] .keybox{direction:rtl}
+html[dir="rtl"] input,html[dir="rtl"] textarea{ text-align:start }
