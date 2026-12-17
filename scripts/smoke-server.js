@@ -1,0 +1,94 @@
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+import WebSocket from 'ws';
+
+const port = 3197;
+const key = 'tikplay-ci-local-key';
+const base = 'http://127.0.0.1:' + port;
+const child = spawn(process.execPath, ['server.js'], {
+  env: { ...process.env, PORT: String(port), FAKE: '1', ACCESS_KEYS: key, PUBLIC_URL: '', DEV_BILLING: '1' },
+  stdio: ['ignore', 'pipe', 'pipe']
+});
+let logs = '';
+child.stdout.on('data', b => { logs += b.toString(); });
+child.stderr.on('data', b => { logs += b.toString(); });
+
+async function waitForServer() {
+  for (let i = 0; i < 40; i++) {
+    if (child.exitCode !== null) throw new Error('Server exited early:\n' + logs);
+    try {
+      const r = await fetch(base + '/health');
+      if (r.ok) return await r.json();
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error('Server did not become ready:\n' + logs);
+}
+function nextSocketMessage(ws, timeout = 10000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { cleanup(); reject(new Error('Timed out waiting for WebSocket message')); }, timeout);
+    const onMessage = data => { cleanup(); try { resolve(JSON.parse(data.toString())); } catch (e) { reject(e); } };
+    const onError = e => { cleanup(); reject(e); };
+    const cleanup = () => { clearTimeout(timer); ws.off('message', onMessage); ws.off('error', onError); };
+    ws.once('message', onMessage);
+    ws.once('error', onError);
+  });
+}
+
+let socket;
+try {
+  const health = await waitForServer();
+  assert.equal(health.ok, true);
+  assert.equal(health.fake, true);
+
+  for (const route of ['/', '/games', '/login', '/signup', '/account', '/admin', '/legal', '/games/printer-studio/']) {
+    const response = await fetch(base + route, { redirect: 'manual' });
+    assert.equal(response.status, 200, route + ' should load');
+    const html = await response.text();
+    assert.ok(html.length > 100, route + ' should return page content');
+    if (route === '/games/printer-studio/') assert.ok(html.includes('id="plang"'), 'printer language picker should be served');
+    if (route === '/admin') assert.ok(html.includes('id="adminLang"'), 'admin language picker should be served');
+  }
+
+  const config = await fetch(base + '/api/config').then(r => r.json());
+  assert.equal(config.brand, 'TikPlay');
+  const games = await fetch(base + '/api/games').then(r => r.json());
+  assert.ok(Array.isArray(games.games), 'game catalog should respond');
+
+  const denied = await fetch(base + '/api/state');
+  assert.equal(denied.status, 401, 'admin API must reject requests without key');
+  const headers = { 'x-access-key': key };
+  const allowed = await fetch(base + '/api/state', { headers });
+  assert.equal(allowed.status, 200, 'admin API should accept configured key');
+
+  const demo = await fetch(base + '/api/demo?user=ci_demo_room', {
+    method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{}'
+  });
+  assert.equal(demo.status, 200, 'fake demo event endpoint should work');
+
+  socket = new WebSocket('ws://127.0.0.1:' + port + '/live?u=ci_demo_room&k=' + key);
+  await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
+  const hello = await nextSocketMessage(socket);
+  assert.equal(hello.type, 'hello');
+  assert.equal(hello.fake, true);
+  let sawGift = false;
+  const deadline = Date.now() + 10000;
+  while (!sawGift && Date.now() < deadline) {
+    const event = await nextSocketMessage(socket, Math.max(1000, deadline - Date.now()));
+    if (event.type === 'gift') sawGift = true;
+  }
+  assert.ok(sawGift, 'fake LIVE stream should deliver a gift event to WebSocket clients');
+
+  console.log(JSON.stringify({
+    result: 'PASS',
+    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event']
+  }, null, 2));
+} catch (error) {
+  console.error(error);
+  console.error(logs);
+  process.exitCode = 1;
+} finally {
+  if (socket && socket.readyState === WebSocket.OPEN) socket.close();
+  child.kill('SIGTERM');
+  await new Promise(resolve => setTimeout(resolve, 200));
+}
