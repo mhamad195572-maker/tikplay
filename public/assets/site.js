@@ -123,7 +123,7 @@
     const th = el('div', 'gthumb'); th.style.background = `linear-gradient(135deg,${g.colors[0]},${g.colors[1]})`; th.appendChild(el('span', '', g.emoji));
     if (g.isNew) th.appendChild(el('div', 'badge new', t('جديد', 'NEW'))); else if (g.status === 'soon') th.appendChild(el('div', 'badge', t('قريباً', 'SOON')));
     const b = el('div', 'gbody'); b.appendChild(el('h3', '', (g.title[lang] || g.title.en || g.title.ar || ''))); b.appendChild(el('p', '', (g.desc[lang] || g.desc.en || g.desc.ar || '')));
-    if (g.tags.length) { const tg = el('div', 'tags'); g.tags.forEach(x => tg.appendChild(el('span', '', TAG_AR[x] && lang === 'ar' ? TAG_AR[x] : x))); b.appendChild(tg); }
+    if (g.tags.length || g.free) { const tg = el('div', 'tags'); if (g.free && g.status === 'live') tg.appendChild(el('span', 'free', t('مجانية', 'FREE'))); g.tags.forEach(x => tg.appendChild(el('span', '', TAG_AR[x] && lang === 'ar' ? TAG_AR[x] : x))); b.appendChild(tg); }
     if (g.status === 'live') { const btn = el('button', 'btn sm', '▶ ' + t('جرّب الآن', 'Try it live')); btn.onclick = () => openDemo(g); b.appendChild(btn); }
     else { const btn = el('button', 'btn ghost sm', t('قريباً', 'Coming soon')); btn.disabled = true; b.appendChild(btn); }
     c.append(th, b); return c;

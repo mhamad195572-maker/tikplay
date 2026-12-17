@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subathon Timer — TikPlay</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#fff}
+  html.bg body{background:#140b10}
+  #box{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;text-shadow:0 4px 18px #000b}
+  #lbl{font-size:clamp(16px,3vw,28px);font-weight:700;opacity:.9;margin-bottom:4px}
+  #time{font-size:clamp(54px,16vw,170px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;direction:ltr;letter-spacing:2px;transition:color .3s}
+  #time.low{color:#fb7185;animation:pulse 1s infinite}
+  #time.end{color:#94a3b8;animation:none}
+  @keyframes pulse{50%{opacity:.55}}
+  #add{height:1.6em;margin-top:10px;font-size:clamp(16px,3vw,28px);font-weight:800;color:#86efac;opacity:0;transform:translateY(8px);transition:all .35s}
+  #add.show{opacity:1;transform:none}
+  #rules{margin-top:12px;font-size:clamp(12px,1.8vw,17px);opacity:.75}
+</style>
+</head>
+<body>
+<div id="box">
+  <div id="lbl"></div>
+  <div id="time">00:00:00</div>
+  <div id="add"></div>
+  <div id="rules"></div>
+</div>
+<script src="/sdk/tikplay.js"></script>
+<script>
+/* ?start=60 (دقائق)  &gift=1 (ثواني لكل ماسة)  &follow=10  &share=5  &lang=en  &reset=1 لإعادة التصفير */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
+if (!EN) document.documentElement.dir = 'rtl';
+const T = (ar, en) => EN ? en : ar;
+const num = (k, d, max) => { const v = Number(Q.get(k)); return Number.isFinite(v) && Q.get(k) !== null && v >= 0 ? Math.min(v, max || 1e6) : d; };
+const START = num('start', 60, 10080) * 60, PER_DIAMOND = num('gift', 1, 3600), PER_FOLLOW = num('follow', 10, 3600), PER_SHARE = num('share', 5, 3600);
+const KEY = 'tp_subathon_' + (TikPlay.params.user || 'demo');
+const demo = TikPlay.params.demo;
+let endAt = Date.now() + START * 1000;
+try {
+  if (Q.get('reset') === '1') localStorage.removeItem(KEY);
+  const s = !demo && JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s && s.endAt) endAt = s.endAt;
+} catch {}
+const save = () => { if (!demo) try { localStorage.setItem(KEY, JSON.stringify({ endAt })); } catch {} };
+const fmt = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return [h, m, s % 60].map(x => String(x).padStart(2, '0')).join(':'); };
+$('lbl').textContent = T('⏱️ الوقت المتبقي', '⏱️ Time left');
+$('rules').textContent = T(`${PER_DIAMOND} ث لكل 💎  ·  ${PER_FOLLOW} ث لكل متابعة  ·  ${PER_SHARE} ث لكل مشاركة`, `+${PER_DIAMOND}s per 💎  ·  +${PER_FOLLOW}s follow  ·  +${PER_SHARE}s share`);
+let tl = 0;
+function bump(sec, who, what) {
+  sec = Math.round(sec); if (sec <= 0) return;
+  endAt = Math.max(endAt, Date.now()) + sec * 1000; save();
+  const a = $('add'); a.textContent = T('زاد ' + sec + ' ث', '+' + sec + 's') + (who ? ' · ' + who : '') + ' ' + what; a.classList.add('show');
+  clearTimeout(tl); tl = setTimeout(() => a.classList.remove('show'), 2600);
+}
+function tick() {
+  const left = (endAt - Date.now()) / 1000, t = $('time');
+  t.textContent = fmt(left); t.className = left <= 0 ? 'end' : left < 60 ? 'low' : '';
+  if (left <= 0) $('lbl').textContent = T('🏁 انتهى الوقت', '🏁 Time is up');
+}
+setInterval(tick, 250); tick(); save();
+TikPlay.start({
+  gift: e => bump((Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1) * PER_DIAMOND, e.nickname, '🎁 ' + (e.giftName || '')),
+  follow: e => bump(PER_FOLLOW, e.nickname, '➕'),
+  share: e => bump(PER_SHARE, e.nickname, '🔁')
+});
+</script>
+</body>
+</html>

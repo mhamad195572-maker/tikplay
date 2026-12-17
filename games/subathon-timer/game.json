@@ -1,0 +1,14 @@
+{
+  "id": "subathon-timer",
+  "status": "live",
+  "category": "interactive",
+  "emoji": "⏱️",
+  "colors": ["#f97316", "#be123c"],
+  "title": { "ar": "مؤقت Subathon", "en": "Subathon Timer" },
+  "desc": {
+    "ar": "مؤقت تنازلي يزيد وقته مع كل هدية أو متابعة أو مشاركة، فيطول بثك كلما تفاعل جمهورك.",
+    "en": "A countdown that gains time with every gift, follow and share, so your stream grows as your audience engages."
+  },
+  "tags": ["gifts", "follows"],
+  "addedAt": "2026-12-17"
+}

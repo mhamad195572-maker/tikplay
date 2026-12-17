@@ -1,0 +1,15 @@
+{
+  "id": "goal-bar",
+  "status": "live",
+  "free": true,
+  "category": "interactive",
+  "emoji": "🎯",
+  "colors": ["#22d3a6", "#2563eb"],
+  "title": { "ar": "شريط الأهداف", "en": "Goal Bar" },
+  "desc": {
+    "ar": "شريط تقدّم يمتلئ مع الهدايا أو الإعجابات أو المتابعين، وعند الوصول للهدف يحتفل ويرفع الهدف تلقائياً.",
+    "en": "A progress bar that fills with gifts, likes or follows, celebrates at the goal and raises it automatically."
+  },
+  "tags": ["gifts", "likes", "follows"],
+  "addedAt": "2026-12-17"
+}

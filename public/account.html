@@ -84,7 +84,8 @@
       case 'paid': name = 'Plus' + (e.plan ? ' · ' + names[e.plan] : ''); pill.textContent = t('فعّال', 'Active');
         text = e.cancelAtPeriodEnd ? t(`سيُلغى اشتراكك في ${until}.`, `Your subscription ends on ${until}.`) : until ? t(`يتجدد في ${until}.`, `Renews on ${until}.`) : ''; break;
       case 'grace': name = 'Plus'; pill.textContent = t('تعذّر الدفع', 'Payment issue'); text = t('تعذّرت آخر دفعة. حدّث وسيلة الدفع قبل ' + until, 'Your last payment failed. Update your payment method before ' + until); break;
-      case 'trial': name = t('تجربة مجانية', 'Free trial'); pill.textContent = t('فعّال', 'Active'); text = t(`تنتهي في ${until}. بعدها يتوقف الاتصال بالبث المباشر حتى تشترك.`, `Ends on ${until}. After that, live stream connection pauses until you subscribe.`); break;
+      case 'trial': name = t('تجربة مجانية', 'Free trial'); pill.textContent = t('فعّال', 'Active'); text = t(`تنتهي في ${until}. بعدها تنتقل إلى الخطة المجانية (ألعاب مجانية فقط) حتى تشترك.`, `Ends on ${until}. After that you move to the free plan (free games only) until you subscribe.`); break;
+      case 'free': name = t('مجانية', 'Free'); pill.textContent = t('فعّال', 'Active'); text = t('خطتك المجانية تشمل الألعاب الموسومة «مجانية» على بثك المباشر. اشترك لفتح كل المكتبة.', 'Your free plan includes the games marked “FREE” on your live stream. Subscribe to unlock the whole library.'); break;
       case 'comp': name = t('وصول مجاني', 'Complimentary access'); pill.textContent = t('فعّال', 'Active'); text = t(`حتى ${until}.`, `Until ${until}.`); break;
       case 'admin': name = t('مشرف', 'Admin'); pill.textContent = t('فعّال', 'Active'); text = ''; break;
       default: name = t('لا اشتراك', 'No plan'); pill.textContent = t('غير فعّال', 'Inactive');
@@ -116,8 +117,10 @@
       l.append(S.el('span', '', g.emoji), S.el('b', '', g.title[S.lang()]));
       const acts = S.el('div'); acts.style.cssText = 'display:flex;gap:6px';
       const demo = S.el('button', 'btn ghost sm', t('تجربة', 'Demo')); demo.onclick = () => S.openDemo(g);
-      const cp = S.el('button', 'btn sm', t('نسخ الرابط', 'Copy link')); cp.disabled = !u.tiktokUser;
+      const locked = u.entitlement.reason === 'free' && !g.free;
+      const cp = S.el('button', 'btn sm', t('نسخ الرابط', 'Copy link')); cp.disabled = !u.tiktokUser || locked;
       cp.onclick = async () => { const url = `${location.origin}${g.url}?u=${encodeURIComponent(u.tiktokUser)}&k=${encodeURIComponent(u.overlayKey)}`; try { await navigator.clipboard.writeText(url); S.toast(t('تم النسخ ✓', 'Copied ✓')); } catch { prompt('', url); } };
+      if (locked) acts.append(S.el('span', 'lock', '🔒 ' + t('للمشتركين', 'Paid plan')));
       acts.append(demo, cp); row.append(l, acts); box.appendChild(row);
     });
   }
