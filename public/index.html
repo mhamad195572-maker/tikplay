@@ -116,10 +116,20 @@
 
   function note() {
     const n = document.getElementById('heroNote');
-    n.textContent = cfg.trialDays ? t(`تجربة مجانية ${cfg.trialDays} أيام، بلا بطاقة.`, `${cfg.trialDays}-day free trial, no card required.`) : '';
+    n.textContent = cfg.beta ? t('مجاني بالكامل خلال الفترة التجريبية، بلا بطاقة.', 'Completely free during the beta, no card required.') : cfg.trialDays ? t(`تجربة مجانية ${cfg.trialDays} أيام، بلا بطاقة.`, `${cfg.trialDays}-day free trial, no card required.`) : '';
   }
   async function renderPlans() {
     const box = document.getElementById('plans'); box.textContent = '';
+    document.getElementById('tg').style.display = cfg.beta ? 'none' : '';
+    if (cfg.beta) {
+      const c = S.el('div', 'plan pro'); c.appendChild(S.el('div', 'pill', t('نسخة تجريبية', 'Beta')));
+      c.appendChild(S.el('h3', '', t('مجاني بالكامل', 'Completely free')));
+      const p = S.el('div', 'price', money0(0)); c.appendChild(p);
+      c.appendChild(S.el('div', 'mu', t('أثناء الفترة التجريبية', 'During the beta')));
+      const ul = S.el('ul'); [t('كل الألعاب مفتوحة', 'Every game unlocked'), t('رابط OBS خاص بك', 'Your private OBS link'), t('نقاط ومتصدرون', 'Points and leaderboards'), t('بدون بطاقة', 'No card required')].forEach(f => ul.appendChild(S.el('li', '', f))); c.appendChild(ul);
+      const b = S.el('button', 'btn block', (await S.me()) ? t('حسابي', 'My account') : t('ابدأ مجاناً', 'Start free')); b.onclick = async () => location.href = (await S.me()) ? '/account' : '/signup'; c.appendChild(b);
+      box.appendChild(c); document.getElementById('payNote').textContent = t('سنعلن عن الأسعار قبل الإطلاق الرسمي.', 'Pricing will be announced before the official launch.'); return;
+    }
     const monthly = cfg.plans.find(p => p.id === 'monthly'), yearly = cfg.plans.find(p => p.id === 'yearly');
     const user = await S.me();
     const mk = (cls, title, price, per, sub, feats, cta, onClick, pill) => {

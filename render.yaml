@@ -12,13 +12,15 @@ services:
       - key: NODE_VERSION
         value: 20
       - key: PUBLIC_URL
-        value: https://tikplay-cloud-5k1u.onrender.com
+        value: https://tikplay-cloud-f730.onrender.com
       - key: COOKIE_SECURE
         value: "1"
       - key: TRUST_PROXY
         value: "1"
       - key: FAKE
         value: "0"
+      - key: FREE_BETA
+        value: "1"          # تجريبي مغلق: كل الألعاب مجانية. احذفه عند الإطلاق التجاري
       - key: DEV_BILLING
         value: "0"
       - key: TRIAL_DAYS
