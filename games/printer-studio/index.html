@@ -100,7 +100,7 @@ function applyPrinterLang(){
  $('nm').placeholder=pT(1);$('gf').options[0].textContent='🌹 '+pT(2);$('gf').options[1].textContent='❤️ '+pT(3);$('gf').options[2].textContent='🫰 '+pT(4);$('gf').options[3].textContent='👑 '+pT(5);$('gf').options[4].textContent='🦁 '+pT(6);
  $('cn').title=pT(7);$('phLabel').childNodes[0].nodeValue='📷 '+pT(8);$('go').textContent=pT(9);$('zm').textContent=(zoom?'🔍 '+pT(14):'🔍 '+pT(13));
  $('demo').textContent=pT(10)+': '+(demo?pT(11):pT(12));$('spLabel').childNodes[0].nodeValue='⚡ '+pT(15);
- $('lu').placeholder=pT(23);$('lc').textContent=want?'⏹ '+pT(17):'🔴 '+pT(16);$('lh').textContent=pT(18);$('ld').textContent=pT(20);
+ $('lu').placeholder=pT(23);$('lh').textContent=pT(18);$('ld').textContent=pT(20);
  $('cfg').querySelector('summary').textContent='⚙️ '+pT(21)+' ('+pT(22)+')';$('nt').textContent='🖨️ '+pT(25);
 }
 
@@ -120,7 +120,7 @@ else{st.style.aspectRatio='1402/1122';st.style.height='';s=st.clientWidth/1402;w
  $('tr').style.right=(1402-R+14)+'px';$('tr').style.display=VX[1]<1000?'none':'flex'}
 addEventListener('resize',fit);fit();
 $('amb').style.backgroundImage='url("'+w.querySelector('img').src+'")';
-$('zm').onclick=()=>{zoom=!zoom;$('zm').textContent=zoom?'🔍 الاستوديو كاملاً':'🔍 تقريب';fit()};
+$('zm').onclick=()=>{zoom=!zoom;applyPrinterLang();fit()};
 const names=['Ayman_123','Lina_88','SaraDream','Rania_22','Ali.K','Omar_VIP','Dina.M','Yousef7'],cols=['#6a5cff','#ff4d8d','#22c1c3','#f5a623','#8e44ad'];
 let queue=[],cur=null,phase='',t=0,photo=null,demo=false,used=false;
 function say(n,g,c,k,pic){const d=document.createElement('div'),ini=esc((Array.from(n)[0]||'♪').toUpperCase());d.innerHTML='<i style="background:'+c+'">'+ini+'</i><span><b>'+esc(n)+'</b><small>sent '+esc(g.slice(g.indexOf(' ')+1))+' '+esc(g.split(' ')[0])+' ×'+(k||1)+'</small></span>';
@@ -131,7 +131,7 @@ $('go').onclick=()=>{addGift($('nm').value.trim()||'Guest',$('gf').value,0,+$('c
 $('ph').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>photo=i;i.src=URL.createObjectURL(f)};
 
 
-$('demo').onclick=()=>{demo=!demo;$('demo').textContent='تجربة تلقائية: '+(demo?'تشغيل':'إيقاف')};$('demo').textContent='تجربة تلقائية: إيقاف';if(DEMO_URL){demo=true;$('demo').textContent='تجربة تلقائية: تشغيل'}
+$('demo').onclick=()=>{demo=!demo;applyPrinterLang()};applyPrinterLang();if(DEMO_URL){demo=true;applyPrinterLang()}
 setInterval(()=>{if(demo&&queue.length<2)send(names[Math.random()*8|0],['🌹 Rose','👑 Gold','❤️ Heart','🫰 Finger Heart','🦁 Lion'][Math.random()*5|0],0)},6500);
 function hom(W,H,D){const S=[[0,0],[W,0],[W,H],[0,H]],A=[];S.forEach((s,i)=>{const[x,y]=s,[X,Y]=D[i];A.push([x,y,1,0,0,0,-X*x,-X*y,X],[0,0,0,x,y,1,-Y*x,-Y*y,Y])});
 for(let i=0;i<8;i++){let m=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];for(let r=0;r<8;r++)if(r!=i){const f=A[r][i]/A[i][i];for(let c=i;c<9;c++)A[r][c]-=f*A[i][c]}}return A.map((r,i)=>r[8]/r[i])}
@@ -316,7 +316,7 @@ requestAnimationFrame(frame);
 (function(){
 const g=i=>document.getElementById(i);
 let ws=null,want=false,retry=0,timer=null,wl=null,seen=0;
-const ST=t=>g('ls').textContent=t;
+const ST=t=>g('ls').textContent=(t==='غير متصل'?pT(24):t);
 const LS={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 const UP=new URLSearchParams(location.search);g('lu').value=(UP.get('u')||LS.get('tp_u')||'').replace(/^@/,'');
@@ -365,7 +365,7 @@ function handle(x){
  else if(t==='social'){const l=String(d.displayType||d.label||'');if(/follow/i.test(l))onFollow(d);else if(/share/i.test(l))onShare(d)}}
 function open(){
  ST('جارٍ الاتصال بخادم TikPlay…');
- if(location.protocol==='file:'){ST('⚠️ افتح الصفحة من رابط الخادم (http/https) وليس كملف محلي');want=false;g('lc').textContent='🔴 اتصال بخادم TikPlay';return}
+ if(location.protocol==='file:'){ST('⚠️ افتح الصفحة من رابط الخادم (http/https) وليس كملف محلي');want=false;g('lc').textContent='🔴 '+pT(16);return}
  const scheme=location.protocol==='https:'?'wss:':'ws:',u=g('lu').value.trim().replace(/^@/,''),qs=new URLSearchParams();
  if(u){qs.set('u',u);LS.set('tp_u',u)}if(UP.get('k'))qs.set('k',UP.get('k'));
  try{ws=new WebSocket(scheme+'//'+location.host+'/live'+(qs.toString()?'?'+qs:''))}catch(e){ST('تعذر الاتصال: '+e.message);return}
@@ -378,11 +378,12 @@ function open(){
 async function keepAwake(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}}
 g('lc').onclick=()=>{
  if(want){want=false;clearTimeout(timer);if(ws)ws.close();g('lc').textContent='🔴 اتصال بخادم TikPlay';ST('غير متصل');return}
- want=true;seen=0;g('lc').textContent='⏹ قطع الاتصال';keepAwake();open()};
+ want=true;seen=0;g('lc').textContent='⏹ '+pT(17);keepAwake();open()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&want)keepAwake()});
 if(BROADCAST_MODE&&!DEMO_URL&&UP.get('u')){want=true;keepAwake();open();}
 g('ld').onclick=()=>{const p=g('lg');p.style.display=p.style.display==='none'?'block':'none'};
 g('lh').onclick=()=>{g('ctl').style.display='none';g('lo').style.display='block'};
 g('lo').onclick=()=>{document.body.classList.remove('broadcast');g('ctl').style.display='flex';g('lo').style.display='none';fit()};
 })();
+const pl=$('plang');P_CODES.forEach((code,i)=>{const o=document.createElement('option');o.value=code;o.textContent=P_LANGS[code][0];pl.appendChild(o)});pl.value=pLocale;pl.onchange=()=>{pLocale=pl.value;try{localStorage.setItem('tp_lang',pLocale)}catch(e){}applyPrinterLang()};applyPrinterLang();
 </script></body></html>
