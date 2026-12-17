@@ -1,0 +1,14 @@
+{
+  "id": "printer-studio",
+  "status": "live",
+  "category": "idle",
+  "emoji": "🖨️",
+  "colors": ["#fe2c55", "#6a1b9a"],
+  "title": { "ar": "استوديو الطابعة", "en": "Printer Studio" },
+  "desc": {
+    "ar": "استوديو بث واقعي: طابعة تطبع بطاقة شكر VIP لكل داعم عند وصول هديته، وتسقط البطاقة في صندوق أكريليك مع دردشة مباشرة وشاشة للداعم التالي.",
+    "en": "A realistic live studio: a printer prints a VIP thank-you card for every gifter and drops it into an acrylic box, with live chat and a next-supporter screen."
+  },
+  "tags": ["gifts", "chat", "avatars"],
+  "addedAt": "2026-12-17"
+}
