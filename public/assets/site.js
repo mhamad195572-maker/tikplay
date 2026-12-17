@@ -21,18 +21,36 @@
   let mePromise = null;
   const me = (force) => (!mePromise || force) ? (mePromise = api('/auth/me').then(j => j.user).catch(() => null)) : mePromise;
   const money = (n, cur) => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur || 'USD', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
-  const dateStr = ms => new Date(ms).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+  const dateStr = ms => new Date(ms).toLocaleDateString(lang, { year: 'numeric', month: 'long', day: 'numeric' });
   function toast(msg) { const d = el('div', 'toast', msg); document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 
-  /* ---------- اللغة ---------- */
+  /* ---------- Internationalization ---------- */
   function applyLang() {
-    const h = document.documentElement; h.lang = lang; h.dir = LANGUAGES[lang].dir;
-    document.querySelectorAll('[data-ar]').forEach(e => { const en = e.dataset.en; const ar = e.dataset.ar; const v = LANGUAGES[lang].translations[en] || (lang === 'ar' ? ar : en); if (v != null) e.textContent = v; });
-    document.querySelectorAll('[data-ar-ph]').forEach(e => { e.placeholder = LANGUAGES[lang].translations[e.dataset.enPh] || e.dataset[lang + 'Ph'] || e.dataset.enPh || ''; });
-    const ti = document.documentElement.dataset[lang + 'Title']; if (ti) document.title = ti;
-    renderChrome(); listeners.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+    const locale = LANGUAGES[lang] || LANGUAGES.en;
+    const h = document.documentElement;
+    h.lang = lang;
+    h.dir = locale.dir;
+    document.querySelectorAll('[data-ar]').forEach(e => {
+      const en = e.dataset.en;
+      const ar = e.dataset.ar;
+      const value = locale.translations[en] || (lang === 'ar' ? ar : en);
+      if (value != null) e.textContent = value;
+    });
+    document.querySelectorAll('[data-ar-ph]').forEach(e => {
+      const en = e.dataset.enPh;
+      e.placeholder = locale.translations[en] || e.dataset[lang + 'Ph'] || (lang === 'ar' ? e.dataset.arPh : en) || '';
+    });
+    const title = document.documentElement.dataset[lang + 'Title'];
+    if (title) document.title = title;
+    renderChrome();
+    listeners.forEach(fn => { try { fn(); } catch (error) { console.error(error); } });
   }
-  function setLang(l) { lang = l; ls.set('tp_lang', l); applyLang(); }
+  function setLang(next) {
+    if (!supported.includes(next)) return;
+    lang = next;
+    ls.set('tp_lang', next);
+    applyLang();
+  }
 
   /* ---------- الشريط والتذييل ---------- */
   let user = undefined;
@@ -73,7 +91,7 @@
     const c = el('article', 'gcard' + (g.status === 'soon' ? ' soon' : ''));
     const th = el('div', 'gthumb'); th.style.background = `linear-gradient(135deg,${g.colors[0]},${g.colors[1]})`; th.appendChild(el('span', '', g.emoji));
     if (g.isNew) th.appendChild(el('div', 'badge new', t('جديد', 'NEW'))); else if (g.status === 'soon') th.appendChild(el('div', 'badge', t('قريباً', 'SOON')));
-    const b = el('div', 'gbody'); b.appendChild(el('h3', '', g.title[lang])); b.appendChild(el('p', '', g.desc[lang]));
+    const b = el('div', 'gbody'); b.appendChild(el('h3', '', (g.title[lang] || g.title.en || g.title.ar || ''))); b.appendChild(el('p', '', (g.desc[lang] || g.desc.en || g.desc.ar || '')));
     if (g.tags.length) { const tg = el('div', 'tags'); g.tags.forEach(x => tg.appendChild(el('span', '', x))); b.appendChild(tg); }
     if (g.status === 'live') { const btn = el('button', 'btn sm', '▶ ' + t('جرّب الآن', 'Try it live')); btn.onclick = () => openDemo(g); b.appendChild(btn); }
     else { const btn = el('button', 'btn ghost sm', t('قريباً', 'Coming soon')); btn.disabled = true; b.appendChild(btn); }
