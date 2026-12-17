@@ -49,6 +49,11 @@ for (const name of ['PAGE_KEYS','HOME_KEYS','EXTRA_PAGE_KEYS']) {
 for (const code of expected) assert.ok(languages[code].dir === (['ar','ur','fa','he'].includes(code) ? 'rtl' : 'ltr'), 'wrong site direction: ' + code);
 
 const texts = [...new Set(pages.flatMap(page => [...page.matchAll(/data-en=["']([^"']*)["']/g)].map(m => m[1])))];
+for (const [i, page] of pages.entries()) {
+  const enCount = (page.match(/data-en=/g) || []).length;
+  const arCount = (page.match(/data-ar=/g) || []).length;
+  assert.equal(arCount, enCount, 'Arabic source text must accompany every English source string on page ' + i);
+}
 const coverage = Object.fromEntries(expected.map(code => [code, texts.filter(t => Boolean(languages[code].translations[t])).length]));
 for (const code of expected.filter(c => c !== 'ar' && c !== 'en')) assert.ok(coverage[code] >= 42, 'site translation coverage regressed for ' + code);
 assert.ok(site.includes("ls.set('tp_lang', next)"), 'site must persist tp_lang');
@@ -66,6 +71,8 @@ for (const code of expected) {
   assert.ok(printerLangs[code].every(v => typeof v === 'string' && v.length), 'empty printer translation: ' + code);
 }
 assert.ok(printer.includes('Object.keys(P_LANGS).forEach(code=>P_LANGS[code].push(...P_STATUS[code]));'), 'printer status dictionaries must initialize before use');
+const printerSlots = [...printer.matchAll(/pT\((\d+)\)/g)].map(m => Number(m[1]));
+assert.ok(printerSlots.length && printerSlots.every(slot => slot >= 0 && slot < 37), 'printer references an undefined translation slot');
 assert.ok(printer.includes('id="plang"') && printer.includes("localStorage.setItem('tp_lang',pLocale)"), 'printer selector must persist shared language');
 assert.ok(printer.includes("['ar','ur','fa','he'].includes(pLocale)"), 'printer RTL handling missing');
 
