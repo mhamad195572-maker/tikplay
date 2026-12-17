@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: tikplay-server
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://tikplay.mhamad195572.workers.dev
