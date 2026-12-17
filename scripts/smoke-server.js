@@ -24,15 +24,26 @@ async function waitForServer() {
   }
   throw new Error('Server did not become ready:\n' + logs);
 }
-function nextSocketMessage(ws, timeout = 10000) {
+const socketQueue = [];
+const socketWaiters = [];
+function nextSocketMessage(timeout = 10000) {
+  if (socketQueue.length) return Promise.resolve(socketQueue.shift());
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { cleanup(); reject(new Error('Timed out waiting for WebSocket message')); }, timeout);
-    const onMessage = data => { cleanup(); try { resolve(JSON.parse(data.toString())); } catch (e) { reject(e); } };
-    const onError = e => { cleanup(); reject(e); };
-    const cleanup = () => { clearTimeout(timer); ws.off('message', onMessage); ws.off('error', onError); };
-    ws.once('message', onMessage);
-    ws.once('error', onError);
+    const waiter = { resolve, reject, timer: null };
+    waiter.timer = setTimeout(() => {
+      const i = socketWaiters.indexOf(waiter);
+      if (i >= 0) socketWaiters.splice(i, 1);
+      reject(new Error('Timed out waiting for WebSocket message'));
+    }, timeout);
+    socketWaiters.push(waiter);
   });
+}
+function queueSocketMessage(data) {
+  let value;
+  try { value = JSON.parse(data.toString()); } catch (e) { return; }
+  const waiter = socketWaiters.shift();
+  if (waiter) { clearTimeout(waiter.timer); waiter.resolve(value); }
+  else socketQueue.push(value);
 }
 
 let socket;
@@ -67,6 +78,7 @@ try {
   assert.equal(demo.status, 200, 'fake demo event endpoint should work');
 
   socket = new WebSocket('ws://127.0.0.1:' + port + '/live?u=ci_demo_room&k=' + key);
+  socket.on('message', queueSocketMessage);
   await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
   const hello = await nextSocketMessage(socket);
   assert.equal(hello.type, 'hello');
