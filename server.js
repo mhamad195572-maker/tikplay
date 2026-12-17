@@ -4,7 +4,7 @@ import http from 'node:http';
 import { WebSocketServer } from 'ws';
 import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
 
-const VERSION = '2.1';
+const VERSION = '2.2';
 const PORT = process.env.PORT || 3000;
 const FAKE = process.env.FAKE === '1'; // local test mode, no TikTok connection
 const ALLOWED = (process.env.ALLOWED_ORIGINS || 'https://tikplay.mhamad195572.workers.dev,http://localhost:3000')
@@ -68,7 +68,10 @@ async function connect(room) {
   } catch (e) {
     const msg = String(e?.message || e);
     console.log(`[${room.h}] connect failed:`, msg);
-    bcast(room, { type: 'status', text: '⚠️ تعذر الاتصال ببث @' + room.h + ' (هل البث شغّال؟) — سنعيد المحاولة' });
+    const hint = /room id|sigi/i.test(msg)
+      ? (process.env.EULER_API_KEY ? ' — تحقق من صلاحية مفتاح EULER_API_KEY ومن أن البث شغّال' : ' — تيك توك يحجب عنوان الخادم، يلزم مفتاح EULER_API_KEY')
+      : ' (هل البث شغّال؟)';
+    bcast(room, { type: 'status', text: '⚠️ تعذر الاتصال ببث @' + room.h + hint + ' — سنعيد المحاولة' });
     retry(room);
   }
 }
