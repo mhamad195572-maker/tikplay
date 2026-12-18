@@ -65,6 +65,7 @@ try {
       assert.ok(html.includes('id="settings"') && html.includes('data-event-filter="gift"'), 'live control room should expose event display settings');
       assert.ok(html.includes('id="giftSound"') && html.includes('id="keepAwake"') && html.includes('id="clearFeed"'), 'device notification and feed controls should be present');
       assert.ok(html.includes('id="activateGame"') && html.includes('/api/game/select'), 'LIVE room should expose active game activation');
+      assert.ok(html.includes('b.dataset.gameId=g.id') && html.includes('if(state.activeGame)showActiveGame()'), 'LIVE room should restore and highlight the active game in its catalog');
     }
     if (route === '/workspace') {
       assert.ok(html.includes('id="connectBtn"') && html.includes('id="gameList"'), 'workspace should expose live and catalog controls');
@@ -116,6 +117,15 @@ try {
   assert.equal(hello.type, 'hello');
   assert.equal(hello.fake, true);
   assert.equal(hello.activeGame.id, firstLiveGame.id, 'WebSocket hello should expose the room active game');
+  const selectAgain = await fetch(base + '/api/game/select?user=ci_demo_room', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ gameId: firstLiveGame.id }) });
+  assert.equal(selectAgain.status, 200, 're-selecting a live game should succeed');
+  let sawGameSelected = false;
+  const selectedDeadline = Date.now() + 3000;
+  while (!sawGameSelected && Date.now() < selectedDeadline) {
+    const event = await nextSocketMessage(Math.max(500, selectedDeadline - Date.now()));
+    if (event.type === 'game-selected' && event.game?.id === firstLiveGame.id) sawGameSelected = true;
+  }
+  assert.ok(sawGameSelected, 'active game changes should broadcast to connected room clients');
   const restartControl = await fetch(base + '/api/control?user=ci_demo_room', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'restart' }) });
   assert.equal(restartControl.status, 200, 'authorized game restart command should succeed');
   let sawRestart = false;
