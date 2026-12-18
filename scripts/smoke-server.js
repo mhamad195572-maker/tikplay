@@ -57,7 +57,12 @@ try {
     assert.equal(response.status, 200, route + ' should load');
     const html = await response.text();
     assert.ok(html.length > 100, route + ' should return page content');
-    if (route === '/live-control') {\n      assert.ok(html.includes('id="connect"') && html.includes('id="pause"') && html.includes('id="end"'), 'mobile LIVE control room should expose real session controls');\n      assert.ok(html.includes('id="startSim"') && html.includes("fetch('/health'"), 'simulator start must verify server simulation mode');\n      assert.ok(html.includes('id="restart" disabled') && html.includes('id="message" disabled'), 'unsupported actions must not appear as active controls');\n    }\n    if (route === '/workspace') {
+    if (route === '/live-control') {
+      assert.ok(html.includes('id="connect"') && html.includes('id="pause"') && html.includes('id="end"'), 'mobile LIVE control room should expose real session controls');
+      assert.ok(html.includes('id="startSim"') && html.includes("fetch('/health'"), 'simulator start must verify server simulation mode');
+      assert.ok(html.includes('id="restart" disabled') && html.includes('id="message" disabled'), 'unsupported actions must not appear as active controls');
+    }
+    if (route === '/workspace') {
       assert.ok(html.includes('id="connectBtn"') && html.includes('id="gameList"'), 'workspace should expose live and catalog controls');
       assert.ok(html.includes('id="pauseBtn"') && html.includes("nextPaused?'pause':'resume'"), 'workspace should expose real pause/resume controls');
       assert.ok(html.includes("'x-access-key':ACCESS_KEY") && html.includes("wsKey()"), 'workspace should forward admin access to API and WebSocket');
