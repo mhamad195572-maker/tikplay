@@ -66,6 +66,7 @@ try {
       assert.ok(html.includes('id="giftSound"') && html.includes('id="keepAwake"') && html.includes('id="clearFeed"'), 'device notification and feed controls should be present');
       assert.ok(html.includes('id="activateGame"') && html.includes('/api/game/select'), 'LIVE room should expose active game activation');
       assert.ok(html.includes('b.dataset.gameId=g.id') && html.includes('if(state.activeGame)showActiveGame()'), 'LIVE room should restore and highlight the active game in its catalog');
+      assert.ok(html.includes('id="saveGameSettings"') && html.includes('/api/game/settings?user='), 'LIVE room should expose the per-game settings editor');
     }
     if (route === '/workspace') {
       assert.ok(html.includes('id="connectBtn"') && html.includes('id="gameList"'), 'workspace should expose live and catalog controls');
@@ -95,6 +96,14 @@ try {
   assert.equal(gameSelection.status, 200, 'authorized active game selection should succeed');
   const gameSelectionData = await gameSelection.json();
   assert.equal(gameSelectionData.activeGame.id, firstLiveGame.id, 'selected game should be stored in room state');
+  const savedSettings = { theme: 'light', animationSpeed: 'fast', sound: false, showSupporters: false, showLeaderboard: true };
+  const settingsPut = await fetch(base + '/api/game/settings?user=ci_demo_room&gameId=' + encodeURIComponent(firstLiveGame.id), { method: 'PUT', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ settings: savedSettings }) });
+  assert.equal(settingsPut.status, 200, 'per-room game settings should save');
+  const settingsPutData = await settingsPut.json();
+  assert.deepEqual(settingsPutData.settings, savedSettings, 'game settings should be sanitized and saved');
+  const settingsGet = await fetch(base + '/api/game/settings?user=ci_demo_room&gameId=' + encodeURIComponent(firstLiveGame.id), { headers });
+  assert.equal(settingsGet.status, 200, 'per-room game settings should load');
+  assert.deepEqual((await settingsGet.json()).settings, savedSettings, 'game settings should be readable after save');
   const roomRulesPut = await fetch(base + '/api/room-rules?user=ci_demo_room', {
     method: 'PUT', headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ rules: [{ id: 'ci-rule', enabled: true, event: 'gift', match: 'rose', action: 'points', value: 3, message: '{user} +3' }] })
@@ -117,6 +126,7 @@ try {
   assert.equal(hello.type, 'hello');
   assert.equal(hello.fake, true);
   assert.equal(hello.activeGame.id, firstLiveGame.id, 'WebSocket hello should expose the room active game');
+  assert.deepEqual(hello.gameSettings, savedSettings, 'WebSocket hello should include the room game settings');
   const selectAgain = await fetch(base + '/api/game/select?user=ci_demo_room', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ gameId: firstLiveGame.id }) });
   assert.equal(selectAgain.status, 200, 're-selecting a live game should succeed');
   let sawGameSelected = false;
@@ -126,6 +136,16 @@ try {
     if (event.type === 'game-selected' && event.game?.id === firstLiveGame.id) sawGameSelected = true;
   }
   assert.ok(sawGameSelected, 'active game changes should broadcast to connected room clients');
+  const settingsUpdate = { theme: 'auto', animationSpeed: 'slow', sound: true, showSupporters: true, showLeaderboard: false };
+  const settingsChange = await fetch(base + '/api/game/settings?user=ci_demo_room&gameId=' + encodeURIComponent(firstLiveGame.id), { method: 'PUT', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ settings: settingsUpdate }) });
+  assert.equal(settingsChange.status, 200, 'game settings changes should save during the session');
+  let sawSettings = false;
+  const settingsDeadline = Date.now() + 3000;
+  while (!sawSettings && Date.now() < settingsDeadline) {
+    const event = await nextSocketMessage(Math.max(500, settingsDeadline - Date.now()));
+    if (event.type === 'game-settings' && event.gameId === firstLiveGame.id) { sawSettings = true; assert.deepEqual(event.settings, settingsUpdate); }
+  }
+  assert.ok(sawSettings, 'game settings changes should broadcast to connected room clients');
   const restartControl = await fetch(base + '/api/control?user=ci_demo_room', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'restart' }) });
   assert.equal(restartControl.status, 200, 'authorized game restart command should succeed');
   let sawRestart = false;
@@ -203,12 +223,13 @@ try {
   const restoredHello = await nextSocketMessage();
   assert.equal(restoredHello.type, 'hello');
   assert.equal(restoredHello.activeGame.id, firstLiveGame.id, 'active game should survive a server process restart');
+  assert.deepEqual(restoredHello.gameSettings, settingsUpdate, 'per-game settings should survive a server process restart');
   const finalDisconnect = await fetch(base + '/api/disconnect?user=ci_demo_room', { method: 'POST', headers });
   assert.equal(finalDisconnect.status, 200, 'restored room should disconnect cleanly');
 
   console.log(JSON.stringify({
     result: 'PASS',
-    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect','authenticated game restart broadcast','host announcement broadcast','room active game selection','active game persistence across server restart','room active game WebSocket synchronization']
+    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect','authenticated game restart broadcast','host announcement broadcast','room active game selection','active game persistence across server restart','room active game WebSocket synchronization','per-room per-game settings save/load','game settings WebSocket synchronization','per-game settings persistence across server restart']
   }, null, 2));
 } catch (error) {
   console.error(error);
