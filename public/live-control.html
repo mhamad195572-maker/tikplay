@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09090d"><meta name="robots" content="noindex">
+<title>TikPlay — LIVE Control Room</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:dark;--bg:#09090d;--panel:#17171f;--panel2:#20202a;--line:#2c2c38;--muted:#9696a6;--text:#f4f4f8;--gold:#e9b65b;--blue:#6598ff;--orange:#f18442;--red:#ed667c;--green:#32c99b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit}button{cursor:pointer}.top{height:62px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0d0d12;z-index:5}.brand{font-weight:850;font-size:19px;letter-spacing:-.4px}.brand i{font-style:normal;color:var(--gold)}.state{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}.led{width:8px;height:8px;border-radius:50%;background:#777}.led.on{background:var(--green);box-shadow:0 0 10px #32c99b}
+main{width:min(760px,100%);margin:auto;padding:16px 14px 28px}.section-title{font-size:11px;letter-spacing:.11em;color:#a6a6b3;font-weight:800;display:flex;align-items:center;justify-content:space-between;margin:12px 2px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px}.account{display:flex;align-items:center;justify-content:space-between;gap:12px}.account small,.hint{color:var(--muted);font-size:12px}.account strong{font-size:15px}.field{display:flex;gap:8px;margin-top:12px}.field input{min-width:0;flex:1;background:#101017;border:1px solid #393946;color:white;border-radius:11px;padding:13px;direction:ltr;text-align:left}.btn{border:0;border-radius:12px;padding:14px 15px;font-weight:750;width:100%;text-align:start;display:flex;align-items:center;gap:12px;margin-top:10px;background:#1a253b;color:var(--blue)}.btn.primary{background:linear-gradient(100deg,#392318,#241713);color:var(--orange)}.btn.danger{background:#2b1820;color:#ff8798}.btn.neutral{background:#20202b;color:#e5e5ee}.btn:disabled{opacity:.42;cursor:not-allowed}.sim{background:#17171f;border:1px solid #292936;border-radius:17px;padding:15px;margin-top:12px}.sim-head{display:flex;align-items:center;justify-content:space-between}.sim-head b{font-size:13px}.tag{border-radius:99px;background:#282832;color:#b9b9c5;padding:5px 9px;font-size:10px}.sim p{font-size:12px;color:var(--muted);line-height:1.6}.select{width:100%;background:#24242e;border:0;color:#eee;border-radius:10px;padding:13px;margin:6px 0}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.metric{background:#111118;border:1px solid #292936;border-radius:12px;padding:11px}.metric span{display:block;color:var(--muted);font-size:11px}.metric b{font-size:20px;font-variant-numeric:tabular-nums}.notice{font-size:11px;line-height:1.6;color:#c5b28a;margin-top:9px}.feed{display:grid;gap:7px;max-height:300px;overflow:auto}.event{display:flex;gap:9px;align-items:center;background:#111118;border:1px solid #282832;border-radius:10px;padding:9px;font-size:12px}.event .kind{color:var(--gold);min-width:44px}.event .who{font-weight:750}.event .detail{color:#aaa;overflow-wrap:anywhere}.tabs{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:#111117ee;backdrop-filter:blur(16px);border-top:1px solid #30303b;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tab{border:0;border-radius:12px;background:transparent;color:#92929f;padding:9px 4px;font-size:11px}.tab.active{background:#282832;color:white}.tab span{display:block;font-size:18px;margin-bottom:3px}.pane{display:none}.pane.active{display:block}.game-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.game{background:#111118;color:#eee;border:1px solid #343440;border-radius:12px;padding:12px;text-align:start}.game.active{border-color:var(--gold)}.game small{display:block;color:var(--muted);margin-top:5px}.preview{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#050508;margin-top:12px}.preview iframe{width:100%;height:62vh;min-height:360px;border:0;display:block}.muted{color:var(--muted)}.status-msg{font-size:12px;min-height:20px;color:#b6b6c4;margin-top:8px}.status-msg.err{color:#ff8798}
+@media(min-width:700px){main{padding-top:24px}.tabs{width:min(760px,calc(100% - 24px));left:50%;right:auto;transform:translateX(-50%);bottom:14px;border:1px solid var(--line);border-radius:18px}.preview iframe{height:650px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Tik<i>Play</i> <span style="font-size:11px;color:#aaa;font-weight:500">LIVE</span></div><div class="state"><i class="led" id="led"></i><span id="status">غير متصل</span></div></header>
+<main>
+<section class="pane active" id="controls">
+ <div class="section-title"><span>CONNECTION</span><span id="mode" class="tag">جاهز</span></div>
+ <div class="card">
+  <div class="account"><div><small>حساب البث</small><br><strong id="accountName">لم يتم اختيار حساب</strong></div><span class="tag" id="connectionTag">غير متصل</span></div>
+  <div class="field"><input id="username" maxlength="40" placeholder="@TikTok username" autocomplete="off"><button id="connect" class="btn primary" style="width:auto;margin:0;white-space:nowrap">اتصال</button></div>
+  <div class="status-msg" id="connectMsg" role="status" aria-live="polite"></div>
+ </div>
+ <div class="sim">
+  <div class="sim-head"><b>LIVE SIMULATOR</b><span class="tag" id="simTag">بانتظار الاتصال</span></div>
+  <p>اختبر واجهة اللعبة بأحداث تجريبية عندما يكون الخادم مضبوطاً على وضع المحاكاة. لا يتطلب بث TikTok حقيقياً.</p>
+  <select class="select" id="simMode" aria-label="Simulator mode"><option value="active">Active · نشاط تجريبي</option><option value="quiet">Quiet · هادئ</option></select>
+  <button class="btn neutral" id="startSim">▶ بدء المحاكاة</button>
+  <div class="notice" id="simNote">المحاكاة تعمل تلقائياً عند اتصال الغرفة إذا كان الخادم في وضع FAKE.</div>
+ </div>
+ <div class="section-title">GAME SESSION</div>
+ <button class="btn" id="pause">Ⅱ إيقاف اللعبة مؤقتاً</button>
+ <button class="btn primary" id="restart" disabled title="غير متاح بعد">↻ إعادة تشغيل اللعبة — قيد التطوير</button>
+ <button class="btn" id="message" disabled title="غير متاح بعد">◖ إرسال رسالة — قيد التطوير</button>
+ <button class="btn danger" id="end">■ إنهاء الجلسة</button>
+ <div class="status-msg" id="actionMsg" role="status" aria-live="polite"></div>
+ <div class="section-title">STREAM METRICS</div>
+ <div class="metrics"><div class="metric"><span>المشاهدون</span><b id="viewers">—</b></div><div class="metric"><span>الإعجابات</span><b id="likes">—</b></div><div class="metric"><span>المتابعون</span><b id="followers">—</b></div></div>
+</section>
+<section class="pane" id="games">
+ <div class="section-title"><span>GAME LIBRARY</span><span class="tag">TikPlay</span></div>
+ <div class="card"><b>اختر اللعبة</b><p class="hint">الألعاب المتاحة من كتالوج TikPlay.</p><div id="gameList" class="game-list"></div></div>
+ <div class="preview"><div style="padding:11px 13px;border-bottom:1px solid #292936;font-size:12px" id="previewTitle">معاينة اللعبة</div><iframe id="preview" title="TikPlay game preview" loading="lazy"></iframe></div>
+</section>
+<section class="pane" id="pad">
+ <div class="section-title"><span>LIVE ACTIVITY</span><span class="tag" id="eventCount">0 أحداث</span></div>
+ <div class="card"><b>الأحداث الواردة</b><p class="hint">التعليقات والهدايا والمتابعات والإعجابات.</p><div class="feed" id="feed"><div class="hint">لا توجد أحداث بعد.</div></div></div>
+ <div class="card"><b>حالة التكامل</b><p class="hint" id="integration">لم يتم الاتصال بعد. الاتصال الحقيقي يعتمد على موصل TikTok الموجود في الخادم.</p></div>
+</section>
+</main>
+<nav class="tabs" aria-label="LIVE workspace tabs">
+ <button class="tab active" data-pane="controls"><span>☷</span>التحكم</button>
+ <button class="tab" data-pane="games"><span>▣</span>الألعاب</button>
+ <button class="tab" data-pane="pad"><span>◉</span>النشاط</button>
+</nav>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search),KEY=params.get('k')||'';
+const keyQuery=KEY?'&k='+encodeURIComponent(KEY):'';
+const headers=KEY?{'x-access-key':KEY}:{};
+const state={room:'',connected:false,paused:false,fake:false,ws:null,events:0,games:[],selected:null};
+function say(id,msg,error=false){$(id).textContent=msg||'';$(id).classList.toggle('err',!!error)}
+async function api(path,options={}){const r=await fetch(path,{...options,credentials:'same-origin',headers:{...headers,'content-type':'application/json',...(options.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'HTTP '+r.status);return j}
+function render(){ $('led').classList.toggle('on',state.connected);$('status').textContent=state.connected?(state.paused?'متوقف مؤقتاً':'متصل'):'غير متصل';$('connectionTag').textContent=state.connected?'متصل':'غير متصل';$('accountName').textContent=state.room?'@'+state.room:'لم يتم اختيار حساب';$('pause').textContent=state.paused?'▶ استئناف اللعبة':'Ⅱ إيقاف اللعبة مؤقتاً';$('pause').disabled=!state.connected;$('end').disabled=!state.room||!state.connected;$('simTag').textContent=state.fake?'محاكاة محلية':'غير متاحة';$('mode').textContent=state.fake?'SIMULATION':'LIVE';$('integration').textContent=state.fake?'هذه أحداث محاكاة محلية وليست من TikTok LIVE.':'يعرض الخادم حالة اتصال موصل TikTok.'}
+function socket(room){if(state.ws){state.ws.onclose=null;state.ws.close()}const scheme=location.protocol==='https:'?'wss:':'ws:';const ws=state.ws=new WebSocket(scheme+'//'+location.host+'/live?u='+encodeURIComponent(room)+keyQuery);ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='hello'){state.fake=!!m.fake;state.connected=!!m.connected;state.paused=!!m.paused;$('viewers').textContent=m.viewers??'—';$('likes').textContent=m.likes??'—';$('followers').textContent=m.followers??'—';say('simNote',state.fake?'المحاكاة المحلية مفعّلة. الأحداث ليست من TikTok.':'الخادم ليس في وضع المحاكاة؛ Start Simulator غير متاح.');$('startSim').disabled=!state.fake;render()}else if(m.type==='session-state'){state.paused=!!m.paused;render()}else if(m.type==='status'){say('connectMsg',m.message,true)}else if(m.type==='viewers')$('viewers').textContent=m.viewerCount??'—';else if(m.type==='like')$('likes').textContent=m.totalLikeCount??'—';else if(m.type==='stream-end'){state.connected=false;state.paused=false;render()}if(['gift','chat','follow','share','like','viewers'].includes(m.type))addEvent(m)};ws.onclose=()=>{}}
+function addEvent(m){state.events++;$('eventCount').textContent=state.events+' أحداث';const row=document.createElement('div');row.className='event';const kind=document.createElement('span');kind.className='kind';kind.textContent=({gift:'هدية',chat:'تعليق',follow:'متابعة',share:'مشاركة',like:'إعجاب',viewers:'مشاهدون'})[m.type]||m.type;const who=document.createElement('b');who.className='who';who.textContent=m.nickname||m.uniqueId||'TikPlay';const detail=document.createElement('span');detail.className='detail';detail.textContent=m.type==='chat'?m.comment:m.type==='gift'?(m.giftName||'هدية')+' ×'+(m.repeatCount||1):m.type==='like'?'+'+(m.likeCount||1):'';row.append(kind,who,detail);if($('feed').querySelector('.hint'))$('feed').textContent='';$('feed').prepend(row);while($('feed').children.length>60)$('feed').lastChild.remove()}
+$('connect').onclick=async()=>{const u=$('username').value.trim().replace(/^@/,'');if(!/^[A-Za-z0-9._]{2,40}$/.test(u))return say('connectMsg','أدخل اسم مستخدم صحيحاً.',true);$('connect').disabled=true;try{await api('/api/connect?user='+encodeURIComponent(u),{method:'POST'});state.room=u;state.connected=true;try{localStorage.setItem('tp_user',u)}catch{}socket(u);say('connectMsg','تم طلب الاتصال من الخادم.');render()}catch(e){say('connectMsg',e.message,true)}finally{$('connect').disabled=false}};
+$('startSim').onclick=()=>{if(!state.fake)return say('actionMsg','المحاكاة غير مفعّلة على الخادم الحالي.',true);if(!state.connected)return say('actionMsg','اتصل بالغرفة أولاً لبدء المحاكاة.',true);say('actionMsg','المحاكاة المحلية تعمل تلقائياً مع الجلسة. اختر Active أو Quiet لاختيار واجهة العرض فقط.')};
+$('pause').onclick=async()=>{if(!state.room||!state.connected)return;const next=!state.paused;try{const j=await api('/api/'+(next?'pause':'resume')+'?user='+encodeURIComponent(state.room),{method:'POST'});state.paused=!!j.paused;render();say('actionMsg',state.paused?'توقفت معالجة أحداث TikPlay. البث نفسه مستمر.':'استؤنفت معالجة أحداث TikPlay.')}catch(e){say('actionMsg',e.message,true)}};
+$('end').onclick=async()=>{if(!state.room||!state.connected)return;if(!confirm('هل تريد إنهاء جلسة TikPlay؟'))return;$('end').disabled=true;try{await api('/api/disconnect?user='+encodeURIComponent(state.room),{method:'POST'});state.connected=false;state.paused=false;if(state.ws){state.ws.onclose=null;state.ws.close();state.ws=null}render();say('actionMsg','انتهى اتصال TikPlay بالغرفة. لم يتم إنهاء بث TikTok نفسه.')}catch(e){say('actionMsg',e.message,true)}finally{$('end').disabled=false}};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('active',x.id===b.dataset.pane))});
+async function loadGames(){try{const j=await fetch('/api/games').then(r=>r.json());state.games=j.games||[];const host=$('gameList');host.textContent='';state.games.forEach(g=>{const b=document.createElement('button');b.className='game';const name=(g.title&&g.title.ar)||(g.title&&g.title.en)||g.id;b.innerHTML='';const strong=document.createElement('strong');strong.textContent=(g.emoji||'🎮')+' '+name;const small=document.createElement('small');small.textContent=g.status==='live'?'متاحة':'قريباً';b.append(strong,small);b.disabled=g.status!=='live';b.onclick=()=>{state.selected=g;document.querySelectorAll('.game').forEach(x=>x.classList.toggle('active',x===b));$('previewTitle').textContent=name;$('preview').src=g.demoUrl||g.url||''};host.append(b);if(!state.selected&&g.status==='live')b.click()})}catch{$('gameList').textContent='تعذر تحميل الألعاب'}}
+try{const saved=localStorage.getItem('tp_user');if(saved){$('username').value=saved;state.room=saved;$('accountName').textContent='@'+saved}}catch{}
+render();loadGames();
+})();
+</script>
+</body></html>
