@@ -38,12 +38,12 @@
   <div id="res" class="tp-sticker"><h2 id="rh" dir="auto"></h2><p id="rp" dir="auto"></p></div>
   <div class="tp-hint" id="hint"></div>
 </div></div>
+<script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
-/* ?a=الأحمر&b=الأزرق  &len=60 (ثواني الجولة)  &gift=1 (قوة كل ماسة)  &lang=en */
-const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
-if (!EN) document.documentElement.dir = 'rtl';
-const T = (ar, en) => EN ? en : ar;
+/* ?a=الأحمر&b=الأزرق  &len=60 (ثواني الجولة)  &gift=1 (قوة كل ماسة)  &lang=xx */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = TPLang.EN;
+const T = TPLang.t;
 const NAME = [(Q.get('a') || T('الأحمر', 'Red')).slice(0, 14), (Q.get('b') || T('الأزرق', 'Blue')).slice(0, 14)];
 const LEN = Math.max(20, Number(Q.get('len')) || 60), GIFT = Math.max(.1, Number(Q.get('gift')) || 1);
 TikPlay.fit($('fr'), 540, 960, 2);
@@ -72,7 +72,7 @@ function render() {
 function finish() {
   over = true; const tie = power[0] === power[1], w = power[0] > power[1] ? 0 : 1;
   const mvp = Object.values(tally).sort((x, y) => y.p - x.p)[0];
-  $('rh').textContent = tie ? T('تعادل! 🤝', 'Draw! 🤝') : T('🏆 فاز فريق ', '🏆 Team ') + NAME[w] + (EN ? ' wins' : '');
+  $('rh').textContent = tie ? T('تعادل! 🤝', 'Draw! 🤝') : T('🏆 فاز فريق {n}', '🏆 {n} wins', { n: NAME[w] });
   $('rp').textContent = mvp ? T('أفضل لاعب: ', 'MVP: ') + mvp.n : '';
   $('res').style.background = tie ? '#fff4e0' : (w ? '#22d3ee' : '#ff4d6d'); $('res').classList.add('show');
   setTimeout(() => { power = [0, 0]; team = {}; tally = {}; members = [[], []]; $('cA').replaceChildren(); $('cB').replaceChildren(); left = LEN; over = false; $('res').classList.remove('show'); names(); render(); }, 8000);

@@ -26,12 +26,12 @@
   <div id="add"></div>
   <div id="rules"></div>
 </div>
+<script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
-/* ?start=60 (دقائق)  &gift=1 (ثواني لكل ماسة)  &follow=10  &share=5  &lang=en  &reset=1 لإعادة التصفير */
-const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
-if (!EN) document.documentElement.dir = 'rtl';
-const T = (ar, en) => EN ? en : ar;
+/* ?start=60 (دقائق)  &gift=1 (ثواني لكل ماسة)  &follow=10  &share=5  &lang=xx  &reset=1 لإعادة التصفير */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = TPLang.EN;
+const T = TPLang.t;
 const num = (k, d, max) => { const v = Number(Q.get(k)); return Number.isFinite(v) && Q.get(k) !== null && v >= 0 ? Math.min(v, max || 1e6) : d; };
 const START = num('start', 60, 10080) * 60, PER_DIAMOND = num('gift', 1, 3600), PER_FOLLOW = num('follow', 10, 3600), PER_SHARE = num('share', 5, 3600);
 const KEY = 'tp_subathon_' + (TikPlay.params.user || 'demo');
@@ -45,7 +45,7 @@ try {
 const save = () => { if (!demo) try { localStorage.setItem(KEY, JSON.stringify({ endAt })); } catch {} };
 const fmt = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return [h, m, s % 60].map(x => String(x).padStart(2, '0')).join(':'); };
 $('lbl').textContent = T('⏱️ الوقت المتبقي', '⏱️ Time left');
-$('rules').textContent = T(`${PER_DIAMOND} ث لكل 💎  ·  ${PER_FOLLOW} ث لكل متابعة  ·  ${PER_SHARE} ث لكل مشاركة`, `+${PER_DIAMOND}s per 💎  ·  +${PER_FOLLOW}s follow  ·  +${PER_SHARE}s share`);
+$('rules').textContent = T('{d} ث لكل 💎 · {f} ث لكل متابعة · {s} ث لكل مشاركة', '+{d}s per 💎 · +{f}s follow · +{s}s share', { d: PER_DIAMOND, f: PER_FOLLOW, s: PER_SHARE });
 let tl = 0;
 function bump(sec, who, what) {
   sec = Math.round(sec); if (sec <= 0) return;

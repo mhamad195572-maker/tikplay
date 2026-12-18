@@ -29,12 +29,12 @@
   <div id="res" class="tp-sticker"><span id="rw"></span><b id="rv" dir="auto"></b></div>
   <div class="tp-hint" id="hint"></div>
 </div></div>
+<script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
-/* ?opts=جائزة1,جائزة2,...  &min=1 (أقل ماسات لتشغيل الدوران)  &word=دوّر  &lang=en */
-const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
-if (!EN) document.documentElement.dir = 'rtl';
-const T = (ar, en) => EN ? en : ar;
+/* ?opts=جائزة1,جائزة2,...  &min=1 (أقل ماسات لتشغيل الدوران)  &word=دوّر  &lang=xx */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = TPLang.EN;
+const T = TPLang.t;
 const DEFAULT = EN ? ['Dance 💃', 'Sing a line 🎤', 'Shoutout 📣', 'Joke 😂', 'Free gift 🎁', 'Spin again 🔁', 'Challenge 🔥', 'Wave 👋']
                    : ['ارقص 💃', 'غنِّ مقطعاً 🎤', 'تحية خاصة 📣', 'نكتة 😂', 'هدية 🎁', 'دوّر مرة ثانية 🔁', 'تحدٍّ 🔥', 'لوّح بيدك 👋'];
 let opts = (Q.get('opts') || '').split(',').map(s => s.trim().slice(0, 24)).filter(Boolean).slice(0, 16);
@@ -76,7 +76,7 @@ function spin(who, why) {
   })(t0);
 }
 draw();
-$('hint').textContent = T(`أرسل هدية (${MIN}💎 فأكثر) أو اكتب «${WORD}» لتدوير العجلة`, `Send a gift (${MIN}💎+) or type “${WORD}” to spin`);
+$('hint').textContent = T('أرسل هدية ({min}💎 فأكثر) أو اكتب «{word}» لتدوير العجلة', 'Send a gift ({min}💎+) or type “{word}” to spin', { min: MIN, word: WORD });
 const lastSpin = {};
 TikPlay.start({
   gift: e => { if ((Number(e.diamondCount) || 0) >= MIN) spin(e.nickname, '🎁 ' + (e.giftName || '')); },

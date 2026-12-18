@@ -112,7 +112,8 @@
   const S = TPSite, t = S.t;
   const cfg = await S.api('/api/config').catch(() => ({ plans: [], currency: 'USD', trialDays: 3, billing: 'off' }));
   let period = 'monthly';
-  document.getElementById('heroFrame').src = '/games/ember-printer/?demo=1';
+  const heroFrame = document.getElementById('heroFrame'), heroSrc = () => '/games/ember-printer/?demo=1&lang=' + encodeURIComponent(S.lang());
+heroFrame.src = heroSrc(); S.onLang(() => { const s = heroSrc(); if (!heroFrame.src.endsWith(s)) heroFrame.src = s; });
 
   function note() {
     const n = document.getElementById('heroNote');

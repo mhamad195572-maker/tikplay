@@ -34,6 +34,7 @@ html.bg body{background:linear-gradient(180deg,#1a0b2e,#3b1250 60%,#6b1d57)}
 <div id="world"></div>
 <div id="chat"></div>
 <div id="banner"></div>
+<script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
 'use strict';
@@ -58,13 +59,13 @@ function banner(t) { if (!t) return; const b = $('banner'); b.textContent = t; b
 function bubble(ev, sub) {
   const b = document.createElement('div'); b.className = 'bubble'; b.style.left = (8 + Math.random() * 60) + 'vw';
   b.appendChild(TikPlay.avatarEl(ev));
-  const t = document.createElement('div'); const n = document.createElement('b'); n.dir = 'auto'; n.textContent = ev.nickname || ev.uniqueId || 'ضيف';
+  const t = document.createElement('div'); const n = document.createElement('b'); n.dir = 'auto'; n.textContent = ev.nickname || ev.uniqueId || TPLang.t('ضيف', 'Guest');
   const s = document.createElement('small'); s.textContent = sub; t.append(n, s); b.appendChild(t);
   world.appendChild(b); setTimeout(() => b.remove(), 5600);
 }
 function say(ev) {
   const c = $('chat'), m = document.createElement('div'); m.className = 'msg';
-  const n = document.createElement('b'); n.dir = 'auto'; n.textContent = (ev.nickname || ev.uniqueId || 'ضيف') + ': ';
+  const n = document.createElement('b'); n.dir = 'auto'; n.textContent = (ev.nickname || ev.uniqueId || TPLang.t('ضيف', 'Guest')) + ': ';
   const t = document.createElement('span'); t.dir = 'auto'; t.textContent = String(ev.comment || '').slice(0, 100); m.append(n, t);
   c.appendChild(m); while (c.children.length > 5) c.firstChild.remove(); setTimeout(() => m.remove(), 12000);
 }

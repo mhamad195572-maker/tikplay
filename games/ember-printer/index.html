@@ -80,6 +80,7 @@ html:not(.bg) #st{display:none}
   <div class="hole"><div class="glow"></div><div id="fire"></div><div class="logs"></div></div>
   <div id="feed"></div>
 </div>
+<script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
 'use strict';
@@ -133,7 +134,7 @@ function buildPaper(ev) {
   const w = document.createElement('div'); w.className = 'who';
   w.appendChild(avatarEl(ev));
   const col = document.createElement('div');
-  const n = document.createElement('div'); n.className = 'nm'; n.dir = 'auto'; n.textContent = ev.nickname || ev.uniqueId || 'ضيف';
+  const n = document.createElement('div'); n.className = 'nm'; n.dir = 'auto'; n.textContent = ev.nickname || ev.uniqueId || TPLang.t('ضيف', 'Guest');
   const t = document.createElement('div'); t.className = 'tag';
   t.textContent = { chat: 'COMMENT', gift: 'GIFT', follow: 'NEW FOLLOWER', share: 'SHARE' }[ev.type] || ev.type;
   col.append(n, t); w.appendChild(col); p.appendChild(w);

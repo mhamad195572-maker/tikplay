@@ -32,14 +32,14 @@
   <div id="last"></div>
 </div>
 <div id="done"></div>
+<script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
-/* الإعدادات من الرابط:  ?goal=500  &type=gifts|likes|follows  &title=نص  &lang=en */
+/* الإعدادات من الرابط:  ?goal=500  &type=gifts|likes|follows  &title=نص  &lang=xx */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const TYPE = ['gifts', 'likes', 'follows'].includes(Q.get('type')) ? Q.get('type') : 'gifts';
-const EN = Q.get('lang') === 'en';
-if (!EN) document.documentElement.dir = 'rtl';
-const T = (ar, en) => EN ? en : ar;
+const EN = TPLang.EN;
+const T = TPLang.t;
 const UNIT = { gifts: T('💎 ماسة', '💎 diamonds'), likes: T('❤️ إعجاب', '❤️ likes'), follows: T('➕ متابع', '➕ follows') }[TYPE];
 const KEY = 'tp_goal_' + (TikPlay.params.user || 'demo') + '_' + TYPE;
 let goal = Math.max(1, Math.min(1e9, Number(Q.get('goal')) || (TYPE === 'gifts' ? 500 : TYPE === 'likes' ? 2000 : 25)));

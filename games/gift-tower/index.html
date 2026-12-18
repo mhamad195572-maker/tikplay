@@ -25,12 +25,12 @@
   <div id="res" class="tp-sticker"><h2 id="rh" dir="auto"></h2><p id="rp" dir="auto"></p></div>
   <div class="tp-hint" id="hint"></div>
 </div></div>
+<script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
-/* ?min=1 (أقل ماسات لطابق)  &lang=en */
-const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
-if (!EN) document.documentElement.dir = 'rtl';
-const T = (ar, en) => EN ? en : ar;
+/* ?min=1 (أقل ماسات لطابق)  &lang=xx */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = TPLang.EN;
+const T = TPLang.t;
 const MIN = Math.max(1, Number(Q.get('min')) || 1);
 const cv = $('cv'), g = cv.getContext('2d'), GROUND = 880, BH = 56, COLORS = ['#ffc53d', '#ff4d6d', '#22d3ee', '#a78bfa', '#34d399', '#fb923c'];
 TikPlay.fit($('fr'), 540, 960, 2);

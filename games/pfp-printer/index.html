@@ -13,12 +13,13 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
+<script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
 /* مشهد طابعة بملء الشاشة (مثل البثوث المنافسة): ورقة تتقدّم وبطاقات الداعمين تُطبع عليها، ونار في أسفل الشاشة.
    ?bg=1 مشهد كامل (للبث من التليفون)  |  بدونه: البطاقات فقط على خلفية شفافة (للمعاينة والبث)  |  ?cam=1 البطاقات فوق الكاميرا
-   ?lang=en  &chat=0 (بلا تعليقات)  &min=1 (أقل ماسات لبطاقة ذهبية)  &fire=0 (بلا نار) */
-const Q = new URLSearchParams(location.search), EN = Q.get('lang') === 'en', T = (a, e) => EN ? e : a;
+   ?lang=xx  &chat=0 (بلا تعليقات)  &min=1 (أقل ماسات لبطاقة ذهبية)  &fire=0 (بلا نار) */
+const Q = new URLSearchParams(location.search), EN = TPLang.EN, T = (a, e) => EN ? e : a;
 const FULL = Q.get('bg') === '1' || Q.get('demo') === '1', CAM = Q.get('cam') === '1';
 const CHAT = Q.get('chat') !== '0', MIN = Math.max(1, Number(Q.get('min')) || 1), FIRE = Q.get('fire') !== '0';
 const cv = document.getElementById('cv'), g = cv.getContext('2d');

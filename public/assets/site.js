@@ -138,7 +138,7 @@
       $('#dmX', m).onclick = close; m.onclick = e => { if (e.target === m) close(); }; addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     }
     $('#dmT', m).textContent = g.title[lang] || g.title.en || g.title.ar || ''; $('#dmC', m).textContent = t('استخدمها في بثك', 'Use it in your stream');
-    $('#dmF', m).src = g.demoUrl; m.classList.add('open');
+    $('#dmF', m).src = g.demoUrl + (g.demoUrl.includes('?') ? '&' : '?') + 'lang=' + encodeURIComponent(lang); m.classList.add('open');
   }
 
   /* ---------- تشغيل ---------- */

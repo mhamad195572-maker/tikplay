@@ -26,12 +26,12 @@
   <div id="msg" class="tp-sticker"></div>
   <div class="tp-hint" id="hint"></div>
 </div></div>
+<script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
-/* ?lang=en  &lobby=25 (ثوانٍ للانضمام)  &max=24 (أقصى كرات)  &word= (كلمة انضمام اختيارية، الافتراضي أي تعليق) */
-const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
-if (!EN) document.documentElement.dir = 'rtl';
-const T = (ar, en) => EN ? en : ar;
+/* ?lang=xx  &lobby=25 (ثوانٍ للانضمام)  &max=24 (أقصى كرات)  &word= (كلمة انضمام اختيارية، الافتراضي أي تعليق) */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = TPLang.EN;
+const T = TPLang.t;
 const LOBBY = Math.max(8, Number(Q.get('lobby')) || 25), MAXM = Math.min(40, Math.max(4, Number(Q.get('max')) || 24)), WORD = (Q.get('word') || '').toLowerCase();
 const W = 540, VH = 960, H = 3400, FINISH = H - 160, R = 17, G = 900;
 TikPlay.fit($('fr'), 540, 960, 2);
@@ -116,7 +116,7 @@ function frame(now) {
   draw(); hudT += dt; if (hudT > .25) { hudT = 0; hud(); }
   requestAnimationFrame(frame);
 }
-$('hint').textContent = WORD ? T(`اكتب «${WORD}» لتنضم · الهدية تدفع كرتك`, `Type “${WORD}” to join · gifts boost your marble`) : T('اكتب أي تعليق لتنضم · الهدية تدفع كرتك', 'Type anything to join · gifts boost your marble');
+$('hint').textContent = WORD ? T('اكتب «{word}» لتنضم · الهدية تدفع كرتك', 'Type “{word}” to join · gifts boost your marble', { word: WORD }) : T('اكتب أي تعليق لتنضم · الهدية تدفع كرتك', 'Type anything to join · gifts boost your marble');
 TikPlay.start({
   chat: e => { if (WORD && String(e.comment || '').trim().toLowerCase() !== WORD) return; join(e); },
   gift: e => { const m = join(e) || byUser[e.uniqueId || e.nickname]; if (m && state === 'race' && !m.done) boost(m); },

@@ -31,12 +31,12 @@
   <div id="info"></div>
   <div id="lb"></div>
 </div>
+<script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
-/* ?lang=en  &time=20 (ثواني لكل سؤال)  &pts=10 */
-const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
-if (!EN) document.documentElement.dir = 'rtl';
-const T = (ar, en) => EN ? en : ar;
+/* ?lang=xx  &time=20 (ثواني لكل سؤال)  &pts=10 */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = TPLang.EN;
+const T = TPLang.t;
 const TIME = Math.max(8, Math.min(90, Number(Q.get('time')) || 20)), PTS = Math.max(1, Number(Q.get('pts')) || 10);
 const BANK = [
   { q: ['ما عاصمة اليابان؟', 'What is the capital of Japan?'], o: [['طوكيو', 'Tokyo'], ['أوساكا', 'Osaka'], ['كيوتو', 'Kyoto'], ['سيول', 'Seoul']], a: 0 },

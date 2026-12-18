@@ -115,11 +115,11 @@
     if (!u.tiktokUser) box.appendChild(S.el('p', 'warn', t('اربط حساب TikTok أولاً لتظهر الروابط.', 'Link your TikTok account first to get your links.')));
     games.forEach(g => {
       const row = S.el('div', 'glink'), l = S.el('div', 't');
-      l.append(S.el('span', '', g.emoji), S.el('b', '', g.title[S.lang()]));
+      l.append(S.el('span', '', g.emoji), S.el('b', '', g.title[S.lang()] || g.title.en || g.title.ar || ''));
       const acts = S.el('div'); acts.style.cssText = 'display:flex;gap:6px';
       const demo = S.el('button', 'btn ghost sm', t('تجربة', 'Demo')); demo.onclick = () => S.openDemo(g);
       const locked = u.entitlement.reason === 'free' && !g.free;
-      const link = () => `${location.origin}${g.url}?u=${encodeURIComponent(u.tiktokUser)}&k=${encodeURIComponent(u.overlayKey)}`;
+      const link = () => `${location.origin}${g.url}?u=${encodeURIComponent(u.tiktokUser)}&k=${encodeURIComponent(u.overlayKey)}&lang=${encodeURIComponent(S.lang())}`;
       const ph = S.el('button', 'btn sm', t('📱 افتح على التليفون', '📱 Open on phone')); ph.disabled = !u.tiktokUser || locked;
       ph.onclick = () => { window.open(link() + '&bg=1', '_blank', 'noopener'); };   // خلفية ظاهرة لمشاركة شاشة التليفون
       const cm = S.el('button', 'btn sm', t('🎥 مع كاميرتي', '🎥 With my camera')); cm.disabled = !u.tiktokUser || locked;
