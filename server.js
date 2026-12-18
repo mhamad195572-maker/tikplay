@@ -195,6 +195,29 @@ const server = http.createServer(async (req, res) => {
         } catch (e) { return safeJson(res, 400, { error: e.message }); }
       }
     }
+    if (req.method === 'POST' && url.pathname === '/api/control') {
+      if (!allowRate(req, 'room-control', 12)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' });
+      const user = roomParam();
+      if (!validUsername(user)) return safeJson(res, 400, { error: 'اسم حساب TikTok غير صالح' });
+      if (!canRoom(who, user)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' });
+      const room = rooms.get(user);
+      if (!room || room.closed) return safeJson(res, 404, { error: 'لا توجد جلسة نشطة لهذه الغرفة' });
+      if (room.state.ended) return safeJson(res, 409, { error: 'انتهى البث لهذه الغرفة' });
+      if (room.paused) return safeJson(res, 409, { error: 'استأنف الجلسة قبل تنفيذ هذا الأمر' });
+      let body;
+      try { body = await readBody(req); } catch (e) { return safeJson(res, 400, { error: e.message }); }
+      if (body.action === 'restart') {
+        broadcast({ type: 'game-control', action: 'restart', room: user, at: Date.now() }, user);
+        return safeJson(res, 200, { ok: true, action: 'restart', room: user });
+      }
+      if (body.action === 'message') {
+        const message = String(body.message || '').trim().slice(0, 160);
+        if (!message) return safeJson(res, 400, { error: 'اكتب رسالة قبل الإرسال' });
+        broadcast({ type: 'rule-action', action: 'announce', message, source: { type: 'host-message' }, room: user, at: Date.now() }, user);
+        return safeJson(res, 200, { ok: true, action: 'message', room: user });
+      }
+      return safeJson(res, 400, { error: 'أمر غير مدعوم' });
+    }
     if (req.method === 'POST' && (url.pathname === '/api/pause' || url.pathname === '/api/resume')) {
       if (!allowRate(req, 'session-toggle', 20)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' });
       const user = roomParam();
