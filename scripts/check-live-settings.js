@@ -8,7 +8,7 @@ function has(source, fragment, label) {
   assert.ok(source.includes(fragment), label + ' is missing');
 }
 function parseInlineScripts(source, label) {
-  const blocks = [...source.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+  const blocks = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).filter(code => code.trim());
   assert.ok(blocks.length, label + ' has no inline scripts');
   blocks.forEach((code, index) => {
