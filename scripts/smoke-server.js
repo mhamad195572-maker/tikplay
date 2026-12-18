@@ -52,11 +52,12 @@ try {
   assert.equal(health.ok, true);
   assert.equal(health.fake, true);
 
-  for (const route of ['/', '/games', '/login', '/signup', '/account', '/admin', '/legal', '/games/printer-studio/']) {
+  for (const route of ['/', '/games', '/login', '/signup', '/account', '/admin', '/control-center', '/workspace', '/legal', '/games/printer-studio/']) {
     const response = await fetch(base + route, { redirect: 'manual' });
     assert.equal(response.status, 200, route + ' should load');
     const html = await response.text();
     assert.ok(html.length > 100, route + ' should return page content');
+    if (route === '/workspace') assert.ok(html.includes('id="connectBtn"') && html.includes('id="gameList"'), 'workspace should expose live and catalog controls');
     if (route === '/games/printer-studio/') assert.ok(html.includes('id="plang"'), 'printer language picker should be served');
     if (route === '/admin') assert.ok(html.includes('id="adminLang"'), 'admin language picker should be served');
   }
