@@ -72,9 +72,9 @@ body.tp3d.broadcast #ctl{display:none!important}
 <script src="/games/printer-studio/printer-3d.js"></script>
 <script>
 const $=i=>document.getElementById(i),st=$('st'),w=$('w');
-let printer3d=null;
-try{printer3d=new window.TikPlayPrinter3D($('printer3dCanvas'));document.body.classList.add('tp3d')}
-catch(err){console.error('TikPlay 3D renderer unavailable; retaining legacy fallback.',err)}
+let printer3d=null,printer3dActive=false;
+try{printer3d=new window.TikPlayPrinter3D($('printer3dCanvas'))}
+catch(err){printer3d=null;console.error('TikPlay 3D renderer unavailable; retaining legacy fallback.',err)}
 
 const P_LANGS={
 ar:['العربية','اسم الداعم','وردة','قلب','قلب بالأصابع','ذهب','أسد','العدد','صورة','إرسال هدية','التجربة التلقائية','تشغيل','إيقاف','تقريب','الاستوديو كاملاً','سرعة الطابعة','اتصال بخادم TikPlay','قطع الاتصال','إخفاء الأدوات','إظهار الأدوات','سجل','الإعدادات المتقدمة','صوت، كومبو، أولوية، تخصيص','@اسم حساب تيك توك','غير متصل','الطباعة رقمية: يستلم كل داعم بطاقته كصورة، ولا يوجد ورق يُطبع فعلياً.'],
@@ -338,7 +338,7 @@ function renderPile(){const x=$('tc').getContext('2d');x.setTransform(1,0,0,1,0,
 const hs={v:-7,x:252,on:0};let HT={};
 function dc1(){if(!cur._d){drawCard($('cd'),cur,1,1);cur._d=1}}
 let scK='';function scrT(){const s=cur||queue[0],k=(cur?'c':'')+(s?s.n+'|'+s.g+'|'+(s.k||1):'')+'|'+queue.length;if(k!==scK){scK=k;scr()}}
-function frame(now){sortQ();const dt=Math.min(.05,(now-last)/1e3);last=now;machine.update(dt);phase=machine.phase;t=machine.elapsed;if(printer3d){if(cur&&cur.img&&cur._3dPhoto!==cur.img){printer3d.drawCard({name:cur.n,gift:cur.g,vip:/lion|gold|vip|أسد|ذهب/i.test(cur.g||'')||(cur.k||1)>=5,photo:cur.img});cur._3dPhoto=cur.img}printer3d.render({phase,t,speed:+$('sp').value,card:!!cur});}HT={v:-7,x:252,on:0,f:8};const cv=$('cd');
+function frame(now){sortQ();const dt=Math.min(.05,(now-last)/1e3);last=now;machine.update(dt);phase=machine.phase;t=machine.elapsed;if(printer3d){try{if(cur&&cur.img&&cur._3dPhoto!==cur.img){printer3d.drawCard({name:cur.n,gift:cur.g,vip:/lion|gold|vip|أسد|ذهب/i.test(cur.g||'')||(cur.k||1)>=5,photo:cur.img});cur._3dPhoto=cur.img}printer3d.render({phase,t,speed:+$('sp').value,card:!!cur});if(!printer3dActive){printer3dActive=true;document.body.classList.add('tp3d')}}catch(err){console.error('TikPlay 3D render failed; switching to the legacy printer scene.',err);document.body.classList.remove('tp3d');printer3dActive=false;printer3d=null;}}HT={v:-7,x:252,on:0,f:8};const cv=$('cd');
 if(!cur&&queue.length){cur=queue.shift();if(printer3d){printer3d.drawCard({name:cur.n,gift:cur.g,vip:/lion|gold|vip|أسد|ذهب/i.test(cur.g||'')||(cur.k||1)>=5,photo:cur.img});cur._3dCard=1}setPhase('print');used=true;cur.pose={dx:Math.random()*16-8,dy:Math.random()*8-4,a:Math.random()*.07-.035};cur.cyc=Math.max(3,Math.round(7.5/(+$('sp').value)));$('pt').style.display='block';cv.style.filter='drop-shadow(0 3px 4px #0006)';cv.style.zIndex=1}
 ov.clearRect(0,0,1402,1122);cv.style.display=cur?'block':'none';let vel=0,cutX=-99;
 if(cur){
