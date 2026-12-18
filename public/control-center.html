@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18"><title>TikPlay Control Center</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+:root{color-scheme:dark}
+.cc-wrap{width:min(1160px,calc(100% - 28px));margin:28px auto 64px}
+.cc-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.cc-brand{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:850}.cc-brand img{width:38px;height:38px}
+.cc-kicker{color:var(--a1);font-size:11px;letter-spacing:.14em;font-weight:800}
+.cc-hero{position:relative;overflow:hidden;padding:clamp(22px,4vw,40px);border:1px solid var(--bd);border-radius:24px;background:linear-gradient(125deg,#142a35,#111a2c 55%,#211832)}
+.cc-hero:after{content:"";position:absolute;width:320px;height:320px;border-radius:50%;background:#2ee6a615;filter:blur(35px);inset-inline-end:-120px;top:-180px}
+.cc-hero h1{font-size:clamp(28px,5vw,46px);margin:8px 0}.cc-hero p{color:var(--mu);max-width:680px;line-height:1.8}
+.cc-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.cc-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:16px}
+.cc-card{grid-column:span 4;min-width:0;padding:18px;border:1px solid var(--bd);border-radius:18px;background:var(--s1)}
+.cc-card.wide{grid-column:span 8}.cc-card.full{grid-column:1/-1}
+.cc-card h2{font-size:16px;margin:0 0 12px}.cc-card p{color:var(--mu);font-size:13px;line-height:1.7;margin:8px 0}
+.cc-stat{font-size:28px;font-weight:850;color:var(--a1);font-variant-numeric:tabular-nums}
+.cc-muted{color:var(--mu);font-size:12px}
+.cc-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.cc-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;border:1px solid var(--bd);border-radius:12px;background:var(--s2);color:var(--tx);text-decoration:none}
+.cc-link:hover{border-color:var(--a1)}.cc-link b{display:block;font-size:14px}.cc-link small{display:block;color:var(--mu);font-size:11px;margin-top:3px}
+.cc-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--bd);border-radius:999px;padding:6px 10px;color:var(--mu);font-size:12px}
+.cc-dot{width:8px;height:8px;border-radius:50%;background:#e5a43a}.cc-dot.ok{background:#2ee6a6;box-shadow:0 0 10px #2ee6a6}
+.cc-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.cc-game{padding:13px;border-radius:13px;border:1px solid var(--bd);background:var(--s2);text-decoration:none;color:var(--tx)}
+.cc-game strong{display:block;margin:6px 0}.cc-game span{font-size:12px;color:var(--mu)}
+.cc-note{padding:12px 14px;border-radius:12px;background:#d99b2112;border:1px solid #d99b2133;color:var(--mu);font-size:12px;line-height:1.7}
+@media(max-width:760px){.cc-card,.cc-card.wide{grid-column:1/-1}.cc-wrap{width:calc(100% - 20px);margin-top:14px}.cc-links{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header id="nav" class="nav"></header>
+<main class="cc-wrap">
+ <div class="cc-head">
+  <div class="cc-brand"><img src="/assets/logo.svg" alt=""><span>TikPlay <span class="grad">Control Center</span></span></div>
+  <span class="cc-pill"><i class="cc-dot" id="adminDot"></i><span id="accessText">جارٍ فحص صلاحية الإدارة…</span></span>
+ </div>
+ <section class="cc-hero">
+  <span class="cc-kicker">TIKPLAY / COMMAND DESK</span>
+  <h1 data-ar="كل أدوات TikPlay في مكان واحد" data-en="Your TikPlay workspace, in one place">كل أدوات TikPlay في مكان واحد</h1>
+  <p data-ar="مركز موحّد للوصول إلى إدارة البث، الألعاب، وتجاربك. هذه المرحلة تجمع الأدوات الحالية في واجهة واحدة، بينما تبقى إعدادات الإدارة الحساسة داخل لوحة الإدارة المحمية." data-en="A unified starting point for live controls, games, and testing. This phase brings existing tools together while protected admin operations remain in the secure admin panel.">مركز موحّد للوصول إلى إدارة البث، الألعاب، وتجاربك. هذه المرحلة تجمع الأدوات الحالية في واجهة واحدة، بينما تبقى إعدادات الإدارة الحساسة داخل لوحة الإدارة المحمية.</p>
+  <div class="cc-actions"><a class="btn" href="/admin" data-ar="فتح لوحة الإدارة" data-en="Open admin panel">فتح لوحة الإدارة</a><a class="btn ghost" href="/games" data-ar="استعراض مكتبة الألعاب" data-en="Browse game library">استعراض مكتبة الألعاب</a></div>
+ </section>
+ <div class="cc-grid">
+  <section class="cc-card">
+   <h2 data-ar="حالة صلاحية الإدارة" data-en="Admin access">حالة صلاحية الإدارة</h2>
+   <div class="cc-stat" id="accessValue">—</div><div class="cc-muted" id="accessHint">يتم التحقق من الجلسة…</div>
+  </section>
+  <section class="cc-card">
+   <h2 data-ar="الألعاب المتاحة" data-en="Available games">الألعاب المتاحة</h2>
+   <div class="cc-stat" id="gameCount">—</div><div class="cc-muted" data-ar="من كتالوج TikPlay الحالي" data-en="From the current TikPlay catalog">من كتالوج TikPlay الحالي</div>
+  </section>
+  <section class="cc-card">
+   <h2 data-ar="حالة الاتصال" data-en="Connection status">حالة الاتصال</h2>
+   <div class="cc-stat" id="roomCount">—</div><div class="cc-muted" id="roomHint" data-ar="الغرف النشطة الظاهرة للمشرف" data-en="Active rooms visible to the admin">الغرف النشطة الظاهرة للمشرف</div>
+  </section>
+  <section class="cc-card wide">
+   <h2 data-ar="اختصارات التشغيل" data-en="Workspace shortcuts">اختصارات التشغيل</h2>
+   <div class="cc-links">
+    <a class="cc-link" href="/admin"><span><b data-ar="إدارة البث والتفاعلات" data-en="Live & interaction controls">إدارة البث والتفاعلات</b><small data-ar="الاتصال، الأحداث، النقاط والقواعد" data-en="Connect, events, points and rules">الاتصال، الأحداث، النقاط والقواعد</small></span><span>↗</span></a>
+    <a class="cc-link" href="/games/tikplay-racing/"><span><b data-ar="TikPlay Racing" data-en="TikPlay Racing">TikPlay Racing</b><small data-ar="نموذج سباق تجريبي" data-en="Racing prototype">نموذج سباق تجريبي</small></span><span>↗</span></a>
+    <a class="cc-link" href="/games/printer-studio/"><span><b data-ar="Printer Studio" data-en="Printer Studio">Printer Studio</b><small data-ar="استوديو الطابعة الافتراضية" data-en="Virtual printer studio">استوديو الطابعة الافتراضية</small></span><span>↗</span></a>
+    <a class="cc-link" href="/account"><span><b data-ar="الحساب والاشتراك" data-en="Account & subscription">الحساب والاشتراك</b><small data-ar="إعدادات الحساب والخطة" data-en="Account and plan settings">إعدادات الحساب والخطة</small></span><span>↗</span></a>
+   </div>
+  </section>
+  <section class="cc-card">
+   <h2 data-ar="وضع التكامل" data-en="Integration mode">وضع التكامل</h2>
+   <div class="cc-pill"><i class="cc-dot" id="liveDot"></i><span data-ar="يعتمد على حالة الخادم" data-en="Based on server state">يعتمد على حالة الخادم</span></div>
+   <p id="modeHint" data-ar="لا يتم اعتبار المحاكاة اتصالاً حقيقياً ببث TikTok." data-en="Simulation is not treated as a real TikTok LIVE connection.">لا يتم اعتبار المحاكاة اتصالاً حقيقياً ببث TikTok.</p>
+  </section>
+  <section class="cc-card full">
+   <h2 data-ar="كتالوج الألعاب" data-en="Game catalog">كتالوج الألعاب</h2>
+   <div class="cc-games" id="games"><div class="cc-muted" data-ar="جارٍ تحميل الألعاب…" data-en="Loading games…">جارٍ تحميل الألعاب…</div></div>
+  </section>
+  <section class="cc-card full">
+   <div class="cc-note" data-ar="ملاحظة: هذه نسخة أولى من مركز التحكم تجمع روابط الأدوات وتعرض حالة الخادم والكتالوج. لا تغيّر إعدادات الحساب أو قواعد الهدايا من هنا بعد؛ استخدم لوحة الإدارة الحالية. سباق الخيول ما زال نموذجاً تجريبياً، وأزرار هداياه لا تستقبل هدايا TikTok LIVE الحقيقية بعد." data-en="Note: this first Control Center brings existing tools together and displays server/catalog status. Account and gift-rule changes still happen in the existing admin panel. Horse racing remains a prototype; its gift buttons do not yet receive real TikTok LIVE gifts.">ملاحظة: هذه نسخة أولى من مركز التحكم تجمع روابط الأدوات وتعرض حالة الخادم والكتالوج. لا تغيّر إعدادات الحساب أو قواعد الهدايا من هنا بعد؛ استخدم لوحة الإدارة الحالية. سباق الخيول ما زال نموذجاً تجريبياً، وأزرار هداياه لا تستقبل هدايا TikTok LIVE الحقيقية بعد.</div>
+  </section>
+ </div>
+</main>
+<script src="/assets/site.js"></script>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const rtl=['ar','ur','fa','he'];
+ const names={ar:'العربية',en:'English',de:'Deutsch',fr:'Français',es:'Español',tr:'Türkçe',ru:'Русский',pt:'Português',it:'Italiano',nl:'Nederlands',zh:'中文',ja:'日本語',ko:'한국어',hi:'हिन्दी',ur:'اردو',fa:'فارسی',id:'Bahasa Indonesia',bn:'বাংলা',pl:'Polski',uk:'Українська',el:'Ελληνικά',he:'עברית',ro:'Română',sv:'Svenska',th:'ไทย'};
+ function lang(){return localStorage.getItem('tp_lang')||'ar'}
+ function applyLang(){const l=lang();document.documentElement.lang=l;document.documentElement.dir=rtl.includes(l)?'rtl':'ltr';document.querySelectorAll('[data-ar][data-en]').forEach(e=>e.textContent=l==='ar'?e.dataset.ar:e.dataset.en)}
+ async function load(){
+  applyLang();
+  try{
+   const r=await fetch('/api/games',{credentials:'same-origin'});const j=await r.json();const games=(j.games||[]).filter(g=>g.status==='live');$('gameCount').textContent=games.length;
+   $('games').textContent='';games.forEach(g=>{const a=document.createElement('a');a.className='cc-game';a.href=g.url||('/games/'+g.id+'/');const em=document.createElement('span');em.textContent=g.emoji||'🎮';const b=document.createElement('strong');b.textContent=(g.title&&g.title[lang()])||(g.title&&g.title.en)||g.id;const d=document.createElement('span');d.textContent=(g.desc&&g.desc[lang()])||(g.desc&&g.desc.en)||'';a.append(em,b,d);$('games').append(a)});
+  }catch{$('gameCount').textContent='—';$('games').textContent='تعذر تحميل كتالوج الألعاب'}
+  try{
+   const r=await fetch('/api/state',{credentials:'same-origin'});const s=await r.json();
+   if(!r.ok)throw new Error(s.error||'admin access required');
+   $('accessValue').textContent='OK';$('accessText').textContent=lang()==='ar'?'صلاحية الإدارة متاحة':'Admin access available';$('accessHint').textContent=lang()==='ar'?'يمكن فتح أدوات الإدارة':'Admin tools can be opened';$('adminDot').classList.add('ok');
+   $('roomCount').textContent=(s.rooms||[]).length;$('roomHint').textContent=lang()==='ar'?'غرف متصلة حالياً':'Currently connected rooms';
+   $('liveDot').classList.toggle('ok',!(s.fake));$('modeHint').textContent=s.fake?(lang()==='ar'?'الخادم يعمل بوضع المحاكاة':'Server is running in simulation mode'):(lang()==='ar'?'وضع الاتصال الحقيقي متاح؛ تحقق من حالة كل غرفة في لوحة الإدارة':'Live connection mode; check each room in admin');
+  }catch{$('accessValue').textContent='—';$('accessText').textContent=lang()==='ar'?'تسجيل دخول المشرف مطلوب':'Admin sign-in required';$('accessHint').textContent=lang()==='ar'?'سجّل الدخول ثم افتح لوحة الإدارة':'Sign in, then open the admin panel';$('roomCount').textContent='—'}
+ }
+ load();if(window.TPSite?.onLang)TPSite.onLang(applyLang);
+})();
+</script>
+</body></html>
