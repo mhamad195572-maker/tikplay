@@ -5,14 +5,15 @@ import WebSocket from 'ws';
 const port = 3197;
 const key = 'tikplay-ci-local-key';
 const base = 'http://127.0.0.1:' + port;
-const child = spawn(process.execPath, ['server.js'], {
-  env: { ...process.env, PORT: String(port), FAKE: '1', ACCESS_KEYS: key, PUBLIC_URL: '', DEV_BILLING: '1' },
-  stdio: ['ignore', 'pipe', 'pipe']
-});
+const serverEnv = { ...process.env, PORT: String(port), FAKE: '1', ACCESS_KEYS: key, PUBLIC_URL: '', DEV_BILLING: '1' };
 let logs = '';
-child.stdout.on('data', b => { logs += b.toString(); });
-child.stderr.on('data', b => { logs += b.toString(); });
-
+function launchServer() {
+  const proc = spawn(process.execPath, ['server.js'], { env: serverEnv, stdio: ['ignore', 'pipe', 'pipe'] });
+  proc.stdout.on('data', b => { logs += b.toString(); });
+  proc.stderr.on('data', b => { logs += b.toString(); });
+  return proc;
+}
+let child = launchServer();
 async function waitForServer() {
   for (let i = 0; i < 40; i++) {
     if (child.exitCode !== null) throw new Error('Server exited early:\n' + logs);
@@ -176,11 +177,28 @@ try {
   assert.ok(sawEnd, 'manual disconnect should notify connected overlays');
   const afterDisconnect = await fetch(base + '/health').then(r => r.json());
   assert.equal(afterDisconnect.rooms, 0, 'disconnected room should be removed from server');
-
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    const oldSocket = socket; oldSocket.close();
+    await new Promise(resolve => oldSocket.once('close', resolve));
+  }
+  const oldChild = child;
+  await new Promise(resolve => { oldChild.once('exit', resolve); oldChild.kill('SIGTERM'); });
+  child = launchServer();
+  await waitForServer();
+  const reconnect = await fetch(base + '/api/connect?user=ci_demo_room', { method: 'POST', headers });
+  assert.equal(reconnect.status, 200, 'room should reconnect after a server restart');
+  socket = new WebSocket('ws://127.0.0.1:' + port + '/live?u=ci_demo_room&k=' + key);
+  socket.on('message', queueSocketMessage);
+  await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
+  const restoredHello = await nextSocketMessage();
+  assert.equal(restoredHello.type, 'hello');
+  assert.equal(restoredHello.activeGame.id, firstLiveGame.id, 'active game should survive a server process restart');
+  const finalDisconnect = await fetch(base + '/api/disconnect?user=ci_demo_room', { method: 'POST', headers });
+  assert.equal(finalDisconnect.status, 200, 'restored room should disconnect cleanly');
 
   console.log(JSON.stringify({
     result: 'PASS',
-    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect','authenticated game restart broadcast','host announcement broadcast','room active game selection and WebSocket state']
+    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect','authenticated game restart broadcast','host announcement broadcast','room active game selection','active game persistence across server restart','room active game WebSocket synchronization']
   }, null, 2));
 } catch (error) {
   console.error(error);
