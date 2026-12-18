@@ -16,7 +16,11 @@
     user: (q.get('u') || '').replace(/^@/, ''), key: q.get('k') || '',
     demo: q.get('demo') === '1', bg: q.get('bg') === '1' || q.get('demo') === '1'
   };
-  if (params.bg) document.documentElement.classList.add('bg');
+  if (params.bg) {
+    document.documentElement.classList.add('bg');
+    // بث من التليفون (مشاركة الشاشة): امنع انطفاء الشاشة أثناء البث
+    try { const keep = async () => { try { await navigator.wakeLock.request('screen'); } catch {} }; keep(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keep(); }); } catch {}
+  }
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   /* صورة الحساب (أو دائرة بالحرف الأول إن لم تتوفر/فشلت) — textContent فقط، آمن من XSS */

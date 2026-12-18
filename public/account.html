@@ -35,8 +35,8 @@
     </section>
 
     <section class="card wide">
-      <h3 data-ar="روابط الألعاب لـ OBS" data-en="Game links for OBS">روابط الألعاب لـ OBS</h3>
-      <p data-ar="في OBS: Sources ← + ← Browser، ألصق الرابط، المقاس المقترح 1080×1920 للعمودي أو 1920×1080 للأفقي. الروابط خاصة بك فلا تشاركها." data-en="In OBS: Sources → + → Browser, paste the link; suggested size 1080×1920 portrait or 1920×1080 landscape. These links are private, don't share them.">في OBS: Sources ← + ← Browser، ألصق الرابط، المقاس المقترح 1080×1920 للعمودي أو 1920×1080 للأفقي. الروابط خاصة بك فلا تشاركها.</p>
+      <h3 data-ar="روابط الألعاب" data-en="Game links">روابط الألعاب</h3>
+      <p data-ar="على التليفون: اضغط «📱 افتح على التليفون» ثم ابدأ بث تيك توك بخيار Mobile gaming. على الكمبيوتر: انسخ «🖥️ رابط OBS» وأضفه كمصدر Browser بمقاس 1080×1920. الروابط خاصة بك فلا تشاركها." data-en="On your phone: tap “📱 Open on phone”, then go live on TikTok with Mobile gaming. On a PC: copy the “🖥️ OBS link” and add it as a Browser source at 1080×1920. These links are private, don't share them.">على التليفون: اضغط «📱 افتح على التليفون» ثم ابدأ بث تيك توك بخيار Mobile gaming. على الكمبيوتر: انسخ «🖥️ رابط OBS» وأضفه كمصدر Browser بمقاس 1080×1920. الروابط خاصة بك فلا تشاركها.</p>
       <div id="links" style="margin-top:8px"></div>
       <div class="row" style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span class="mu" data-ar="مفتاحك:" data-en="Your key:">مفتاحك:</span><span class="mono" id="keyMask"></span>
@@ -119,10 +119,13 @@
       const acts = S.el('div'); acts.style.cssText = 'display:flex;gap:6px';
       const demo = S.el('button', 'btn ghost sm', t('تجربة', 'Demo')); demo.onclick = () => S.openDemo(g);
       const locked = u.entitlement.reason === 'free' && !g.free;
-      const cp = S.el('button', 'btn sm', t('نسخ الرابط', 'Copy link')); cp.disabled = !u.tiktokUser || locked;
-      cp.onclick = async () => { const url = `${location.origin}${g.url}?u=${encodeURIComponent(u.tiktokUser)}&k=${encodeURIComponent(u.overlayKey)}`; try { await navigator.clipboard.writeText(url); S.toast(t('تم النسخ ✓', 'Copied ✓')); } catch { prompt('', url); } };
+      const link = () => `${location.origin}${g.url}?u=${encodeURIComponent(u.tiktokUser)}&k=${encodeURIComponent(u.overlayKey)}`;
+      const ph = S.el('button', 'btn sm', t('📱 افتح على التليفون', '📱 Open on phone')); ph.disabled = !u.tiktokUser || locked;
+      ph.onclick = () => { window.open(link() + '&bg=1', '_blank', 'noopener'); };   // خلفية ظاهرة لمشاركة شاشة التليفون
+      const cp = S.el('button', 'btn ghost sm', t('🖥️ رابط OBS', '🖥️ OBS link')); cp.disabled = !u.tiktokUser || locked;
+      cp.onclick = async () => { const url = link(); try { await navigator.clipboard.writeText(url); S.toast(t('تم النسخ ✓', 'Copied ✓')); } catch { prompt('', url); } };
       if (locked) acts.append(S.el('span', 'lock', '🔒 ' + t('للمشتركين', 'Paid plan')));
-      acts.append(demo, cp); row.append(l, acts); box.appendChild(row);
+      acts.append(demo, ph, cp); row.append(l, acts); box.appendChild(row);
     });
   }
   $('#ttSave').onclick = async () => {
