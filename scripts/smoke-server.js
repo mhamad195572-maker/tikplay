@@ -108,6 +108,18 @@ try {
     if (event.type === 'gift') sawGift = true;
   }
   assert.ok(sawGift, 'fake LIVE gift should reach an already-connected WebSocket client');
+  const disconnected = await fetch(base + '/api/disconnect?user=ci_demo_room', { method: 'POST', headers });
+  assert.equal(disconnected.status, 200, 'authorized room disconnect should end TikPlay session');
+  let sawEnd = false;
+  const endDeadline = Date.now() + 3000;
+  while (!sawEnd && Date.now() < endDeadline) {
+    const event = await nextSocketMessage(Math.max(500, endDeadline - Date.now()));
+    if (event.type === 'stream-end' && event.manual === true) sawEnd = true;
+  }
+  assert.ok(sawEnd, 'manual disconnect should notify connected overlays');
+  const afterDisconnect = await fetch(base + '/health').then(r => r.json());
+  assert.equal(afterDisconnect.rooms, 0, 'disconnected room should be removed from server');
+
 
   console.log(JSON.stringify({
     result: 'PASS',
