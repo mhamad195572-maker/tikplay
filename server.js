@@ -23,6 +23,8 @@ let rules = loadRules();
 let scores = loadScores();
 const RR = jsonStore('room-rules.json', () => ({}));
 const roomRules = RR.data;   // { room: rules[] } — قواعد خاصة بكل غرفة، وإلا تُستخدم القواعد الافتراضية العامة
+const AG = jsonStore('active-games.json', () => ({}));
+const activeGames = AG.data; // آخر لعبة مفعّلة لكل غرفة، محفوظة عبر مخزن JSON/Postgres المشترك
 const rooms = new Map();
 const clients = new Set();
 const stats = { startedAt: Date.now(), events: 0, errors: 0 };
@@ -95,7 +97,10 @@ function runRules(event) {
 }
 function roomHello(room) { return { type: 'hello', room: room.user, fake: FAKE, connected: !room.state.ended, paused: !!room.paused, activeGame: room.activeGame || null, ...room.state }; }
 function startRoom(user) {
-  const room = { user, clients: 0, conn: null, timer: null, retry: 0, closed: false, paused: false, activeGame: null, state: { ended: true, avatar: '', viewers: 0, likes: 0, followers: null } };
+  const saved = activeGames[user];
+  const savedGame = saved && listGames().find(item => item.id === saved.id && item.status === 'live');
+  const room = { user, clients: 0, conn: null, timer: null, retry: 0, closed: false, paused: false, activeGame: savedGame ? { id: savedGame.id, title: savedGame.title, url: savedGame.url, selectedAt: Number(saved.selectedAt) || Date.now() } : null, state: { ended: true, avatar: '', viewers: 0, likes: 0, followers: null } };
+  if (saved && !savedGame) { delete activeGames[user]; AG.save(); }
   rooms.set(user, room);
   if (FAKE) startFake(room); else connectTikTok(room);
   return room;
@@ -210,6 +215,7 @@ const server = http.createServer(async (req, res) => {
       const game = listGames().find(item => item.id === gameId && item.status === 'live');
       if (!game) return safeJson(res, 404, { error: 'اللعبة غير موجودة أو غير متاحة حالياً' });
       room.activeGame = { id: game.id, title: game.title, url: game.url, selectedAt: Date.now() };
+      activeGames[user] = room.activeGame; AG.save();
       broadcast({ type: 'game-selected', room: user, game: room.activeGame, at: Date.now() }, user);
       return safeJson(res, 200, { ok: true, activeGame: room.activeGame });
     }
