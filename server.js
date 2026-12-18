@@ -108,8 +108,8 @@ async function connectTikTok(room) {
   const on = (name, fn) => conn.on(name, data => { try { fn(data || {}); } catch (e) { stats.errors++; console.error('event', name, e); } });
   on(WebcastEvent.GIFT, d => { const u = normUser(d.user); emit(room, { type: 'gift', ...u, giftId: String(d.giftId ?? d.gift?.id ?? ''), giftName: d.giftDetails?.giftName || d.gift?.name || d.giftName || 'هدية', diamondCount: Number(d.gift?.diamondCount || d.diamondCount || 0), repeatCount: Number(d.repeatCount || 1), repeatEnd: !!d.repeatEnd }); });
   on(WebcastEvent.CHAT, d => emit(room, { type: 'chat', ...normUser(d.user), comment: String(d.comment || d.content || '') }));
-  on(WebcastEvent.LIKE, d => { room.state.likes = Math.max(room.state.likes, Number(d.totalLikeCount || d.total || 0)); emit(room, { type: 'like', likeCount: Number(d.likeCount || d.count || 1), totalLikeCount: room.state.likes }); });
-  on(WebcastEvent.ROOM_USER, d => { room.state.viewers = Number(d.viewerCount || d.totalUser || d.total || 0); emit(room, { type: 'viewers', viewerCount: room.state.viewers }); });
+  on(WebcastEvent.LIKE, d => { if (room.paused) return; room.state.likes = Math.max(room.state.likes, Number(d.totalLikeCount || d.total || 0)); emit(room, { type: 'like', likeCount: Number(d.likeCount || d.count || 1), totalLikeCount: room.state.likes }); });
+  on(WebcastEvent.ROOM_USER, d => { if (room.paused) return; room.state.viewers = Number(d.viewerCount || d.totalUser || d.total || 0); emit(room, { type: 'viewers', viewerCount: room.state.viewers }); });
   on(WebcastEvent.FOLLOW, d => emit(room, { type: 'follow', ...normUser(d.user) }));
   on(WebcastEvent.SHARE, d => emit(room, { type: 'share', ...normUser(d.user) }));
   on(WebcastEvent.STREAM_END, () => { room.state.ended = true; emit(room, { type: 'stream-end' }); });
@@ -133,6 +133,7 @@ function startFake(room) {
   room.state.ended = false; room.state.viewers = 83;
   const names = ['Ayman', 'Lina', 'Sara', 'Omar', 'Nour', 'Maya']; let i = 0;
   room.fakeTimer = setInterval(() => {
+    if (room.paused) return;
     i++; const name = names[i % names.length];
     emit(room, { type: 'chat', nickname: name, uniqueId: name, comment: ['مرحبا بالجميع', 'يلا نبدأ اللعبة!', 'من سيفوز؟'][i % 3] });
     emit(room, { type: 'like', likeCount: 4, totalLikeCount: i * 4 });
