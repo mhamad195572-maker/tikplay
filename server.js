@@ -93,9 +93,9 @@ function runRules(event) {
     else if (rule.action === 'effect') broadcast({ type: 'rule-action', action: 'effect', value: rule.value || 'spark', message, source: event }, event.room);
   }
 }
-function roomHello(room) { return { type: 'hello', room: room.user, fake: FAKE, connected: !room.state.ended, paused: !!room.paused, ...room.state }; }
+function roomHello(room) { return { type: 'hello', room: room.user, fake: FAKE, connected: !room.state.ended, paused: !!room.paused, activeGame: room.activeGame || null, ...room.state }; }
 function startRoom(user) {
-  const room = { user, clients: 0, conn: null, timer: null, retry: 0, closed: false, paused: false, state: { ended: true, avatar: '', viewers: 0, likes: 0, followers: null } };
+  const room = { user, clients: 0, conn: null, timer: null, retry: 0, closed: false, paused: false, activeGame: null, state: { ended: true, avatar: '', viewers: 0, likes: 0, followers: null } };
   rooms.set(user, room);
   if (FAKE) startFake(room); else connectTikTok(room);
   return room;
@@ -194,6 +194,24 @@ const server = http.createServer(async (req, res) => {
           roomRules[room] = sanitizeRules(body.rules); RR.save(); broadcast({ type: 'rules-updated' }, room); return safeJson(res, 200, { ok: true, custom: true, rules: roomRules[room] });
         } catch (e) { return safeJson(res, 400, { error: e.message }); }
       }
+    }
+    if (req.method === 'POST' && url.pathname === '/api/game/select') {
+      if (!allowRate(req, 'game-select', 20)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' });
+      const user = roomParam();
+      if (!validUsername(user)) return safeJson(res, 400, { error: 'اسم حساب TikTok غير صالح' });
+      if (!canRoom(who, user)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' });
+      const room = rooms.get(user);
+      if (!room || room.closed) return safeJson(res, 404, { error: 'لا توجد جلسة نشطة لهذه الغرفة' });
+      if (room.state.ended) return safeJson(res, 409, { error: 'انتهى البث لهذه الغرفة' });
+      if (room.paused) return safeJson(res, 409, { error: 'استأنف الجلسة قبل تبديل اللعبة' });
+      let body;
+      try { body = await readBody(req); } catch (e) { return safeJson(res, 400, { error: e.message }); }
+      const gameId = String(body.gameId || '');
+      const game = listGames().find(item => item.id === gameId && item.status === 'live');
+      if (!game) return safeJson(res, 404, { error: 'اللعبة غير موجودة أو غير متاحة حالياً' });
+      room.activeGame = { id: game.id, title: game.title, url: game.url, selectedAt: Date.now() };
+      broadcast({ type: 'game-selected', room: user, game: room.activeGame, at: Date.now() }, user);
+      return safeJson(res, 200, { ok: true, activeGame: room.activeGame });
     }
     if (req.method === 'POST' && url.pathname === '/api/control') {
       if (!allowRate(req, 'room-control', 12)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' });
