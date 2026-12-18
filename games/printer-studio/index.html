@@ -72,7 +72,7 @@ const $ = id => document.getElementById(id), stage = $('stage'), trayL = $('tray
 
 /* ---------- ملاءمة المشهد للشاشة ---------- */
 function fit() {
-  const W = innerWidth, H = innerHeight, mode = S.fit === 'auto' ? (W / H < .85 ? 'wide' : 'contain') : S.fit;
+  const W = innerWidth, H = innerHeight, mode = S.fit === 'auto' ? 'contain' : S.fit;
   let sc, tx, ty;
   if (mode === 'cover') { sc = Math.max(W / 1199, H / 1312); tx = Math.min(0, Math.max(W - 1199 * sc, W / 2 - 600 * sc)); ty = Math.min(0, (H - 1312 * sc) / 2); }
   else if (mode === 'wide') { sc = Math.max(W / 860, Math.min(W / 1199, H / 1312)); tx = W / 2 - 600 * sc; ty = Math.max(0, (H - 1312 * sc) / 2); }
