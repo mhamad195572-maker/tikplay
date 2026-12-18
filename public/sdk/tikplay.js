@@ -87,10 +87,25 @@
   /* ---------- الاتصال ---------- */
   function start(h) {
     h = h || {};
+    function applySettings(settings) {
+      if (!settings || typeof settings !== 'object') return;
+      params.settings = settings;
+      var root = document.documentElement;
+      root.dataset.tpTheme = settings.theme || 'dark';
+      root.dataset.tpAnimationSpeed = settings.animationSpeed || 'normal';
+      root.dataset.tpSound = settings.sound === false ? 'off' : 'on';
+      root.dataset.tpShowSupporters = settings.showSupporters === false ? 'off' : 'on';
+      root.dataset.tpShowLeaderboard = settings.showLeaderboard === false ? 'off' : 'on';
+      root.style.setProperty('--tp-animation-duration', settings.animationSpeed === 'fast' ? '0.55' : settings.animationSpeed === 'slow' ? '1.6' : '1');
+      if (h.settings) { try { h.settings(settings); } catch (e) { console.error(e); } }
+    }
     function dispatch(m) {
       if (m && m.type === 'game-control' && m.action === 'restart') { location.reload(); return; }
       if (m && m.type === 'game-selected' && h.gameSelected) { try { h.gameSelected(m.game || null); } catch (e) { console.error(e); } }
       if (m && m.type === 'hello' && m.activeGame && h.gameSelected) { try { h.gameSelected(m.activeGame); } catch (e) { console.error(e); } }
+      if (m && m.type === 'hello' && m.gameSettings) applySettings(m.gameSettings);
+      if (m && m.type === 'game-selected' && m.settings) applySettings(m.settings);
+      if (m && m.type === 'game-settings') applySettings(m.settings);
       if (h.any) h.any(m);
       var fn = ({ hello: h.hello, status: h.status && function (x) { h.status(x.message); }, chat: h.chat, gift: h.gift, follow: h.follow, share: h.share,
         like: h.like, viewers: h.viewers, leaderboard: h.leaderboard && function (x) { h.leaderboard(x.leaderboard); }, 'rule-action': h.action,
