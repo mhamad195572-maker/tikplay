@@ -193,6 +193,17 @@ const server = http.createServer(async (req, res) => {
         } catch (e) { return safeJson(res, 400, { error: e.message }); }
       }
     }
+    if (req.method === 'POST' && url.pathname === '/api/disconnect') {
+      const user = roomParam();
+      if (!validUsername(user)) return safeJson(res, 400, { error: 'اسم حساب TikTok غير صالح' });
+      if (!canRoom(who, user)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' });
+      const room = rooms.get(user);
+      if (!room) return safeJson(res, 404, { error: 'لا توجد جلسة نشطة لهذه الغرفة' });
+      room.state.ended = true;
+      broadcast({ type: 'stream-end', room: user, ended: true, manual: true }, user);
+      stopRoom(room);
+      return safeJson(res, 200, { ok: true, room: user, ended: true });
+    }
     if (req.method === 'POST' && url.pathname === '/api/connect') {
       const user = roomParam();
       if (!validUsername(user)) return safeJson(res, 400, { error: 'اسم حساب TikTok غير صالح — اربطه من صفحة حسابك' });

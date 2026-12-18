@@ -73,6 +73,20 @@ try {
   const denied = await fetch(base + '/api/state');
   assert.equal(denied.status, 401, 'admin API must reject requests without key');
   const headers = { 'x-access-key': key };
+  const connectRoom = await fetch(base + '/api/connect?user=ci_demo_room', { method: 'POST', headers });
+  assert.equal(connectRoom.status, 200, 'authorized room connection should start');
+  const roomRulesPut = await fetch(base + '/api/room-rules?user=ci_demo_room', {
+    method: 'PUT', headers: { ...headers, 'content-type': 'application/json' },
+    body: JSON.stringify({ rules: [{ id: 'ci-rule', enabled: true, event: 'gift', match: 'rose', action: 'points', value: 3, message: '{user} +3' }] })
+  });
+  assert.equal(roomRulesPut.status, 200, 'per-room rules should save');
+  const roomRulesGet = await fetch(base + '/api/room-rules?user=ci_demo_room', { headers });
+  const roomRulesData = await roomRulesGet.json();
+  assert.equal(roomRulesData.custom, true, 'per-room rules should be marked custom');
+  assert.equal(roomRulesData.rules[0].value, 3, 'per-room points value should persist');
+  const roomRulesDelete = await fetch(base + '/api/room-rules?user=ci_demo_room', { method: 'DELETE', headers });
+  assert.equal(roomRulesDelete.status, 200, 'per-room rules should reset');
+
   const allowed = await fetch(base + '/api/state', { headers });
   assert.equal(allowed.status, 200, 'admin API should accept configured key');
 
@@ -94,6 +108,18 @@ try {
     if (event.type === 'gift') sawGift = true;
   }
   assert.ok(sawGift, 'fake LIVE gift should reach an already-connected WebSocket client');
+  const disconnected = await fetch(base + '/api/disconnect?user=ci_demo_room', { method: 'POST', headers });
+  assert.equal(disconnected.status, 200, 'authorized room disconnect should end TikPlay session');
+  let sawEnd = false;
+  const endDeadline = Date.now() + 3000;
+  while (!sawEnd && Date.now() < endDeadline) {
+    const event = await nextSocketMessage(Math.max(500, endDeadline - Date.now()));
+    if (event.type === 'stream-end' && event.manual === true) sawEnd = true;
+  }
+  assert.ok(sawEnd, 'manual disconnect should notify connected overlays');
+  const afterDisconnect = await fetch(base + '/health').then(r => r.json());
+  assert.equal(afterDisconnect.rooms, 0, 'disconnected room should be removed from server');
+
 
   console.log(JSON.stringify({
     result: 'PASS',
