@@ -14,10 +14,23 @@
   var q = new URLSearchParams(location.search);
   var params = {
     user: (q.get('u') || '').replace(/^@/, ''), key: q.get('k') || '',
-    demo: q.get('demo') === '1', bg: q.get('bg') === '1' || q.get('demo') === '1'
+    demo: q.get('demo') === '1', bg: q.get('bg') === '1' || q.get('demo') === '1',
+    cam: q.get('cam') === '1', mirror: q.get('mirror') === '1'
   };
-  if (params.bg) {
-    document.documentElement.classList.add('bg');
+  if (params.cam) {
+    /* ?cam=1: كاميرا التليفون الأمامية خلف اللعبة، فتشاركها مع مشاهديك بمشاركة الشاشة (Mobile gaming) */
+    document.documentElement.classList.add('cam');
+    var v = document.createElement('video'); v.autoplay = true; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', '');
+    v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;background:#000;' + (params.mirror ? 'transform:scaleX(-1);' : '');
+    document.addEventListener('DOMContentLoaded', function () { document.body.prepend(v); });
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: false })
+        .then(function (s) { v.srcObject = s; v.play().catch(function () {}); })
+        .catch(function () { v.style.background = '#140a24'; });   // رفض الإذن: خلفية داكنة بدل الكاميرا
+    }
+  }
+  if (params.bg || params.cam) {
+    if (params.bg && !params.cam) document.documentElement.classList.add('bg');
     // بث من التليفون (مشاركة الشاشة): امنع انطفاء الشاشة أثناء البث
     try { const keep = async () => { try { await navigator.wakeLock.request('screen'); } catch {} }; keep(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keep(); }); } catch {}
   }
