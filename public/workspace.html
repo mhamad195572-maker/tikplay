@@ -105,7 +105,11 @@ body{min-height:100vh;background:#080d17}
 const $=id=>document.getElementById(id),state={games:[],selected:null,room:'',ws:null,fake:false,admin:false,events:0,connected:false,rules:[],rulesCustom:false};
 const rtl=['ar','ur','fa','he'];
 const locale=()=>{try{return localStorage.getItem('tp_lang')||'ar'}catch{return'ar'}};
-const isAr=()=>locale()==='ar';\nconst ACCESS_KEY=new URLSearchParams(location.search).get('k')||'';\nconst authHeaders=()=>ACCESS_KEY?{'x-access-key':ACCESS_KEY}:{};\nconst apiFetch=(url,options={})=>fetch(url,{credentials:'same-origin',...options,headers:{...authHeaders(),...(options.headers||{})}});\nconst wsKey=()=>ACCESS_KEY?'&k='+encodeURIComponent(ACCESS_KEY):'';
+const isAr=()=>locale()==='ar';
+const ACCESS_KEY=new URLSearchParams(location.search).get('k')||'';
+const authHeaders=()=>ACCESS_KEY?{'x-access-key':ACCESS_KEY}:{};
+const apiFetch=(url,options={})=>fetch(url,{credentials:'same-origin',...options,headers:{...authHeaders(),...(options.headers||{})}});
+const wsKey=()=>ACCESS_KEY?'&k='+encodeURIComponent(ACCESS_KEY):'';
 function applyLang(){const l=locale();document.documentElement.lang=l;document.documentElement.dir=rtl.includes(l)?'rtl':'ltr';document.querySelectorAll('[data-ar][data-en]').forEach(n=>n.textContent=l==='ar'?n.dataset.ar:n.dataset.en)}
 function say(id,msg,error=false){const n=$(id);n.textContent=msg||'';n.classList.toggle('error',!!error)}
 function tab(name){document.querySelectorAll('.wk-panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+name));document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===name)));if(name==='preview'&&state.selected)loadPreview(state.selected);if(name==='triggers'&&currentRoom()&&!state.rules.length)loadRules()}
