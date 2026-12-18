@@ -59,7 +59,7 @@
    ثم تنزلق الورقة وتسقط في صندوق الأكريليك. الرابط: ?u=USER&k=KEY  |  ?demo=1 تجربة  |  ?lang=xx  |  ?min=1 (أقل ماسات)
    &follow=0 &share=0 (إيقاف الأنواع)  &chat=1 (طباعة التعليقات الأولى لكل مشاهد) */
 const Q = new URLSearchParams(location.search), EN = TPLang.EN, T = (a, e) => EN ? e : a;
-const ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
+let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
 const DEF = { dur: 3.4, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto' };
 const S = Object.assign({}, DEF);
 if (ADMIN) { try { Object.assign(S, JSON.parse(localStorage.getItem('tp-ps') || '{}')); } catch (e) {} }
@@ -296,8 +296,8 @@ function fxFrame(now) {
 }
 requestAnimationFrame(fxFrame);
 
-/* ---------- لوحة الإدارة (للمشرف فقط: ?mode=admin) ---------- */
-if (ADMIN) {
+/* ---------- لوحة الإدارة (للمشرف فقط: ?mode=admin، أو تلقائياً لحساب المشرف المسجّل خارج روابط البث) ---------- */
+function initAdmin() {
   const P = $('panel'), NAMES = ['Mohammad', 'Rania_22', 'Nour', 'Omar', 'Lina', 'Yazan', 'Sara', 'Khaled'], GIFTS = [['Rose', 1], ['Heart', 5], ['Finger Heart', 5], ['Galaxy', 1000], ['Lion', 29999], ['TikTok Universe', 34999]];
   const opt = (v, t, cur) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`;
   P.innerHTML = `
@@ -338,6 +338,17 @@ if (ADMIN) {
   g$('bRand').onclick = () => { for (let i = 0; i < 5; i++) fake(NAMES[Math.random() * NAMES.length | 0], ['gift', 'gift', 'follow', 'share'][Math.random() * 4 | 0], Math.random() * GIFTS.length | 0); };
   g$('bCopy').onclick = e => { g$('lnk').select(); try { navigator.clipboard.writeText(g$('lnk').value); } catch (x) { document.execCommand('copy'); } e.target.textContent = T('تم النسخ ✓', 'Copied ✓'); setTimeout(() => e.target.textContent = T('نسخ الرابط', 'Copy link'), 1500); };
   $('gear').onclick = () => P.classList.toggle('open'); sync();
+}
+if (ADMIN) initAdmin();
+else if (!Q.get('u')) {   // صفحة تجربة/معاينة: إن كان الزائر مشرفاً مسجّلاً يُفتح له الزر ⚙ تلقائياً (روابط البث ?u= تبقى نظيفة)
+  fetch('/auth/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (j && j.user && j.user.isAdmin) {
+      ADMIN = true; document.body.classList.add('admin');
+      try { Object.assign(S, JSON.parse(localStorage.getItem('tp-ps') || '{}')); } catch (e) {}
+      for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
+      fit(); initAdmin();
+    }
+  }).catch(() => {});
 }
 paintHud();
 </script>
