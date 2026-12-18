@@ -61,6 +61,8 @@ try {
       assert.ok(html.includes('id="connect"') && html.includes('id="pause"') && html.includes('id="end"'), 'mobile LIVE control room should expose real session controls');
       assert.ok(html.includes('id="startSim"') && html.includes("fetch('/health'"), 'simulator start must verify server simulation mode');
       assert.ok(html.includes('id="restart"') && html.includes('id="hostMessage"') && html.includes('id="message"'), 'restart and host message controls should be present');
+      assert.ok(html.includes('id="settings"') && html.includes('data-event-filter="gift"'), 'live control room should expose event display settings');
+      assert.ok(html.includes('id="giftSound"') && html.includes('id="keepAwake"') && html.includes('id="clearFeed"'), 'device notification and feed controls should be present');
     }
     if (route === '/workspace') {
       assert.ok(html.includes('id="connectBtn"') && html.includes('id="gameList"'), 'workspace should expose live and catalog controls');
