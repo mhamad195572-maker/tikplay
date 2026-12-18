@@ -80,6 +80,13 @@ td.c{text-align:center}
     <div class="hint">لا تشارك هذا الرابط علناً إذا كان فيه مفتاح الوصول. العملاء المشتركون لهم روابط خاصة من صفحة حسابهم.</div>
   </section>
 
+  <section class="wide" id="printerAdmin">
+    <h2>🖨 إدارة الطابعة</h2>
+    <div class="hint">من هنا تتحكم بطابعة البطاقات: إيقاف مؤقت، تجربة وإرسال هدية، سرعة الطباعة، لون الليزر. زر ⚙ داخل المعاينة يفتح اللوحة، وتعديلاتك للمعاينة فقط ولا تغيّر روابط العملاء.</div>
+    <div class="row" style="margin:8px 0"><button id="pOpen">فتح التحكم بشاشة كاملة</button><button class="sec" id="pReload">إعادة تحميل المعاينة</button></div>
+    <iframe id="pFrame" title="printer" loading="lazy" style="width:100%;max-width:420px;height:min(78vh,760px);border:2px solid #ffffff22;border-radius:14px;background:#000;display:block;margin:0 auto" allow="autoplay"></iframe>
+  </section>
+
   <section>
     <h2>الأحداث المباشرة</h2>
     <ul id="feed"></ul>
@@ -262,6 +269,26 @@ function scan(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
 function apply(){document.documentElement.lang=lang;document.documentElement.dir=rtl.includes(lang)?"rtl":"ltr";$("adminLang").value=lang;scan(document.body);document.querySelectorAll("[placeholder]").forEach(e=>{if(D.ar[e.placeholder])e.placeholder=translateText(e.placeholder)});document.title=translateText("TikPlay — إدارة")}
 const sel=$("adminLang");Object.entries(names).forEach(([code,name])=>{const o=document.createElement("option");o.value=code;o.textContent=name;sel.append(o)});sel.value=lang;sel.onchange=()=>{lang=sel.value;try{localStorage.setItem("tp_lang",lang)}catch(e){}location.reload()};apply();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===3){const v=n.nodeValue.trim();if(D.ar[v])n.nodeValue=n.nodeValue.replace(v,translateText(v))}else if(n.nodeType===1)scan(n)}))).observe(document.body,{childList:true,subtree:true});
+})();
+
+(function () {
+  const url = () => '/games/printer-studio/?mode=admin&demo=1&lang=' + (document.documentElement.lang || 'ar') + '&t=' + Date.now();
+  const f = document.getElementById('pFrame');
+  if (!f) return;
+  const TXT = {
+    ar: ['🖨 إدارة الطابعة', 'من هنا تتحكم بطابعة البطاقات: إيقاف مؤقت، تجربة وإرسال هدية، سرعة الطباعة، لون الليزر. زر ⚙ داخل المعاينة يفتح اللوحة، وتعديلاتك للمعاينة فقط ولا تغيّر روابط العملاء.', 'فتح التحكم بشاشة كاملة', 'إعادة تحميل المعاينة'],
+    en: ['🖨 Printer admin', 'Control the card printer here: pause, test and send a gift, print speed, laser colour. The ⚙ button inside the preview opens the panel; changes affect this preview only, not customer links.', 'Open full-screen controls', 'Reload preview']
+  };
+  const paint = () => {
+    const x = TXT[document.documentElement.lang === 'ar' ? 'ar' : 'en'], s = document.getElementById('printerAdmin');
+    s.querySelector('h2').textContent = x[0]; s.querySelector('.hint').textContent = x[1];
+    document.getElementById('pOpen').textContent = x[2]; document.getElementById('pReload').textContent = x[3];
+  };
+  paint(); const al = document.getElementById('adminLang'); if (al) al.addEventListener('change', () => setTimeout(paint, 50));
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { if (es[0].isIntersecting && !f.src.includes('printer-studio')) { f.src = url(); io.disconnect(); } }) : null;
+  if (io) io.observe(f); else f.src = url();
+  document.getElementById('pOpen').onclick = () => window.open('/games/printer-studio/?mode=admin&demo=1&lang=' + (document.documentElement.lang || 'ar'), '_blank');
+  document.getElementById('pReload').onclick = () => { f.src = url(); };
 })();
 </script>
 </body>
