@@ -46,7 +46,8 @@
   $('#f').onsubmit = async e => {
     e.preventDefault(); const m = $('#msg'), b = $('#go'); m.className = 'msg'; m.textContent = ''; b.disabled = true;
     try {
-      await S.api('/auth/' + mode, { method: 'POST', body: { name: $('#name').value, email: $('#email').value, password: $('#pw').value } });
+      const r0 = await S.api('/auth/' + mode, { method: 'POST', body: { name: $('#name').value, email: $('#email').value, password: $('#pw').value } });
+      if (r0 && r0.user && r0.user.isAdmin) { location.href = '/admin'; return; }   // المشرف مباشرةً إلى لوحة الإدارة
       if (mode === 'signup' && plan && ['monthly', 'yearly'].includes(plan)) {
         try { const r = await S.api('/billing/checkout', { method: 'POST', body: { plan } }); location.href = r.url; return; } catch {}
       }
@@ -60,7 +61,7 @@
   $('#tLogin').onclick = () => { mode = 'login'; history.replaceState(null, '', '/login' + location.search); paint2(); };
   $('#tSign').onclick = () => { mode = 'signup'; history.replaceState(null, '', '/signup' + location.search); paint2(); };
   S.onLang(paint2); paint2();
-  S.me().then(u => { if (u) location.replace('/account'); });
+  S.me().then(u => { if (u) location.replace(u.isAdmin ? '/admin' : '/account'); });
 })();
 </script>
 </body>
