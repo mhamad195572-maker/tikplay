@@ -82,6 +82,79 @@ try {
   const games = await fetch(base + '/api/games').then(r => r.json());
   assert.ok(Array.isArray(games.games), 'game catalog should respond');
 
+  // Authentication and account-session lifecycle (isolated CI-only user).
+  const ciEmail = 'ci-' + Date.now() + '@example.test';
+  const ciPassword = 'TikPlay-CI-Password-123!';
+  const jsonHeaders = { 'content-type': 'application/json', origin: base };
+  const signup = await fetch(base + '/auth/signup', {
+    method: 'POST', headers: jsonHeaders,
+    body: JSON.stringify({ email: ciEmail, name: 'CI User', password: ciPassword })
+  });
+  assert.equal(signup.status, 200, 'valid signup should create an account');
+  const signupData = await signup.json();
+  assert.equal(signupData.user.email, ciEmail, 'signup should return the created account');
+  const cookie = (signup.headers.get('set-cookie') || '').split(';')[0];
+  assert.ok(cookie.startsWith('tp_sid='), 'signup should issue an HttpOnly session cookie');
+
+  const me = await fetch(base + '/auth/me', { headers: { cookie } }).then(r => r.json());
+  assert.equal(me.user.email, ciEmail, 'session cookie should identify the signed-in user');
+  const duplicateSignup = await fetch(base + '/auth/signup', {
+    method: 'POST', headers: jsonHeaders,
+    body: JSON.stringify({ email: ciEmail, name: 'Duplicate', password: ciPassword })
+  });
+  assert.equal(duplicateSignup.status, 400, 'duplicate email registration should be rejected');
+
+  const badLogin = await fetch(base + '/auth/login', {
+    method: 'POST', headers: jsonHeaders,
+    body: JSON.stringify({ email: ciEmail, password: 'wrong-password' })
+  });
+  assert.equal(badLogin.status, 401, 'incorrect password should not create a session');
+  const login = await fetch(base + '/auth/login', {
+    method: 'POST', headers: jsonHeaders,
+    body: JSON.stringify({ email: ciEmail, password: ciPassword })
+  });
+  assert.equal(login.status, 200, 'valid credentials should sign in');
+  const loginCookie = (login.headers.get('set-cookie') || '').split(';')[0];
+  assert.ok(loginCookie.startsWith('tp_sid='), 'login should issue a session cookie');
+
+  const csrf = await fetch(base + '/account/tiktok', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'https://attacker.example', cookie: loginCookie },
+    body: JSON.stringify({ username: 'ci_attacker_test' })
+  });
+  assert.equal(csrf.status, 403, 'cross-origin account mutation should be rejected');
+
+  const username = 'ci_' + Date.now();
+  const setTikTok = await fetch(base + '/account/tiktok', {
+    method: 'POST', headers: { ...jsonHeaders, cookie: loginCookie },
+    body: JSON.stringify({ username })
+  });
+  assert.equal(setTikTok.status, 200, 'signed-in user should save a valid TikTok username');
+  assert.equal((await setTikTok.json()).user.tiktokUser, username.toLowerCase(), 'TikTok username should be normalized and saved');
+
+  const rotateKey = await fetch(base + '/account/rotate-key', {
+    method: 'POST', headers: { ...jsonHeaders, cookie: loginCookie }, body: '{}'
+  });
+  assert.equal(rotateKey.status, 200, 'signed-in user should rotate their overlay key');
+  const rotatedUser = (await rotateKey.json()).user;
+  assert.notEqual(rotatedUser.overlayKey, signupData.user.overlayKey, 'rotating the overlay key should issue a new key');
+
+  const passwordChange = await fetch(base + '/auth/password', {
+    method: 'POST', headers: { ...jsonHeaders, cookie: loginCookie },
+    body: JSON.stringify({ current: ciPassword, next: 'TikPlay-CI-Password-456!' })
+  });
+  assert.equal(passwordChange.status, 200, 'user should be able to change their password');
+  const newCookie = (passwordChange.headers.get('set-cookie') || '').split(';')[0];
+  assert.ok(newCookie.startsWith('tp_sid='), 'password change should issue a fresh session');
+  const oldSession = await fetch(base + '/auth/me', { headers: { cookie: loginCookie } }).then(r => r.json());
+  assert.equal(oldSession.user, null, 'password change should revoke prior sessions');
+  const logout = await fetch(base + '/auth/logout', {
+    method: 'POST', headers: { ...jsonHeaders, cookie: newCookie }, body: '{}'
+  });
+  assert.equal(logout.status, 200, 'signed-in user should be able to log out');
+  const loggedOut = await fetch(base + '/auth/me', { headers: { cookie: newCookie } }).then(r => r.json());
+  assert.equal(loggedOut.user, null, 'logout should revoke the current session');
+
   const denied = await fetch(base + '/api/state');
   assert.equal(denied.status, 401, 'admin API must reject requests without key');
   const headers = { 'x-access-key': key };
@@ -229,7 +302,7 @@ try {
 
   console.log(JSON.stringify({
     result: 'PASS',
-    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect','authenticated game restart broadcast','host announcement broadcast','room active game selection','active game persistence across server restart','room active game WebSocket synchronization','per-room per-game settings save/load','game settings WebSocket synchronization','per-game settings persistence across server restart']
+    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','signup/login/logout/password lifecycle','account CSRF protection','TikTok username and overlay-key updates','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect','authenticated game restart broadcast','host announcement broadcast','room active game selection','active game persistence across server restart','room active game WebSocket synchronization','per-room per-game settings save/load','game settings WebSocket synchronization','per-game settings persistence across server restart']
   }, null, 2));
 } catch (error) {
   console.error(error);
