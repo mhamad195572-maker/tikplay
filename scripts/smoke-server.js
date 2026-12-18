@@ -57,7 +57,7 @@ try {
     assert.equal(response.status, 200, route + ' should load');
     const html = await response.text();
     assert.ok(html.length > 100, route + ' should return page content');
-    if (route === '/workspace') assert.ok(html.includes('id="connectBtn"') && html.includes('id="gameList"'), 'workspace should expose live and catalog controls');
+    if (route === '/workspace') {\n      assert.ok(html.includes('id="connectBtn"') && html.includes('id="gameList"'), 'workspace should expose live and catalog controls');\n      assert.ok(html.includes("'x-access-key':ACCESS_KEY") && html.includes("wsKey()"), 'workspace should forward admin access to API and WebSocket');\n    }
     if (route === '/games/printer-studio/') assert.ok(html.includes('id="plang"'), 'printer language picker should be served');
     if (route === '/admin') assert.ok(html.includes('id="adminLang"'), 'admin language picker should be served');
   }
