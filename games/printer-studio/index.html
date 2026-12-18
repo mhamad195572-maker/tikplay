@@ -294,13 +294,25 @@ $('cLink').onclick=async()=>{const u=location.href.split('?')[0].split('#')[0]+'
  const o=$('cLinkOut');o.style.display='block';o.value=u;o.select();try{await navigator.clipboard.writeText(u);$('cLink').textContent='✅ تم النسخ'}catch(e){}setTimeout(()=>$('cLink').textContent='🔗 نسخ رابط البث',2500)};
 $('gl').style.zIndex=2;$('cd').style.zIndex=1;$('ov').style.zIndex=4;set($('tc'),240,260,Q3);set($('gl'),240,260,Q3);
 const ov=$('ov').getContext('2d'),ez=k=>k*k*(3-2*k);let last=performance.now();
-function head(c,v,x,on,cx){const a=mp(c,-30,v),b=mp(c,270,v),h=mp(c,x,v);ov.lineCap='round';
+function head(c,v,x,on,cx){
+const a=mp(c,-30,v),b=mp(c,270,v),h=mp(c,x,v),X=h[0],Y=h[1];ov.lineCap='round';
 const ln=(dy,w,col)=>{ov.strokeStyle=col;ov.lineWidth=w;ov.beginPath();ov.moveTo(a[0],a[1]+dy);ov.lineTo(b[0],b[1]+dy);ov.stroke()};
-ln(16,16,'rgba(0,0,0,.3)');ln(0,15,'#7d828d');ln(-3,6,'#eef1f6');ln(5,3,'#2f323a');
-if(cx>-90){const P=mp(c,cx,v);ov.save();ov.shadowColor='#0008';ov.shadowBlur=8;ov.shadowOffsetY=4;ov.fillStyle='#20232b';ov.beginPath();ov.roundRect(P[0]-15,P[1]-16,30,30,6);ov.fill();ov.restore();ov.fillStyle='#aeb3be';ov.beginPath();ov.arc(P[0],P[1]+12,8,0,7);ov.fill();ov.strokeStyle='#fff';ov.lineWidth=1.5;ov.beginPath();ov.moveTo(P[0]-8,P[1]+12);ov.lineTo(P[0]+8,P[1]+12);ov.stroke();ov.fillStyle='#ff3b3b';ov.fillRect(P[0]-3,P[1]-10,6,4)}
-const X=h[0],Y=h[1];if(on){const g=ov.createLinearGradient(0,Y,0,Y+90);g.addColorStop(0,'rgba(37,244,238,.32)');g.addColorStop(1,'rgba(37,244,238,0)');ov.fillStyle=g;ov.beginPath();ov.moveTo(X-24,Y+10);ov.lineTo(X+24,Y+10);ov.lineTo(X+60,Y+90);ov.lineTo(X-60,Y+90);ov.fill()}
-const g2=ov.createLinearGradient(0,Y-42,0,Y+16);g2.addColorStop(0,'#e3e6ee');g2.addColorStop(1,'#7a7f8b');ov.shadowColor='#0009';ov.shadowBlur=14;ov.shadowOffsetY=8;ov.fillStyle=g2;ov.beginPath();ov.roundRect(X-50,Y-42,100,58,9);ov.fill();ov.shadowBlur=0;ov.shadowOffsetY=0;
-ov.fillStyle='#10121a';ov.beginPath();ov.roundRect(X-36,Y-30,72,22,5);ov.fill();ov.shadowColor='#25f4ee';ov.shadowBlur=on?30:6;ov.fillStyle=on?'#25f4ee':'#2d6a73';ov.fillRect(X-32,Y+2,64,8);ov.shadowBlur=0;ov.fillStyle=on?'#ff2fd0':'#553';ov.fillRect(X+34,Y-26,8,6)}
+const rail=ov.createLinearGradient(0,a[1]-12,0,a[1]+22);rail.addColorStop(0,'#f4f6fb');rail.addColorStop(.28,'#777e8b');rail.addColorStop(.58,'#30343e');rail.addColorStop(1,'#11141b');
+ln(18,19,'rgba(0,0,0,.38)');ln(0,18,rail);ln(-4,5,'#f5f7fb');ln(5,3,'#252a33');ln(-12,3,'#9da4b1');
+[a,b].forEach(P=>{ov.fillStyle='#252a33';ov.beginPath();ov.arc(P[0],P[1],8,0,Math.PI*2);ov.fill();ov.strokeStyle='#cbd0d9';ov.lineWidth=2;ov.stroke();ov.fillStyle='#59616d';ov.beginPath();ov.arc(P[0],P[1],2.2,0,Math.PI*2);ov.fill()});
+/* moving cable carrier */
+ov.save();ov.strokeStyle='#171b23';ov.lineWidth=8;ov.beginPath();ov.moveTo(X+31,Y-39);ov.bezierCurveTo(X+55,Y-66,b[0]-45,Y-66,b[0]-10,Y-43);ov.stroke();ov.strokeStyle='#8c929e';ov.lineWidth=2;ov.beginPath();ov.moveTo(X+31,Y-39);ov.bezierCurveTo(X+55,Y-66,b[0]-45,Y-66,b[0]-10,Y-43);ov.stroke();ov.restore();
+/* cutter carriage, animated along the rail during the cut phase */
+if(cx>-90){const P=mp(c,cx,v);ov.save();ov.shadowColor='#0009';ov.shadowBlur=9;ov.shadowOffsetY=4;const cg=ov.createLinearGradient(P[0]-15,P[1]-18,P[0]+15,P[1]+12);cg.addColorStop(0,'#f2f4f8');cg.addColorStop(.45,'#555d69');cg.addColorStop(1,'#171b22');ov.fillStyle=cg;ov.beginPath();ov.roundRect(P[0]-17,P[1]-18,34,32,6);ov.fill();ov.restore();ov.fillStyle='#b9c0ca';ov.beginPath();ov.arc(P[0],P[1]+12,8,0,Math.PI*2);ov.fill();ov.strokeStyle='#fff';ov.lineWidth=1.5;ov.beginPath();ov.moveTo(P[0]-8,P[1]+12);ov.lineTo(P[0]+8,P[1]+12);ov.stroke();ov.fillStyle='#ff3b3b';ov.fillRect(P[0]-3,P[1]-11,6,4)}
+/* print head housing */
+if(on){const glow=ov.createLinearGradient(0,Y,0,Y+92);glow.addColorStop(0,'rgba(37,244,238,.38)');glow.addColorStop(.45,'rgba(37,244,238,.12)');glow.addColorStop(1,'rgba(37,244,238,0)');ov.fillStyle=glow;ov.beginPath();ov.moveTo(X-24,Y+12);ov.lineTo(X+24,Y+12);ov.lineTo(X+58,Y+92);ov.lineTo(X-58,Y+92);ov.closePath();ov.fill()}
+const body=ov.createLinearGradient(X,Y-44,X,Y+18);body.addColorStop(0,'#f7f8fb');body.addColorStop(.22,'#c7ccd5');body.addColorStop(.58,'#737b88');body.addColorStop(1,'#343a45');
+ov.save();ov.shadowColor='#000b';ov.shadowBlur=15;ov.shadowOffsetY=8;ov.fillStyle=body;ov.beginPath();ov.roundRect(X-49,Y-43,98,60,10);ov.fill();ov.restore();
+ov.fillStyle='#171b23';ov.beginPath();ov.roundRect(X-36,Y-31,72,22,5);ov.fill();ov.fillStyle='#505966';ov.fillRect(X-29,Y-26,58,3);
+ov.fillStyle='#202630';ov.beginPath();ov.roundRect(X-39,Y-5,78,15,4);ov.fill();ov.shadowColor=on?'#25f4ee':'#25f4ee55';ov.shadowBlur=on?24:7;ov.fillStyle=on?'#25f4ee':'#2d6a73';ov.fillRect(X-31,Y+1,62,5);ov.shadowBlur=0;
+ov.fillStyle=on?'#ff2fd0':'#66515f';ov.fillRect(X+34,Y-27,7,6);ov.fillStyle='#242a33';ov.fillRect(X-43,Y-21,5,13);ov.fillRect(X+38,Y-21,5,13);
+ov.fillStyle='#e7eaf0';ov.fillRect(X-22,Y+14,44,3);
+}
 
 /* ===== حركة طباعة واقعية: الورقة تُسحب من تحت الرأس، قاطع، ثم تنزلق وتسقط بالجاذبية ===== */
 const PC1=hom(240,260,Q1),PC3=hom(240,260,Q3),cl01=k=>Math.max(0,Math.min(1,k));let sA=0;
