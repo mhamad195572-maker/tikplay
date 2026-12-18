@@ -24,6 +24,8 @@ for (const phrase of ['اسم القناة', 'أفضل الداعمين', 'ال�
 for (const phase of ['print', 'cut', 'feed', 'tip', 'land']) {
   assert.ok(page.includes(`phase=='${phase}'`), `Animation renderer missing phase: ${phase}`);
 }
+assert.match(page, /body:not\(\.broadcast\) #chp[\s\S]*?display:none!important/, 'Mock live overlay must be hidden in normal preview too');
+assert.match(page, /let zoom=true,VX=\[0,1402\]/, 'Portrait preview must start in full-height zoom mode');
 assert.match(page, /machine\.update\(dt\)/, 'Animation loop must advance the state machine');
 assert.match(page, /setPhase\('idle'\)/, 'Completed card must return the machine to idle');
 
