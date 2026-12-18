@@ -163,6 +163,25 @@ if(sk>.55&&sk<.9){q.globalAlpha=(.9-sk)*2.6;q.strokeStyle=T.a[0];q.lineWidth=3;q
 function scr(){const q=$('sc').getContext('2d'),s=cur||queue[0];const g=q.createLinearGradient(0,0,0,240);g.addColorStop(0,'#1a1c7a');g.addColorStop(1,'#080826');q.fillStyle=g;q.fillRect(0,0,320,240);q.textAlign='center';
 q.fillStyle='#4dffb0';q.font='700 30px system-ui';q.fillText(cur?'✔ Printing…':(s?'Next…':'Waiting…'),160,58);q.fillStyle='#fff';if(s)q.fillText(s.n.slice(0,16),160,116);q.fillStyle='#ffc83d';if(s)q.fillText('🎁 VIP '+s.g.split(' ')[0]+((s.k||1)>1?' ×'+s.k:''),160,170);q.fillStyle='#9ab';q.font='20px system-ui';q.fillText('Queue: '+queue.length,160,215)}
 /* ===== TikPlay v2: الإعدادات، الصوت، الكومبو، الأولوية، لوحة الداعمين ===== */
+/* Room settings from TikPlay LIVE control room. */
+function applyRoomSettings(s){
+ if(!s||typeof s!=='object')return;
+ document.documentElement.dataset.tpTheme=s.theme||'dark';
+ cfg.snd=s.sound===false?0:1;
+ cfg.lbOn=s.showLeaderboard===false?0:1;
+ cfg.sp=s.animationSpeed==='fast'?2.5:s.animationSpeed==='slow'?.75:1.5;
+ const supporters=s.showSupporters!==false;
+ $('ch').style.display=supporters?'':'none';
+ $('tops').style.display=supporters?'':'none';
+ document.body.dataset.tpTheme=s.theme||'dark';
+ applyCfg();
+}
+(function(){
+ const st=document.createElement('style');
+ st.textContent='body[data-tp-theme="light"] #ctl,body[data-tp-theme="light"] #lb,body[data-tp-theme="light"] #ch{background:rgba(248,250,255,.96)!important;color:#171923!important;border-color:#cbd5e1!important}body[data-tp-theme="light"] #ctl button{filter:saturate(.85)}';
+ document.head.append(st);
+})();
+
 const K=Object.keys(TH),TH0=JSON.parse(JSON.stringify(TH)),GV={[K[0]]:1,[K[1]]:100,[K[2]]:5,[K[3]]:5,[K[4]]:1000};
 const DEF={hud:1,snd:1,vol:.6,combo:1,cw:12,prio:1,lbOn:1,sp:1.5,ty:'Thank You!',ti:{},co:{},logo:'',chName:'',cta:'أرسل هدية 🎁 لتطبع الطابعة بطاقتك'};
 K.forEach(k=>{DEF.ti[k]=TH0[k].t;DEF.co[k]=TH0[k].a[1]});
@@ -350,10 +369,12 @@ function onGift(d){
  addGift(name.slice(0,30),mapGift(gname,dia),dia,cnt,pic);seen++;ST('🔴 '+pT(32)+': '+seen)}
 function handle(x){
  if(!x||typeof x!=='object')return;
+ const eventType=String(x.type||x.event||x.messageType||'').toLowerCase();
+ if(eventType==='game-settings'){applyRoomSettings(x.settings||(x.data&&x.data.settings));return}
  const mid=x.msgId||(x.data&&x.data.msgId);if(mid){if(SEEN.has(mid))return;SEEN.add(mid);if(SEEN.size>600)SEEN.delete(SEEN.values().next().value)}
  const t=String(x.type||x.event||x.messageType||x.method||x.name||'').toLowerCase();
  const d=x.data||x.payload||x;
- if(t==='hello'){onHello(x);
+ if(t==='hello'){applyRoomSettings(x.gameSettings||(x.data&&x.data.gameSettings));onHello(x);
   ST(x.fake?'⚠️ '+pT(30):'🟢 '+pT(31));
   return;
  }

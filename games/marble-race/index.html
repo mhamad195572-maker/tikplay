@@ -16,6 +16,7 @@
   #rank{position:absolute;left:14px;bottom:44px;display:flex;flex-direction:column;gap:6px;direction:ltr}
   #rank div{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;font-size:15px}
   #rank .p{width:26px;height:26px}
+  #rank.tp-hide-supporter-avatars .p{display:none}
 </style>
 </head>
 <body>
@@ -38,6 +39,31 @@ TikPlay.fit($('fr'), 540, 960, 2);
 $('ttl').textContent = T('سباق الكرات', 'Marble Race');
 const cv = $('cv'), g = cv.getContext('2d');
 const COLORS = ['#ff4d6d', '#22d3ee', '#ffc53d', '#a78bfa', '#34d399', '#fb923c', '#60a5fa', '#f472b6'];
+let liveSettings={theme:'dark',animationSpeed:'normal',sound:true,showSupporters:true,showLeaderboard:true};
+let animationScale=1, soundContext=null;
+function applyLiveSettings(s){
+ if(!s||typeof s!=='object')return;
+ liveSettings=Object.assign({},liveSettings,s);
+ animationScale=s.animationSpeed==='fast'?1.45:s.animationSpeed==='slow'?.7:1;
+ $('rank').style.display=s.showLeaderboard===false?'none':'';
+ $('rank').classList.toggle('tp-hide-supporter-avatars',s.showSupporters===false);
+ document.documentElement.dataset.tpTheme=s.theme||'dark';
+ $('fr').dataset.tpTheme=s.theme||'dark';
+ $('fr').style.background=s.theme==='light'?'#e8edf5':'';
+ $('cv').style.filter=s.theme==='light'?'brightness(1.16) saturate(.88)':'';
+}
+function raceTone(freq,duration){
+ if(liveSettings.sound===false)return;
+ try{
+  soundContext=soundContext||(window.AudioContext?new AudioContext():null);
+  if(!soundContext||soundContext.state!=='running')return;
+  const o=soundContext.createOscillator(),v=soundContext.createGain(),t0=soundContext.currentTime;
+  o.frequency.setValueAtTime(freq,t0);v.gain.setValueAtTime(.0001,t0);v.gain.exponentialRampToValueAtTime(.09,t0+.015);v.gain.exponentialRampToValueAtTime(.0001,t0+duration);
+  o.connect(v);v.connect(soundContext.destination);o.start(t0);o.stop(t0+duration+.02);
+ }catch(e){}
+}
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{try{if(soundContext&&soundContext.state==='suspended')soundContext.resume()}catch(e){}} ,{passive:true}));
+
 
 /* مضمار ثابت: صفوف أوتاد متداخلة + حواجز مائلة */
 const pegs = [];
@@ -55,7 +81,7 @@ function join(e) {
   if (u && /^https:\/\//.test(u)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.onload = () => { m.ok = true; }; i.src = u; m.img = i; }
   marbles.push(m); byUser[k] = m; return m;
 }
-function boost(m) { m.vy += 420; m.vx += (Math.random() - .5) * 200; m.boost = 1; }
+function boost(m) { m.vy += 420; m.vx += (Math.random() - .5) * 200; m.boost = 1; raceTone(720,.09); }
 function reset() { marbles = []; byUser = {}; winner = null; state = 'lobby'; lobbyLeft = LOBBY; camY = 0; $('msg').classList.remove('show'); }
 function startRace() { state = 'race'; marbles.forEach(m => { m.y = 40 + Math.random() * 80; m.vx = (Math.random() - .5) * 120; m.vy = 0; }); }
 
@@ -79,6 +105,7 @@ function step(dt) {
   }
 }
 function showWin(m) {
+  raceTone(1040,.28);
   const el = $('msg'); el.replaceChildren(); el.append(document.createTextNode(T('🏆 الفائز', '🏆 Winner')));
   const b = document.createElement('b'); b.dir = 'auto'; b.textContent = m.name; el.append(b); el.classList.add('show');
 }
@@ -108,16 +135,17 @@ function hud() {
 }
 let hudT = 0;
 function frame(now) {
-  const dt = Math.min(.033, (now - last) / 1000); last = now; t += dt;
-  if (state === 'lobby') { lobbyLeft -= dt; if (lobbyLeft <= 0) { if (marbles.length >= 2) startRace(); else lobbyLeft = 6; } }
-  else { for (let i = 0; i < 2; i++) step(dt / 2); }
-  if (state === 'race') { const lead = Math.max(0, ...marbles.filter(m => !m.done).map(m => m.y)); camY += (Math.min(H - VH, Math.max(0, lead - 560)) - camY) * Math.min(1, dt * 3); }
-  if (state === 'win') { camY += (H - VH - camY) * Math.min(1, dt * 2); if (t > 7) { ranks = []; reset(); } }
-  draw(); hudT += dt; if (hudT > .25) { hudT = 0; hud(); }
+  const dt = Math.min(.033, (now - last) / 1000); last = now; const simDt=dt*animationScale; t += simDt;
+  if (state === 'lobby') { lobbyLeft -= simDt; if (lobbyLeft <= 0) { if (marbles.length >= 2) startRace(); else lobbyLeft = 6; } }
+  else { for (let i = 0; i < 2; i++) step(simDt / 2); }
+  if (state === 'race') { const lead = Math.max(0, ...marbles.filter(m => !m.done).map(m => m.y)); camY += (Math.min(H - VH, Math.max(0, lead - 560)) - camY) * Math.min(1, simDt * 3); }
+  if (state === 'win') { camY += (H - VH - camY) * Math.min(1, simDt * 2); if (t > 7) { ranks = []; reset(); } }
+  draw(); hudT += simDt; if (hudT > .25) { hudT = 0; hud(); }
   requestAnimationFrame(frame);
 }
 $('hint').textContent = WORD ? T('اكتب «{word}» لتنضم · الهدية تدفع كرتك', 'Type “{word}” to join · gifts boost your marble', { word: WORD }) : T('اكتب أي تعليق لتنضم · الهدية تدفع كرتك', 'Type anything to join · gifts boost your marble');
 TikPlay.start({
+  settings: applyLiveSettings,
   chat: e => { if (WORD && String(e.comment || '').trim().toLowerCase() !== WORD) return; join(e); },
   gift: e => { const m = join(e) || byUser[e.uniqueId || e.nickname]; if (m && state === 'race' && !m.done) boost(m); },
   status: t2 => { $('hint').textContent = t2; }

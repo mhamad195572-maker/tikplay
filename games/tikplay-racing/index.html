@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1a"><title>TikPlay Racing</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+.race-wrap{width:min(1120px,100% - 28px);margin:28px auto 64px}
+.race-top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.race-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}.race-brand img{width:34px}
+.race-kicker{color:var(--a1);font-size:12px;font-weight:800;letter-spacing:.1em}
+.race-hero{padding:clamp(20px,4vw,36px);border:1px solid var(--bd);border-radius:22px;background:linear-gradient(130deg,#142438,#101728 60%,#17223a);position:relative;overflow:hidden}
+.race-hero:after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;background:#2ee6a610;filter:blur(20px);inset-inline-end:-90px;top:-150px}
+.race-hero h1{font-size:clamp(28px,5vw,44px);margin:6px 0}.race-hero p{color:var(--mu);max-width:650px}
+.race-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.race-board{margin-top:18px;border:1px solid var(--bd);border-radius:18px;background:#0d1423;padding:14px;overflow:hidden}
+.board-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;color:var(--mu);font-size:13px}
+.lane{display:grid;grid-template-columns: minmax(100px,145px) 1fr 54px;gap:10px;align-items:center;padding:11px 8px;border-top:1px solid #ffffff0d}
+.lane:first-of-type{border-top:0}.runner{display:flex;align-items:center;gap:8px;font-weight:700;min-width:0}.flag{font-size:22px}.runner small{display:block;color:var(--mu);font-size:11px;font-weight:400}
+.track{height:48px;position:relative;border-radius:10px;background:repeating-linear-gradient(90deg,#18263a 0 42px,#1c2d43 42px 44px);overflow:hidden;border:1px solid #ffffff12}
+.track:after{content:"";position:absolute;inset-inline-end:8px;top:0;bottom:0;border-inline-start:2px dashed #fff8}
+.horse{position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:4px;font-size:27px;transition:inset-inline-start .22s linear;filter:drop-shadow(0 3px 4px #0008)}
+.points{text-align:center;font-weight:800;color:var(--a3);font-variant-numeric:tabular-nums}
+.bottom-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-top:14px}
+.panel{border:1px solid var(--bd);border-radius:16px;background:var(--s1);padding:16px;min-width:0}.panel h2{font-size:17px;margin-bottom:10px}
+.gift-buttons{display:flex;gap:8px;flex-wrap:wrap}.gift-btn{border:1px solid var(--bd);background:var(--s2);color:var(--tx);border-radius:12px;padding:10px 14px;cursor:pointer;font:inherit}.gift-btn:hover{border-color:var(--a1)}
+.feed{display:grid;gap:7px;max-height:190px;overflow:auto}
+#leaders{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--bd)}
+body[data-tp-theme="light"] .race-hero{background:linear-gradient(130deg,#f8fbff,#e9f0fa 60%,#e0e9f5);color:#152033}
+body[data-tp-theme="light"] .race-board,body[data-tp-theme="light"] .panel{background:#fff;color:#152033;border-color:#cbd5e1}
+body[data-tp-theme="light"] .track{background:repeating-linear-gradient(90deg,#dce5f1 0 42px,#cbd8e8 42px 44px);border-color:#b8c6d8}
+body[data-tp-theme="light"] .feed-item{background:#edf2f8;color:#344054}
+.feed-item{font-size:13px;color:var(--mu);padding:7px 9px;border-radius:9px;background:#ffffff06}.feed-item b{color:var(--tx)}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--mu)}.dot{width:8px;height:8px;border-radius:50%;background:var(--a3)}.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.note{font-size:12px;color:var(--mu);margin-top:12px}
+@media(max-width:680px){.bottom-grid{grid-template-columns:1fr}.lane{grid-template-columns:88px 1fr 38px;gap:6px;padding:9px 2px}.runner{font-size:12px;gap:4px}.runner small{font-size:10px}.flag{font-size:18px}.track{height:42px}.horse{font-size:23px}.points{font-size:12px}.race-wrap{width:calc(100% - 20px);margin-top:14px}}
+</style></head>
+<body>
+<header id="nav" class="nav"></header>
+<main class="race-wrap">
+ <div class="race-top"><div class="race-brand"><img src="/assets/logo.svg" alt=""> <span>TikPlay <span class="grad">Racing</span></span></div><div class="status"><i class="dot" id="liveDot"></i><span id="modeLabel">وضع المحاكاة</span></div></div>
+ <section class="race-hero"><span class="race-kicker">TIKPLAY ARCADE / RACING</span><h1 data-ar="من سيتصدر السباق؟" data-en="Who will lead the race?">من سيتصدر السباق؟</h1><p data-ar="سباق تجريبي تفاعلي بهوية TikPlay. اختبر تأثير الهدايا والنقاط وشاهد المتسابقين يتقدمون مباشرة." data-en="An interactive TikPlay race prototype. Test gift boosts and points as racers move in real time.">سباق تجريبي تفاعلي بهوية TikPlay. اختبر تأثير الهدايا والنقاط وشاهد المتسابقين يتقدمون مباشرة.</p><div class="race-actions"><button class="btn" id="startRace" data-ar="▶ ابدأ السباق" data-en="▶ Start race">▶ ابدأ السباق</button><button class="btn ghost" id="resetRace" data-ar="إعادة ضبط" data-en="Reset race">إعادة ضبط</button><a class="btn ghost" href="/admin" data-ar="لوحة الإدارة" data-en="Control panel">لوحة الإدارة</a></div></section>
+ <section class="race-board"><div class="board-head"><b data-ar="المضمار" data-en="Race track">المضمار</b><span id="raceState">جاهز للانطلاق</span></div><div id="lanes"></div></section>
+ <div class="bottom-grid"><section class="panel"><h2 data-ar="🎁 جرّب تأثير الهدايا" data-en="🎁 Test gift boosts">🎁 جرّب تأثير الهدايا</h2><div class="gift-buttons"><button class="gift-btn" data-gift="Rose" data-points="8">🌹 Rose +8</button><button class="gift-btn" data-gift="Heart" data-points="16">💗 Heart +16</button><button class="gift-btn" data-gift="Gold" data-points="35">✨ Gold +35</button><button class="gift-btn" data-gift="Lion" data-points="80">🦁 Lion +80</button></div><p class="note" data-ar="هذه أزرار محاكاة محلية فقط؛ لا ترسل هدايا فعلية ولا تتصل ببث TikTok." data-en="These are local simulation controls only. They do not send real gifts or connect to a TikTok LIVE.">هذه أزرار محاكاة محلية فقط؛ لا ترسل هدايا فعلية ولا تتصل ببث TikTok.</p></section><section class="panel"><h2 data-ar="🏆 المتصدرون والتفاعلات" data-en="🏆 Leaderboard & activity">🏆 المتصدرون والتفاعلات</h2><div id="leaders" class="feed"></div><div class="feed" id="feed"><div class="feed-item">TikPlay Racing — <span data-ar="بانتظار البداية" data-en="Ready to start">بانتظار البداية</span></div></div></section></div>
+</main>
+<script src="/assets/site.js"></script>
+<script src="/sdk/tikplay.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const racers=[{id:'ae',flag:'🇦🇪',ar:'الإمارات',en:'UAE',horse:'🏇'},{id:'sa',flag:'🇸🇦',ar:'السعودية',en:'Saudi Arabia',horse:'🐎'},{id:'de',flag:'🇩🇪',ar:'ألمانيا',en:'Germany',horse:'🏇'},{id:'at',flag:'🇦🇹',ar:'النمسا',en:'Austria',horse:'🐎'}];
+
+let progress=[0,0,0,0],points=[0,0,0,0],running=false,timer=null,lang=localStorage.getItem('tp_lang')||'ar',winner=-1;
+let tickMs=180,liveSettings={theme:'dark',animationSpeed:'normal',sound:true,showSupporters:true,showLeaderboard:true},audioCtx=null;
+function applyLiveSettings(s){
+ if(!s||typeof s!=='object')return;
+ liveSettings=Object.assign({},liveSettings,s);
+ tickMs=s.animationSpeed==='fast'?95:s.animationSpeed==='slow'?310:180;
+ document.body.dataset.tpTheme=s.theme||'dark';
+ $('leaders').style.display=s.showLeaderboard===false?'none':'';
+ $('feed').style.display=s.showSupporters===false?'none':'';
+ if(running){clearInterval(timer);timer=setInterval(tick,tickMs)}
+}
+function tone(freq,duration){
+ if(liveSettings.sound===false)return;
+ try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state!=='running')return;
+ const o=audioCtx.createOscillator(),v=audioCtx.createGain(),now=audioCtx.currentTime;
+ o.frequency.value=freq;v.gain.setValueAtTime(.0001,now);v.gain.exponentialRampToValueAtTime(.07,now+.015);v.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ o.connect(v);v.connect(audioCtx.destination);o.start(now);o.stop(now+duration+.02)}catch(e){}
+}
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{try{if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(e){}},{passive:true}));
+function laneFor(name){let h=0;for(const c of String(name||'guest'))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%racers.length}
+function renderLeaders(){
+ const box=$('leaders');box.replaceChildren();
+ const order=racers.map((r,i)=>({r,i,v:points[i]})).sort((a,b)=>b.v-a.v);
+ order.forEach((x,i)=>{const row=document.createElement('div');row.className='feed-item';const label=document.createElement('b');label.textContent=['🥇 ','🥈 ','🥉 ','4. '][i]+x.r.flag+' '+t(x.r.ar,x.r.en);const score=document.createElement('span');score.textContent=' — '+x.v+' pts';row.append(label,score);box.append(row)});
+}
+function onLiveGift(e){
+ const name=e.nickname||e.uniqueId||'Guest',i=laneFor(e.uniqueId||name);
+ const diamonds=Math.max(1,(Number(e.diamondCount)||1)*(Number(e.repeatCount)||1));
+ const n=Math.max(1,Math.min(500,Math.round(diamonds/5)));
+ points[i]+=n;progress[i]=Math.min(99,progress[i]+Math.min(18,n*.22));render();renderLeaders();
+ log('🎁 '+name+' · '+(e.giftName||'Gift')+' · '+t(racers[i].ar,racers[i].en)+' +'+n);
+ tone(620+Math.min(500,n),.1);
+}
+
+const rtl=['ar','ur','fa','he'];
+function t(ar,en){return lang==='ar'?ar:en}
+function render(){
+ $('lanes').innerHTML=racers.map((r,i)=>'<div class="lane"><div class="runner"><span class="flag">'+r.flag+'</span><span>'+t(r.ar,r.en)+'<small>#'+(i+1)+'</small></span></div><div class="track"><span class="horse" style="inset-inline-start:calc(4px + '+Math.min(88,progress[i])+'%);">'+r.horse+'</span></div><div class="points">'+points[i]+'</div></div>').join('');
+}
+function log(message){const el=document.createElement('div');el.className='feed-item';el.textContent=message;$('feed').prepend(el);while($('feed').children.length>14)$('feed').lastChild.remove()}
+function stop(w){running=false;clearInterval(timer);timer=null;if(w>=0){winner=w;tone(1040,.28);$('raceState').textContent=t('🏆 الفائز: '+racers[w].ar,'🏆 Winner: '+racers[w].en);log(t('🏆 فاز '+racers[w].ar,'🏆 '+racers[w].en+' wins'))}else $('raceState').textContent=t('تم إيقاف السباق','Race paused')}
+function tick(){if(!running)return;progress=progress.map((p,i)=>Math.min(100,p+1+Math.random()*2.2+(points[i]*.008)));render();const w=progress.findIndex(p=>p>=100);if(w>=0)stop(w)}
+$('startRace').onclick=()=>{if(running)return;if(winner>=0){progress=[0,0,0,0];points=[0,0,0,0];winner=-1}running=true;$('raceState').textContent=t('السباق جارٍ…','Race in progress…');timer=setInterval(tick,tickMs);tone(760,.12);log(t('🚦 انطلق السباق!','🚦 Race started!'))};
+$('resetRace').onclick=()=>{stop(-1);progress=[0,0,0,0];points=[0,0,0,0];winner=-1;render();$('raceState').textContent=t('جاهز للانطلاق','Ready to start');log(t('تمت إعادة ضبط السباق','Race reset'))};
+document.querySelectorAll('[data-gift]').forEach(btn=>btn.onclick=()=>{const i=Math.floor(Math.random()*racers.length),n=Number(btn.dataset.points);points[i]+=n;progress[i]=Math.min(99,progress[i]+n*.22);render();log(t('🎁 '+btn.dataset.gift+' دعم '+racers[i].ar+' +'+n,'🎁 '+btn.dataset.gift+' boosted '+racers[i].en+' +'+n));});
+function applyLang(){lang=localStorage.getItem('tp_lang')||'ar';document.documentElement.lang=lang;document.documentElement.dir=rtl.includes(lang)?'rtl':'ltr';document.querySelectorAll('[data-ar][data-en]').forEach(el=>el.textContent=lang==='ar'?el.dataset.ar:el.dataset.en);$('modeLabel').textContent=t('وضع المحاكاة','Simulation mode');render()}
+applyLang();if(window.TPSite?.onLang)TPSite.onLang(applyLang);
+if(window.TikPlay)TikPlay.start({
+ settings:applyLiveSettings,
+ gift:onLiveGift,
+ follow:e=>{const name=e.nickname||e.uniqueId||'Guest';log('❤️ '+name+' · '+t('تابع البث','followed'));},
+ share:e=>{const name=e.nickname||e.uniqueId||'Guest';log('↗ '+name+' · '+t('شارك البث','shared'));},
+ status:text=>{$('modeLabel').textContent=text;$('liveDot').classList.toggle('on',/connected|متصل|🟢/i.test(text));}
+});
+
+})();
+</script>
+</body></html>

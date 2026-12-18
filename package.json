@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "FAKE=1 node server.js",
-    "check": "node --check server.js && node --check lib/users.js && node --check lib/billing.js && node --check lib/games.js && node --check lib/site.js && node scripts/check-i18n.js",
+    "check": "node --check server.js && node --check lib/users.js && node --check lib/billing.js && node --check lib/games.js && node --check lib/site.js && node scripts/check-i18n.js && node scripts/check-live-settings.js",
     "new-game": "node scripts/new-game.js",
     "check:i18n": "node scripts/check-i18n.js",
     "smoke": "node scripts/smoke-server.js"
