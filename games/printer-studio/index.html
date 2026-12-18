@@ -110,7 +110,7 @@ function applyPrinterLang(){
 let zoom=false,VX=[0,1402];
 const QP=new URLSearchParams(location.search),DEMO_URL=QP.get('demo')==='1',BROADCAST_MODE=QP.get('broadcast')==='1'||DEMO_URL||!!QP.get('u');
 if(BROADCAST_MODE){document.body.classList.add('broadcast');zoom=false;}
-function fit0(){const p=innerHeight>innerWidth*1.1;document.body.classList.toggle('pt',p);document.body.classList.toggle('zm',p&&zoom);let s,ox=0,oy=0;
+function fit0(){const p=innerHeight>innerWidth*1.1;if(BROADCAST_MODE)zoom=p;document.body.classList.toggle('pt',p);document.body.classList.toggle('zm',p&&zoom);let s,ox=0,oy=0;
 if(p){st.style.aspectRatio='auto';st.style.height=(BROADCAST_MODE?innerHeight:Math.round(innerHeight*.72))+'px';
  if(zoom){s=st.clientHeight/1122;const vis=st.clientWidth/s;ox=Math.max(0,Math.min(1402-vis,700-vis/2))}
  else{s=st.clientWidth/1402;oy=(st.clientHeight-1122*s)/2}
