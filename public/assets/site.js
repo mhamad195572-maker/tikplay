@@ -129,6 +129,13 @@
     c.append(th, b); return c;
   }
   function openDemo(g) {
+    // Printer Studio is a full-screen interactive scene, not an embedded phone mockup.
+    if (g.id === 'printer-studio') {
+      const target = new URL(g.demoUrl, location.origin);
+      target.searchParams.set('lang', lang);
+      location.assign(target.pathname + target.search);
+      return;
+    }
     let m = $('#demoModal');
     if (!m) {
       m = el('div', 'modal'); m.id = 'demoModal';
