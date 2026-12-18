@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const printer = fs.readFileSync('games/printer-studio/index.html', 'utf8');
 const race = fs.readFileSync('games/marble-race/index.html', 'utf8');
+const horse = fs.readFileSync('games/tikplay-racing/index.html', 'utf8');
 
 function has(source, fragment, label) {
   assert.ok(source.includes(fragment), label + ' is missing');
@@ -38,6 +39,17 @@ function parseInlineScripts(source, label) {
   "raceTone(1040,.28)"
 ].forEach(fragment => has(race, fragment, 'Marble Race LIVE settings: ' + fragment));
 
+[
+  "settings:applyLiveSettings",
+  "gift:onLiveGift",
+  "function onLiveGift(e)",
+  "tickMs=s.animationSpeed==='fast'?95:s.animationSpeed==='slow'?310:180",
+  "liveSettings.sound===false",
+  "$('leaders').style.display=s.showLeaderboard===false?'none':''",
+  "$('feed').style.display=s.showSupporters===false?'none':''"
+].forEach(fragment => has(horse, fragment, 'TikPlay Racing LIVE settings: ' + fragment));
+
 parseInlineScripts(printer, 'Printer Studio');
 parseInlineScripts(race, 'Marble Race');
-console.log('LIVE game settings checks passed: printer and marble race.');
+parseInlineScripts(horse, 'TikPlay Racing');
+console.log('LIVE game settings checks passed: printer, marble race and horse racing.');
