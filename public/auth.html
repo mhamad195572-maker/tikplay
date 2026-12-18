@@ -34,6 +34,8 @@
   const S = TPSite, t = S.t, $ = S.$;
   let mode = location.pathname === '/signup' ? 'signup' : 'login';
   const qp = new URLSearchParams(location.search), plan = qp.get('plan');
+  const requestedNext = qp.get('next') || '';
+  const nextPath = requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '/account';
   function paint() {
     $('#tLogin').classList.toggle('on', mode === 'login'); $('#tSign').classList.toggle('on', mode === 'signup');
     $('#nameRow').style.display = mode === 'signup' ? 'block' : 'none';
@@ -51,7 +53,7 @@
       if (mode === 'signup' && plan && ['monthly', 'yearly'].includes(plan)) {
         try { const r = await S.api('/billing/checkout', { method: 'POST', body: { plan } }); location.href = r.url; return; } catch {}
       }
-      location.href = '/account';
+      location.href = nextPath;
     } catch (err) { m.className = 'msg err'; m.textContent = err.message; b.disabled = false; }
   };
   let support = '';
@@ -61,7 +63,7 @@
   $('#tLogin').onclick = () => { mode = 'login'; history.replaceState(null, '', '/login' + location.search); paint2(); };
   $('#tSign').onclick = () => { mode = 'signup'; history.replaceState(null, '', '/signup' + location.search); paint2(); };
   S.onLang(paint2); paint2();
-  S.me().then(u => { if (u) location.replace(u.isAdmin ? '/admin' : '/account'); });
+  S.me().then(u => { if (u) location.replace(u.isAdmin ? '/admin' : nextPath); });
 })();
 </script>
 </body>
