@@ -2,101 +2,134 @@
 <html lang="ar">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Profile Printer — TikPlay</title>
 <link rel="stylesheet" href="/sdk/tp-brand.css">
 <style>
-  #printer{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:420px;height:150px;z-index:3;padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between}
-  #printer h1{font-size:30px;line-height:1}
-  #printer .led{display:flex;gap:8px;align-items:center;font-size:15px}
-  #printer .led i{width:12px;height:12px;border-radius:50%;background:var(--tp-coral);border:2px solid var(--tp-ink);animation:blink 1s steps(2) infinite}
-  @keyframes blink{50%{opacity:.25}}
-  #printer .btns{position:absolute;top:16px;left:18px;display:flex;gap:8px;direction:ltr}
-  #printer .btns i{width:22px;height:22px;border-radius:6px;border:3px solid var(--tp-ink);background:var(--tp-cyan)}
-  #printer .btns i:nth-child(2){background:var(--tp-gold)} #printer .btns i:nth-child(3){background:var(--tp-coral)}
-  #slot{position:absolute;left:30px;right:30px;bottom:-8px;height:14px;background:var(--tp-ink);border-radius:8px}
-  #wall{position:absolute;top:186px;left:20px;right:20px;bottom:150px;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:150px;gap:12px;align-content:start;direction:ltr}
-  .card{padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;animation:feed .8s cubic-bezier(.2,.9,.3,1.2) both;transform-origin:50% 0}
-  .card .p{width:62px;height:62px;flex:none}
-  .card b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .card small{font-size:12px;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:center;line-height:1.15;opacity:.85}
-  .card.gift{background:var(--tp-gold)}
-  .card.follow{background:var(--tp-cyan)}
-  .card.gift .tag{animation:tp-pop .6s .5s both}
-  .tag{margin-top:auto;font-size:12px;font-weight:800;background:var(--tp-ink);color:#fff;border-radius:999px;padding:1px 8px}
-  @keyframes feed{0%{transform:translateY(-190px) scaleY(.2);opacity:0}30%{opacity:1}100%{transform:none}}
-  #top{position:absolute;left:20px;right:20px;bottom:36px;height:104px;padding:10px 12px;display:flex;gap:10px;align-items:stretch}
-  #top .t{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;background:#fff;border:3px solid var(--tp-ink);border-radius:12px;padding:4px}
-  #top .t:first-child{background:var(--tp-gold)}
-  #top .t .p{width:44px;height:44px}
-  #top .t b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #top .t span{font-size:12px;font-weight:800}
-  #top .empty{margin:auto;opacity:.6;font-size:16px}
+  html,body{width:100%;height:100%;background:transparent}
+  html.bg body{background:#120804}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
-<div class="tp-stage"><div class="tp-frame" id="fr">
-  <div id="printer" class="tp-sticker"><div class="btns"><i></i><i></i><i></i></div><h1 id="ttl" style="margin-top:34px"></h1><div class="led"><i></i><span id="st"></span></div><div id="slot"></div></div>
-  <div id="wall"></div>
-  <div id="top" class="tp-sticker"></div>
-  <div class="tp-hint" id="hint"></div>
-</div></div>
+<canvas id="cv"></canvas>
 <script src="/sdk/tikplay.js"></script>
 <script>
-/* ?lang=en  &chat=0 (لا تطبع التعليقات)  &min=1 (أقل ماسات لبطاقة ذهبية)  &max=24 (عدد البطاقات على الجدار) */
-const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), EN = Q.get('lang') === 'en';
-if (!EN) document.documentElement.dir = 'rtl';
-const T = (ar, en) => EN ? en : ar;
-const MAXC = Math.min(40, Math.max(8, Number(Q.get('max')) || 24)), MIN = Math.max(1, Number(Q.get('min')) || 1), CHAT = Q.get('chat') !== '0';
-TikPlay.fit($('fr'), 540, 960, 2);
-$('ttl').textContent = T('طابعة البروفايل', 'Profile Printer');
-$('st').textContent = T('جاهزة للطباعة', 'Ready to print');
-$('hint').textContent = T('علّق أو تابع أو أرسل هدية لتُطبع بطاقتك', 'Comment, follow or send a gift to get printed');
-const wall = $('wall'), queue = [], lastChat = {}, gifted = {};
-let busy = false;
+/* مشهد طابعة بملء الشاشة (مثل البثوث المنافسة): ورقة تتقدّم وبطاقات الداعمين تُطبع عليها، ونار في أسفل الشاشة.
+   ?bg=1 مشهد كامل (للبث من التليفون)  |  بدونه: البطاقات فقط على خلفية شفافة (OBS)  |  ?cam=1 البطاقات فوق الكاميرا
+   ?lang=en  &chat=0 (بلا تعليقات)  &min=1 (أقل ماسات لبطاقة ذهبية)  &fire=0 (بلا نار) */
+const Q = new URLSearchParams(location.search), EN = Q.get('lang') === 'en', T = (a, e) => EN ? e : a;
+const FULL = Q.get('bg') === '1' || Q.get('demo') === '1', CAM = Q.get('cam') === '1';
+const CHAT = Q.get('chat') !== '0', MIN = Math.max(1, Number(Q.get('min')) || 1), FIRE = Q.get('fire') !== '0';
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, L = {};
+function layout() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const y0 = H * 0.115, y1 = H * 0.605, paperW = Math.min(W * 0.9, (y1 - y0) * 0.95), cardW = paperW * 0.46, cardH = cardW * 1.1, gap = paperW * 0.04;
+  L = { y0, y1, paperW, px: (W - paperW) / 2, cardW, cardH, gap, rowH: cardH + gap * 1.2 };
+}
+addEventListener('resize', layout); layout();
+document.fonts && document.fonts.load('800 24px Tajawal');
 
-function enqueue(job) { if (queue.length < 30) queue.push(job); pump(); }
-function pump() {
-  if (busy || !queue.length) return; busy = true;
-  const j = queue.shift(); print(j);
-  setTimeout(() => { busy = false; pump(); }, queue.length > 8 ? 350 : 900);
+const cards = [], queue = [], lastChat = {}; let slot = 0, newestRowAnim = 0, busy = false, status = '';
+const COLORS = ['#ff4d6d', '#22d3ee', '#a78bfa', '#34d399', '#fb923c', '#60a5fa', '#f472b6'];
+const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return COLORS[Math.abs(h) % COLORS.length]; };
+function enqueue(j) { if (queue.length < 30) queue.push(j); pump(); }
+function pump() { if (busy || !queue.length) return; busy = true; addCard(queue.shift()); setTimeout(() => { busy = false; pump(); }, queue.length > 8 ? 600 : 1500); }
+function addCard(j) {
+  const e = j.ev, c = { kind: j.kind, name: e.nickname || e.uniqueId || '?', text: j.text || '', tag: j.tag, slot: slot++, t0: performance.now(), img: null, ok: false };
+  c.color = hue(c.name); const u = e.profilePictureUrl;
+  if (u && /^https:\/\//.test(u)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.onload = () => { c.ok = true; }; i.src = u; c.img = i; }
+  cards.push(c); while (cards.length > 14) cards.shift();
 }
-function print(j) {
-  const c = document.createElement('div'); c.className = 'card tp-sticker ' + j.kind;
-  const p = document.createElement('div'); p.className = 'p'; p.append(TikPlay.avatarEl(j.ev, 'tp-av'));
-  const n = document.createElement('b'); n.dir = 'auto'; n.textContent = j.ev.nickname || j.ev.uniqueId || '?';
-  const s = document.createElement('small'); s.dir = 'auto'; s.textContent = j.text || '';
-  const t = document.createElement('span'); t.className = 'tag'; t.textContent = j.tag;
-  c.append(p, n, s, t); wall.prepend(c);
-  while (wall.children.length > MAXC) wall.lastChild.remove();
-  $('st').textContent = T('تطبع: ', 'Printing: ') + (j.ev.nickname || '');
+const ease = p => 1 - Math.pow(1 - p, 3);
+
+/* ---------- النار ---------- */
+const sparks = [];
+function fire(dt) {
+  const top = L.y1 + H * 0.04, hh = H - top;
+  const gr = g.createLinearGradient(0, top, 0, H); gr.addColorStop(0, '#120804'); gr.addColorStop(1, '#2a0d03'); g.fillStyle = gr; g.fillRect(0, top, W, hh);
+  g.fillStyle = '#3b2112'; const lw = W * 0.42, lh = hh * 0.1;                    // جذعان
+  g.save(); g.translate(W * 0.5, H - lh * 0.6); g.rotate(-.05); g.fillRect(-lw / 2, -lh / 2, lw, lh); g.restore();
+  g.save(); g.translate(W * 0.5, H - lh * 1.6); g.rotate(.06); g.fillRect(-lw / 2.4, -lh / 2, lw / 1.2, lh); g.restore();
+  if (FIRE) {
+    for (let i = 0; i < 7; i++) sparks.push({ x: W * (0.22 + Math.random() * 0.56), y: H - hh * 0.06, vx: (Math.random() - .5) * 40, vy: -(80 + Math.random() * 190) * (hh / 340), life: 0, max: .8 + Math.random() * .9, r: (22 + Math.random() * 40) * (W / 390) });
+    g.globalCompositeOperation = 'lighter';
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i]; s.life += dt; if (s.life > s.max) { sparks.splice(i, 1); continue; }
+      s.x += s.vx * dt; s.y += s.vy * dt; const k = s.life / s.max, r = s.r * (1 - k * .7);
+      const rg = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, r), a = (1 - k) * .55;
+      rg.addColorStop(0, `rgba(255,${230 - k * 120 | 0},${120 - k * 100 | 0},${a})`); rg.addColorStop(.5, `rgba(255,${120 - k * 80 | 0},20,${a * .6})`); rg.addColorStop(1, 'rgba(120,20,0,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(s.x, s.y, r, 0, 7); g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
 }
-function top3() {
-  const rows = Object.values(gifted).sort((a, b) => b.d - a.d).slice(0, 3), box = $('top'); box.replaceChildren();
-  if (!rows.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = T('🏆 لوحة المتصدرين تنتظر أول هدية', '🏆 Top gifters board waits for the first gift'); box.append(e); return; }
-  rows.forEach((r, i) => {
-    const t = document.createElement('div'); t.className = 't';
-    const p = document.createElement('div'); p.className = 'p'; p.append(TikPlay.avatarEl(r.ev, 'tp-av'));
-    const b = document.createElement('b'); b.dir = 'auto'; b.textContent = ['🥇 ', '🥈 ', '🥉 '][i] + (r.ev.nickname || '');
-    const v = document.createElement('span'); v.textContent = r.d + ' 💎';
-    t.append(p, b, v); box.append(t);
-  });
+
+/* ---------- المشهد ---------- */
+function desk() {
+  const gr = g.createLinearGradient(0, 0, 0, L.y1 + H * 0.05); gr.addColorStop(0, '#2a170b'); gr.addColorStop(.3, '#7a4a28'); gr.addColorStop(1, '#5a3418'); g.fillStyle = gr; g.fillRect(0, 0, W, L.y1 + H * 0.05);
+  g.fillStyle = '#00000018'; for (let x = 0; x < W; x += 26) g.fillRect(x, 0, 2, L.y1 + H * 0.05);
+  const px = L.px, w = L.paperW;
+  g.fillStyle = '#00000055'; g.fillRect(px + 8, L.y0 + 8, w, L.y1 - L.y0);                    // ظل الورقة
+  const pg = g.createLinearGradient(px, 0, px + w, 0); pg.addColorStop(0, '#efe3c6'); pg.addColorStop(.5, '#fbf3dc'); pg.addColorStop(1, '#e8dbbb'); g.fillStyle = pg; g.fillRect(px, L.y0, w, L.y1 - L.y0);
 }
-top3();
+function front() {            // مقدّمة الطابعة + السكة المعدنية
+  const y = L.y1, h = H * 0.05, gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#f4ead0'); gr.addColorStop(1, '#c9b98f'); g.fillStyle = gr; g.fillRect(L.px - 14, y, L.paperW + 28, h);
+  g.fillStyle = '#1a0e08'; g.fillRect(L.px + 10, y + h * 0.4, L.paperW - 20, 5);
+  g.fillStyle = '#6b6f78'; g.fillRect(L.px - 16, L.y0 - 6, 10, L.y1 - L.y0 + 6); g.fillRect(L.px + L.paperW + 6, L.y0 - 6, 10, L.y1 - L.y0 + 6);
+  g.fillStyle = '#3a2410'; g.font = `800 ${Math.max(11, W * 0.034)}px Tajawal,sans-serif`; g.textAlign = 'center'; g.fillText(status || T('علّق أو أرسل هدية لتُطبع بطاقتك', 'Comment or send a gift to get printed'), W / 2, y + h * 0.28);
+}
+function roundRect(x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function drawCard(c, x, y, p) {
+  const { cardW: w, cardH: h } = L; g.save(); g.beginPath(); g.rect(x - 8, y - 8, w + 16, h * p + 8 + (p < 1 ? 0 : 20)); g.clip();
+  const gold = c.kind === 'gift', fol = c.kind === 'follow';
+  if (gold) { g.shadowColor = '#ffc53d'; g.shadowBlur = 18; }
+  g.fillStyle = gold ? '#fff2c2' : fol ? '#d7f6fb' : '#fffdf6'; g.strokeStyle = '#111'; g.lineWidth = Math.max(2, w * 0.012); roundRect(x, y, w, h, 4); g.fill(); g.shadowBlur = 0; g.stroke();
+  const r = w * 0.33, cx = x + w / 2, cy = y + h * 0.4;
+  g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = c.color; g.fill();
+  if (c.ok) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); g.drawImage(c.img, cx - r, cy - r, r * 2, r * 2); g.restore(); }
+  else { g.fillStyle = '#fff'; g.font = `800 ${r}px Tajawal,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Array.from(c.name)[0] || '?', cx, cy + 2); }
+  g.lineWidth = Math.max(3, w * 0.02); g.strokeStyle = '#111'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+  g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillStyle = '#111'; g.font = `800 ${w * 0.115}px Tajawal,sans-serif`;
+  g.fillText(c.name.length > 14 ? c.name.slice(0, 13) + '…' : c.name, cx, y + h * 0.83, w * 0.9);
+  g.font = `700 ${w * 0.085}px Tajawal,sans-serif`; g.fillStyle = gold ? '#8a5a00' : '#555'; g.fillText(c.tag + (c.text && !gold ? ' · ' + c.text.slice(0, 16) : ''), cx, y + h * 0.94, w * 0.9);
+  g.restore();
+}
+let last = performance.now(), headX = 0.5;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; g.clearRect(0, 0, W, H);
+  if (FULL) { desk(); }
+  const newest = cards.length ? cards[cards.length - 1].slot >> 1 : 0; newestRowAnim += (newest - newestRowAnim) * Math.min(1, dt * 4);
+  g.save(); g.beginPath(); g.rect(0, FULL ? L.y0 : 0, W, FULL ? L.y1 - L.y0 : H); g.clip();
+  let headY = L.y0 + 4;
+  for (const c of cards) {
+    const col = c.slot & 1, row = c.slot >> 1, x = L.px + L.gap * 1.2 + col * (L.cardW + L.gap * 0.9) + (row & 1 ? L.gap * 0.5 * (col ? -1 : 1) : 0);
+    const y = L.y0 + L.gap + (newestRowAnim - row) * L.rowH, p = Math.min(1, (now - c.t0) / 1300);
+    if (y > L.y1 + 20) continue; drawCard(c, x, y, ease(p));
+    if (p < 1) { headY = y + L.cardH * ease(p); headX = 0.5 + 0.5 * Math.sin(p * 18) * 0.9; }
+  }
+  if (FULL) {                                                         // رأس الطباعة
+    const hy = Math.min(Math.max(headY, L.y0 + 4), L.y1 - 10);
+    g.fillStyle = '#8b8f98'; g.fillRect(L.px - 14, hy - 5, L.paperW + 28, 10);
+    g.fillStyle = '#2a2d33'; const hx = L.px + L.paperW * headX; g.fillRect(hx - 22, hy - 14, 44, 28); g.fillStyle = '#ff4d6d'; g.fillRect(hx - 4, hy + 10, 8, 4);
+  }
+  g.restore();
+  if (FULL) { front(); fire(dt); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+const gifted = {};
 TikPlay.start({
   chat: e => {
-    if (!CHAT || !e.comment) return;
-    const k = e.uniqueId || e.nickname, now = Date.now();
-    if (now - (lastChat[k] || 0) < 20000) return; lastChat[k] = now;   // بطاقة تعليق واحدة كل 20 ثانية لكل مشاهد
-    enqueue({ kind: 'chat', ev: e, text: String(e.comment).slice(0, 40), tag: T('تعليق', 'Chat') });
+    if (!CHAT || !e.comment) return; const k = e.uniqueId || e.nickname, now = Date.now();
+    if (now - (lastChat[k] || 0) < 20000) return; lastChat[k] = now;
+    enqueue({ kind: 'chat', ev: e, text: String(e.comment).slice(0, 24), tag: T('تعليق', 'Chat') });
   },
-  follow: e => enqueue({ kind: 'follow', ev: e, text: T('تابَع الحساب', 'followed'), tag: T('متابعة', 'Follow') }),
-  gift: e => {
-    const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (d < MIN) return;
-    const k = e.uniqueId || e.nickname; const r = gifted[k] || (gifted[k] = { ev: e, d: 0 }); r.d += d; r.ev = e;
-    enqueue({ kind: 'gift', ev: e, text: (e.giftName || '') + ' ×' + (e.repeatCount || 1), tag: d + ' 💎' }); top3();
-  },
-  status: t => { $('st').textContent = t; }
+  follow: e => enqueue({ kind: 'follow', ev: e, text: '', tag: T('متابعة ❤', 'Follow ❤') }),
+  gift: e => { const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (d < MIN) return; enqueue({ kind: 'gift', ev: e, text: e.giftName || '', tag: '💎 ' + d }); },
+  status: t => { status = t; }
 });
 </script>
 </body>

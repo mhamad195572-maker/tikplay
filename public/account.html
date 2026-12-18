@@ -127,7 +127,7 @@
       const cp = S.el('button', 'btn ghost sm', t('🖥️ رابط OBS', '🖥️ OBS link')); cp.disabled = !u.tiktokUser || locked;
       cp.onclick = async () => { const url = link(); try { await navigator.clipboard.writeText(url); S.toast(t('تم النسخ ✓', 'Copied ✓')); } catch { prompt('', url); } };
       if (locked) acts.append(S.el('span', 'lock', '🔒 ' + t('للمشتركين', 'Paid plan')));
-      acts.append(demo, cm, ph, cp); row.append(l, acts); box.appendChild(row);
+      acts.append(demo, ph, cp, cm); row.append(l, acts); box.appendChild(row);
     });
   }
   $('#ttSave').onclick = async () => {
