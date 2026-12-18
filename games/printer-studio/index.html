@@ -1,438 +1,213 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>TikPlay – Printer Studio</title>
-<meta name="claude:search" content="استوديو بث مباشر واقعي بأسلوب تيك توك مع طابعة تطبع بطاقات شكر VIP للداعمين عند وصول الهدايا. رأس طباعة متحرك، شاشة جانبية للداعم التالي، دردشة مباشرة، وصندوق أكريليك تسقط فيه البطاقة.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>:root{color-scheme:dark}*{box-sizing:border-box;margin:0}html,body{background:#0b0618;color:#fff;font-family:system-ui,Tahoma,sans-serif}
-body{display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-#st{position:relative;width:100%;max-width:1600px;aspect-ratio:1402/1122;overflow:hidden;background:#07030f}
-#w{position:absolute;left:0;top:0;width:1402px;height:1122px;transform-origin:0 0;direction:ltr}
-#w>*{position:absolute}#w img{left:0;top:0;width:1402px;height:1122px}
-.q{left:0;top:0;transform-origin:0 0}
-#pt{width:240px;height:260px;background:linear-gradient(135deg,#f4f1f7,#dcd7e6)}
-#gl{width:240px;height:260px;background:linear-gradient(135deg,#ffffff40,#ffffff05 50%,#c9a8ff30)}
-#chb{display:none}#amb{display:none!important}#ch{text-shadow:0 1px 3px #000,0 0 8px #000c}
-#ch{left:18px;top:624px;width:330px;height:392px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
-#ch div{display:flex;gap:10px;align-items:center;font-size:25px;line-height:1.15;animation:in .3s}
-#ch i{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:700 26px system-ui;font-style:normal}
-#ch small{display:block;color:#ddd;font-size:23px}@keyframes in{from{opacity:0;transform:translateY(14px)}}
-#ctl{width:100%;max-width:1250px;padding:12px;display:flex;flex-wrap:wrap;gap:8px}
-#ctl *{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #fff3;background:#1b1230;color:#fff}
-#ctl button{background:#fe2c55;border:0;font-weight:700}#ctl .alt{background:#2a2050}#ctl input[type=text]{flex:1;min-width:120px}
-#nt{width:100%;font-size:13px;color:#bbb;padding:0!important;border:0!important;background:none!important}#gl{background:linear-gradient(115deg,transparent 35%,#ffffff55 50%,transparent 65%) 0 0/250% 100%,linear-gradient(135deg,#ffffff30,#ffffff05 50%,#c9a8ff30)!important;animation:sh 4s linear infinite}
-@keyframes sh{from{background-position:120% 0,0 0}to{background-position:-120% 0,0 0}}
-.gw{mix-blend-mode:screen;pointer-events:none;animation:pu 3s ease-in-out infinite alternate}@keyframes pu{from{opacity:.2}to{opacity:.8}}
-#g1{left:690px;top:40px;width:520px;height:260px;background:radial-gradient(closest-side,#ff2fd077,transparent)}
-#g2{left:420px;top:50px;width:460px;height:240px;background:radial-gradient(closest-side,#25f4ee66,transparent);animation-delay:-1.5s}
-#g3{left:1215px;top:195px;width:170px;height:90px;background:radial-gradient(closest-side,#4de0ffaa,transparent);animation-duration:1.6s}
-#bt{position:absolute;left:0;right:0;bottom:0;overflow:hidden}#fr{width:100%;height:100%;display:block}
-#gf2{position:absolute;left:4%;bottom:4%;display:flex;flex-direction:column;gap:10px}
-#gf2 div{display:flex;gap:10px;align-items:center;background:#0009;border-radius:40px;padding:6px 18px 6px 6px;font-size:clamp(12px,3.4vw,20px);animation:in .3s}
-#gf2 i{width:2.3em;height:2.3em;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700}#gf2 small{display:block;color:#ddd}
-#vg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 50% 45%,transparent 62%,#0007 100%)}
-body.broadcast{height:100dvh;min-height:100dvh;overflow:hidden;padding:0;justify-content:center}body.broadcast #st{width:100vw;max-width:none}body.broadcast #ctl{display:none!important}body.broadcast #chp,body.broadcast #ch,body.broadcast #hd,body.broadcast #tr,body.broadcast #bb,body.broadcast #hh,body.broadcast #lb,body.broadcast #lo{display:none!important}body:not(.broadcast) #chp,body:not(.broadcast) #ch,body:not(.broadcast) #hd,body:not(.broadcast) #tr,body:not(.broadcast) #bb,body:not(.broadcast) #hh,body:not(.broadcast) #lb,body:not(.broadcast) #lo{display:none!important}body.pt #ch div{font-size:30px;gap:8px}body.pt #ch i{width:46px;height:46px;font-size:24px}body.pt #ch small{font-size:26px}body.zm #ch div{font-size:21px}body.zm #ch i{width:42px;height:42px;font-size:22px}body.zm #ch small{font-size:19px}#lb{left:18px;top:166px;width:330px;background:#0a0618bd;border:1px solid #ffffff30;border-radius:18px;padding:10px 14px;direction:rtl;text-align:right;font-size:22px;color:#fff;text-shadow:0 1px 3px #000}
-#lb h4{font-size:22px;color:#ffd24a;margin:0 0 4px}#lb .r{display:flex;align-items:center;gap:8px;padding:2px 0;line-height:1.25}#lb .r i{font-style:normal;width:1.6em;text-align:center}
-#lb .r b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lb .r span{color:#ffd24a;font-weight:700}
-#cfgb input[type=checkbox]{width:20px;height:20px;padding:0}#cfgb input[type=color]{padding:2px;width:46px;height:40px}#cfgb label{display:flex;gap:8px;align-items:center}#gl{display:none}
-.gl8{background:rgba(10,5,26,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 20px rgba(0,0,0,.35)}
-#chp{left:14px;top:618px;width:338px;height:412px;border-radius:30px}
-#ch:empty::before{content:'💬 الدردشة ستظهر هنا';align-self:center;opacity:.55;font-size:24px;text-shadow:none;margin-bottom:170px}
-#hd{left:14px;top:8px;width:536px;height:102px;border-radius:51px;display:flex;align-items:center;gap:16px;padding:0 20px 0 9px;direction:ltr;color:#fff;overflow:hidden}
-#hav{flex:none;width:84px;height:84px;border-radius:50%;background:#1a1230 center/cover no-repeat;border:3px solid #ffffff55;display:grid;place-items:center;font-size:36px}
-#hx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;unicode-bidi:plaintext;text-align:left}
-#hnm{font-size:34px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}#hnm.e{opacity:.45;font-weight:500}
-#hsub{font-size:26px;opacity:.92;white-space:nowrap;direction:ltr;unicode-bidi:isolate;text-align:left}
-#hlive{flex:none;background:#fe2c55;border-radius:10px;padding:4px 14px;font:700 26px system-ui;display:none}
-#tr{right:18px;top:14px;height:68px;border-radius:34px;display:flex;align-items:center;gap:12px;padding:0 22px 0 9px;direction:ltr;color:#fff;font-size:30px}
-#tr #hvw{font-weight:700}#tops{display:flex}
-#tops i{width:52px;height:52px;border-radius:50%;margin-left:-14px;border:3px solid #ffffff66;background:#1a1230 center/cover;display:grid;place-items:center;font:700 24px system-ui;font-style:normal;flex:none}
-#tops i:first-child{margin-left:0}#tops i.e{border-style:dashed;border-color:#ffffff35;background:transparent}
-#bb{left:14px;top:1034px;width:834px;height:66px;border-radius:33px;display:flex;align-items:center;gap:14px;padding:0 26px;font-size:28px;color:#fff;direction:rtl;white-space:nowrap;overflow:hidden}
-#hh{left:1330px;top:700px;width:70px;height:300px;pointer-events:none}
-.hh{position:absolute;bottom:0;font-size:38px;animation:fl 2.6s ease-out forwards}
-@keyframes fl{from{transform:translate(0,0) scale(.6);opacity:1}to{transform:translate(var(--dx,0),-260px) scale(1.15);opacity:0}}
-#printer3dCanvas{display:none}
-body.tp3d{display:block;width:100%;height:100dvh;min-height:100dvh;overflow:hidden;padding:0;background:#080411}
-body.tp3d #st{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;aspect-ratio:auto;overflow:hidden;background:#080411;z-index:0}
-body.tp3d #printer3dCanvas{display:block;position:fixed;inset:0;width:100vw;height:100dvh;z-index:4;touch-action:pan-y}
-body.tp3d #w,body.tp3d #amb,body.tp3d #chb,body.tp3d #chp,body.tp3d #ch,body.tp3d .gw,body.tp3d #pt,body.tp3d #sc,body.tp3d #tc,body.tp3d #gl,body.tp3d #cd,body.tp3d #ov,body.tp3d #hd,body.tp3d #tr,body.tp3d #bb,body.tp3d #hh,body.tp3d #vg,body.tp3d #lb{display:none!important}
-body.tp3d #ctl{position:relative;z-index:8;margin-top:100dvh;background:#10091d}
-body.tp3d.broadcast #ctl{display:none!important}
-</style></head><body>
-<div id="st"><canvas id="printer3dCanvas" aria-label="TikPlay three-dimensional printer"></canvas><div id="amb"></div><div id="w"><img src="/games/printer-studio/printer-scene.svg" alt="TikPlay engineered printer scene" draggable="false"></div><div id="chb"></div><div id="chp" class="gl8"></div><div id="ch"></div>
-<div class="gw" id="g1"></div><div class="gw" id="g2"></div><div class="gw" id="g3"></div><div class="q" id="pt"></div><canvas class="q" id="sc" width="320" height="240"></canvas>
-<canvas class="q" id="tc" width="480" height="520" style="width:240px;height:260px"></canvas><div class="q" id="gl"></div>
-<canvas class="q" id="cd" width="480" height="520" style="width:240px;height:260px"></canvas>
-<canvas id="ov" width="1402" height="1122" style="left:0;top:0;pointer-events:none"></canvas><div id="hd" class="gl8"><div id="hav">👤</div><div id="hx"><div id="hnm" class="e">اسم القناة</div><div id="hsub">❤ 0   👤 0</div></div><span id="hlive">LIVE</span></div><div id="tr" class="gl8"><div id="tops"></div><span>👁</span><span id="hvw">0</span></div><div id="bb" class="gl8"><span>💬</span><span id="bbt"></span></div><div id="hh"></div></div><div id="vg"></div></div>
-<div id="ctl"><select id="plang" aria-label="Language" title="Language" style="min-width:125px"></select><input type="text" id="nm" placeholder="اسم الداعم"><select id="gf"><option value="🌹 Rose">🌹 وردة</option><option value="❤️ Heart">❤️ قلب</option><option value="🫰 Finger Heart">🫰 قلب بالأصابع</option><option value="👑 Gold">👑 ذهب</option><option value="🦁 Lion">🦁 أسد</option></select>
-<input type="number" id="cn" value="1" min="1" max="99" title="العدد" style="width:72px"><label id="phLabel">📷 صورة<input type="file" id="ph" accept="image/*" hidden></label><button id="go">إرسال هدية</button><button class="alt" id="demo">تجربة تلقائية: تشغيل</button><button class="alt" id="zm">🔍 تقريب</button>
-<label id="spLabel">⚡ سرعة الطابعة <input type="range" id="sp" min="0.5" max="3" step="0.25" value="1.5"></label><div id="lv" style="width:100%;display:flex;flex-wrap:wrap;gap:8px"><input type="text" id="lu" placeholder="@اسم حساب تيك توك" maxlength="40" style="direction:ltr;flex:1;min-width:150px"><button id="lc">🔴 اتصال بخادم TikPlay</button><button class="alt" id="lh">إخفاء الأدوات</button><button class="alt" id="ld">سجل</button><div id="ls" style="width:100%;font-size:13px;color:#bbb;padding:0;border:0;background:none">غير متصل</div><pre id="lg" style="display:none;width:100%;max-height:120px;overflow:auto;font-size:11px;direction:ltr;text-align:left;white-space:pre-wrap;padding:6px;margin:0"></pre></div>
-<details id="cfg" style="width:100%"><summary>⚙️ الإعدادات المتقدمة (صوت، كومبو، أولوية، تخصيص)</summary><div id="cfgb" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-top:8px"></div></details>
-<button id="lo" style="display:none;position:fixed;left:6px;bottom:6px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;opacity:.12;z-index:9;font-size:16px;padding:0">⚙</button>
-<div id="nt">🖨️ الطباعة رقمية: يستلم كل داعم بطاقته كصورة، ولا يوجد ورق يُطبع فعلياً.</div></div>
-<script src="/games/printer-studio/printer-engine.js"></script>
-<script src="/games/printer-studio/printer-3d.js"></script>
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Printer Studio — TikPlay</title>
+<link rel="stylesheet" href="/sdk/tp-brand.css">
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05030a}
+  #blur{position:fixed;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(28px) brightness(.55) saturate(1.2)}
+  #stage{position:fixed;left:0;top:0;width:1199px;height:1312px;transform-origin:0 0;background:#000}
+  #stage>*{position:absolute;left:0;top:0}
+  #base{width:1199px;height:1312px;display:block}
+  .layer{width:1199px;height:1312px;pointer-events:none}
+  #bedL{clip-path:polygon(0 522px,100% 522px,100% 100%,0 100%)}
+  .sheet{position:absolute;left:0;top:0;width:600px;height:800px;transform-origin:0 0;will-change:transform}
+  .sheet canvas{position:absolute;left:0;top:0;width:600px;height:800px}
+  .sheet .scan{position:absolute;left:30px;right:30px;height:6px;margin-top:-3px;border-radius:3px;background:linear-gradient(90deg,transparent,#7ff,#fff,#7ff,transparent);box-shadow:0 0 22px 8px #4ff9,0 0 60px 14px #6af5;opacity:0}
+  .sheet.shadow{filter:drop-shadow(0 18px 18px #0009)}
+  #glass{left:285px;top:890px;width:610px;height:320px;clip-path:polygon(115px 15px,550px 25px,585px 305px,25px 280px);
+    background:linear-gradient(115deg,rgba(255,255,255,0) 18%,rgba(255,255,255,.28) 30%,rgba(255,255,255,.05) 38%,rgba(255,255,255,0) 55%,rgba(150,220,255,.16) 70%,rgba(255,255,255,0) 82%);mix-blend-mode:screen}
+  #hud{left:0;top:1236px;width:1199px;display:flex;justify-content:center;pointer-events:none}
+  #pill{font:800 30px Tajawal,system-ui,sans-serif;color:#fff;padding:10px 30px;border-radius:40px;background:rgba(10,6,20,.72);border:2px solid #ffd54a88;box-shadow:0 0 24px #ffb30055;max-width:1000px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pill b{color:#ffd54a}
+  #cnt{left:70px;top:1236px;font:800 28px Tajawal,system-ui,sans-serif;color:#ffd54a;text-shadow:0 0 12px #000}
+</style>
+</head>
+<body>
+<img id="blur" alt="" src="scene.jpg">
+<div id="stage">
+  <img id="base" alt="" src="scene.jpg">
+  <div class="layer" id="trayL"></div>
+  <div class="layer" id="bedL"></div>
+  <div class="layer" id="glass"></div>
+  <div id="hud"><div id="pill"></div></div>
+  <div id="cnt"></div>
+</div>
+<script src="/sdk/tp-i18n.js"></script>
+<script src="/sdk/tikplay.js"></script>
 <script>
-const $=i=>document.getElementById(i),st=$('st'),w=$('w');
-let printer3d=null;
-try{printer3d=new window.TikPlayPrinter3D($('printer3dCanvas'));document.body.classList.add('tp3d')}
-catch(err){console.error('TikPlay 3D renderer unavailable; retaining legacy fallback.',err)}
+/* استوديو الطابعة: صورة المشهد هي الواجهة، وفوقها ورقة تُطبع عليها بطاقة VIP حقيقية (اسم وصورة الداعم من البث)
+   ثم تنزلق الورقة وتسقط في صندوق الأكريليك. الرابط: ?u=USER&k=KEY  |  ?demo=1 تجربة  |  ?lang=xx  |  ?min=1 (أقل ماسات)
+   &follow=0 &share=0 (إيقاف الأنواع)  &chat=1 (طباعة التعليقات الأولى لكل مشاهد) */
+const Q = new URLSearchParams(location.search), EN = TPLang.EN, T = (a, e) => EN ? e : a;
+const MIN = Math.max(1, Number(Q.get('min')) || 1), WANT = { follow: Q.get('follow') !== '0', share: Q.get('share') !== '0', chat: Q.get('chat') === '1' };
+const $ = id => document.getElementById(id), stage = $('stage'), trayL = $('trayL'), bedL = $('bedL'), pill = $('pill'), cnt = $('cnt');
 
-const P_LANGS={
-ar:['العربية','اسم الداعم','وردة','قلب','قلب بالأصابع','ذهب','أسد','العدد','صورة','إرسال هدية','التجربة التلقائية','تشغيل','إيقاف','تقريب','الاستوديو كاملاً','سرعة الطابعة','اتصال بخادم TikPlay','قطع الاتصال','إخفاء الأدوات','إظهار الأدوات','سجل','الإعدادات المتقدمة','صوت، كومبو، أولوية، تخصيص','@اسم حساب تيك توك','غير متصل','الطباعة رقمية: يستلم كل داعم بطاقته كصورة، ولا يوجد ورق يُطبع فعلياً.'],
-en:['English','Supporter name','Rose','Heart','Finger Heart','Gold','Lion','Quantity','Photo','Send gift','Auto demo','Start','Stop','Zoom','Full studio','Printer speed','Connect to TikPlay server','Disconnect','Hide controls','Show controls','Log','Advanced settings','Sound, combo, priority, customization','@TikTok username','Disconnected','Digital printing: each supporter receives a card image; no physical paper is printed.'],
-de:['Deutsch','Name des Unterstützers','Rose','Herz','Fingerherz','Gold','Löwe','Anzahl','Foto','Geschenk senden','Automatische Demo','Starten','Stoppen','Vergrößern','Ganzes Studio','Druckgeschwindigkeit','Mit TikPlay-Server verbinden','Trennen','Steuerung ausblenden','Steuerung anzeigen','Protokoll','Erweiterte Einstellungen','Ton, Combo, Priorität, Anpassung','@TikTok-Benutzername','Nicht verbunden','Digitaler Druck: Jeder Unterstützer erhält ein Kartenbild; es wird kein Papier physisch gedruckt.'],
-fr:['Français','Nom du supporter','Rose','Cœur','Cœur avec les doigts','Or','Lion','Quantité','Photo','Envoyer un cadeau','Démo automatique','Démarrer','Arrêter','Zoomer','Studio complet','Vitesse de l’imprimante','Connecter au serveur TikPlay','Déconnecter','Masquer les commandes','Afficher les commandes','Journal','Paramètres avancés','Son, combo, priorité, personnalisation','@nom TikTok','Déconnecté','Impression numérique : chaque supporter reçoit une image de carte ; aucun papier physique n’est imprimé.'],
-es:['Español','Nombre del seguidor','Rosa','Corazón','Corazón con dedos','Oro','León','Cantidad','Foto','Enviar regalo','Demo automática','Iniciar','Detener','Acercar','Estudio completo','Velocidad de impresora','Conectar al servidor TikPlay','Desconectar','Ocultar controles','Mostrar controles','Registro','Ajustes avanzados','Sonido, combo, prioridad, personalización','@usuario de TikTok','Desconectado','Impresión digital: cada seguidor recibe una imagen de tarjeta; no se imprime papel físico.'],
-tr:['Türkçe','Destekçi adı','Gül','Kalp','Parmak kalbi','Altın','Aslan','Adet','Fotoğraf','Hediye gönder','Otomatik demo','Başlat','Durdur','Yakınlaştır','Tam stüdyo','Yazıcı hızı','TikPlay sunucusuna bağlan','Bağlantıyı kes','Kontrolleri gizle','Kontrolleri göster','Kayıt','Gelişmiş ayarlar','Ses, kombo, öncelik, özelleştirme','@TikTok kullanıcı adı','Bağlı değil','Dijital baskı: Her destekçi bir kart görseli alır; fiziksel kâğıt basılmaz.'],
-ru:['Русский','Имя поддержавшего','Роза','Сердце','Сердце пальцами','Золото','Лев','Количество','Фото','Отправить подарок','Автодемо','Запуск','Стоп','Приблизить','Вся студия','Скорость принтера','Подключиться к серверу TikPlay','Отключиться','Скрыть элементы','Показать элементы','Журнал','Расширенные настройки','Звук, комбо, приоритет, настройка','@имя TikTok','Не подключено','Цифровая печать: каждый зритель получает изображение карточки; физическая бумага не печатается.'],
-pt:['Português','Nome do apoiador','Rosa','Coração','Coração com dedos','Ouro','Leão','Quantidade','Foto','Enviar presente','Demonstração automática','Iniciar','Parar','Ampliar','Estúdio completo','Velocidade da impressora','Conectar ao servidor TikPlay','Desconectar','Ocultar controles','Mostrar controles','Registro','Configurações avançadas','Som, combo, prioridade, personalização','@usuário do TikTok','Desconectado','Impressão digital: cada apoiador recebe uma imagem do cartão; nenhum papel físico é impresso.'],
-it:['Italiano','Nome del sostenitore','Rosa','Cuore','Cuore con le dita','Oro','Leone','Quantità','Foto','Invia regalo','Demo automatica','Avvia','Ferma','Ingrandisci','Studio completo','Velocità stampante','Connetti al server TikPlay','Disconnetti','Nascondi controlli','Mostra controlli','Registro','Impostazioni avanzate','Suono, combo, priorità, personalizzazione','@nome TikTok','Disconnesso','Stampa digitale: ogni sostenitore riceve un’immagine della scheda; non viene stampata carta fisica.'],
-nl:['Nederlands','Naam supporter','Roos','Hart','Vingerhart','Goud','Leeuw','Aantal','Foto','Cadeau sturen','Automatische demo','Starten','Stoppen','Inzoomen','Volledige studio','Printersnelheid','Verbinden met TikPlay-server','Verbinding verbreken','Bediening verbergen','Bediening tonen','Logboek','Geavanceerde instellingen','Geluid, combo, prioriteit, aanpassen','@TikTok-gebruikersnaam','Niet verbonden','Digitaal printen: elke supporter ontvangt een kaartafbeelding; er wordt geen fysiek papier geprint.'],
-zh:['中文','支持者名称','玫瑰','爱心','手指爱心','金币','狮子','数量','照片','发送礼物','自动演示','开始','停止','放大','完整工作室','打印机速度','连接 TikPlay 服务器','断开连接','隐藏控件','显示控件','日志','高级设置','声音、连击、优先级、自定义','@TikTok 用户名','未连接','数字打印：每位支持者会收到卡片图片，不会实际打印纸张。'],
-ja:['日本語','サポーター名','バラ','ハート','指ハート','ゴールド','ライオン','数量','写真','ギフトを送信','自動デモ','開始','停止','拡大','スタジオ全体','プリンター速度','TikPlayサーバーに接続','切断','操作パネルを隠す','操作パネルを表示','ログ','詳細設定','サウンド、コンボ、優先度、カスタマイズ','@TikTokユーザー名','未接続','デジタル印刷：サポーターにはカード画像が届き、実際の紙は印刷されません。'],
-ko:['한국어','후원자 이름','장미','하트','손가락 하트','골드','사자','수량','사진','선물 보내기','자동 데모','시작','중지','확대','전체 스튜디오','프린터 속도','TikPlay 서버 연결','연결 해제','컨트롤 숨기기','컨트롤 표시','로그','고급 설정','사운드, 콤보, 우선순위, 사용자 지정','@TikTok 사용자 이름','연결 안 됨','디지털 인쇄: 후원자는 카드 이미지를 받으며 실제 종이는 인쇄되지 않습니다.'],
-hi:['हिन्दी','समर्थक का नाम','गुलाब','दिल','फिंगर हार्ट','सोना','शेर','मात्रा','फ़ोटो','उपहार भेजें','स्वचालित डेमो','शुरू','रोकें','ज़ूम','पूरा स्टूडियो','प्रिंटर गति','TikPlay सर्वर से जुड़ें','डिस्कनेक्ट','कंट्रोल छिपाएँ','कंट्रोल दिखाएँ','लॉग','उन्नत सेटिंग्स','ध्वनि, कॉम्बो, प्राथमिकता, अनुकूलन','@TikTok उपयोगकर्ता नाम','कनेक्ट नहीं है','डिजिटल प्रिंटिंग: हर समर्थक को कार्ड की छवि मिलती है; वास्तविक कागज़ प्रिंट नहीं होता।'],
-ur:['اردو','حمایت کنندہ کا نام','گلاب','دل','فنگر ہارٹ','سونا','شیر','تعداد','تصویر','تحفہ بھیجیں','خودکار ڈیمو','شروع','روکیں','زوم','مکمل اسٹوڈیو','پرنٹر کی رفتار','TikPlay سرور سے جڑیں','منقطع کریں','کنٹرول چھپائیں','کنٹرول دکھائیں','لاگ','اعلیٰ ترتیبات','آواز، کومبو، ترجیح، تخصیص','@TikTok صارف نام','منسلک نہیں','ڈیجیٹل پرنٹنگ: ہر حمایتی کو کارڈ کی تصویر ملتی ہے؛ حقیقی کاغذ پرنٹ نہیں ہوتا۔'],
-fa:['فارسی','نام حامی','رز','قلب','قلب انگشتی','طلایی','شیر','تعداد','عکس','ارسال هدیه','دموی خودکار','شروع','توقف','بزرگ‌نمایی','استودیوی کامل','سرعت چاپگر','اتصال به سرور TikPlay','قطع اتصال','پنهان کردن کنترل‌ها','نمایش کنترل‌ها','گزارش','تنظیمات پیشرفته','صدا، کمبو، اولویت، شخصی‌سازی','@نام کاربری تیک‌تاک','متصل نیست','چاپ دیجیتال: هر حامی تصویر کارت را دریافت می‌کند؛ کاغذ واقعی چاپ نمی‌شود.'],
-id:['Bahasa Indonesia','Nama pendukung','Mawar','Hati','Finger heart','Emas','Singa','Jumlah','Foto','Kirim hadiah','Demo otomatis','Mulai','Berhenti','Perbesar','Studio penuh','Kecepatan printer','Hubungkan ke server TikPlay','Putuskan','Sembunyikan kontrol','Tampilkan kontrol','Log','Pengaturan lanjutan','Suara, kombo, prioritas, kustomisasi','@nama TikTok','Terputus','Cetak digital: setiap pendukung menerima gambar kartu; tidak ada kertas fisik yang dicetak.'],
-bn:['বাংলা','সমর্থকের নাম','গোলাপ','হৃদয়','ফিঙ্গার হার্ট','সোনা','সিংহ','পরিমাণ','ছবি','উপহার পাঠান','স্বয়ংক্রিয় ডেমো','শুরু','বন্ধ','জুম','সম্পূর্ণ স্টুডিও','প্রিন্টারের গতি','TikPlay সার্ভারে সংযোগ','সংযোগ বিচ্ছিন্ন','কন্ট্রোল লুকান','কন্ট্রোল দেখান','লগ','উন্নত সেটিংস','শব্দ, কম্বো, অগ্রাধিকার, কাস্টমাইজেশন','@TikTok ব্যবহারকারীর নাম','সংযুক্ত নয়','ডিজিটাল প্রিন্টিং: প্রতিটি সমর্থক কার্ডের ছবি পান; বাস্তব কাগজ ছাপা হয় না।'],
-pl:['Polski','Nazwa wspierającego','Róża','Serce','Serce z palców','Złoto','Lew','Ilość','Zdjęcie','Wyślij prezent','Automatyczne demo','Start','Stop','Przybliż','Całe studio','Szybkość drukarki','Połącz z serwerem TikPlay','Rozłącz','Ukryj sterowanie','Pokaż sterowanie','Dziennik','Ustawienia zaawansowane','Dźwięk, combo, priorytet, personalizacja','@nazwa TikTok','Rozłączono','Druk cyfrowy: każdy wspierający otrzymuje obraz karty; papier nie jest fizycznie drukowany.'],
-uk:['Українська','Ім’я прихильника','Троянда','Серце','Серце пальцями','Золото','Лев','Кількість','Фото','Надіслати подарунок','Автодемо','Пуск','Стоп','Збільшити','Уся студія','Швидкість принтера','Підключитися до сервера TikPlay','Від’єднатися','Приховати елементи','Показати елементи','Журнал','Розширені налаштування','Звук, комбо, пріоритет, налаштування','@ім’я TikTok','Не підключено','Цифровий друк: кожен прихильник отримує зображення картки; папір фізично не друкується.'],
-el:['Ελληνικά','Όνομα υποστηρικτή','Τριαντάφυλλο','Καρδιά','Καρδιά με δάχτυλα','Χρυσό','Λιοντάρι','Ποσότητα','Φωτογραφία','Αποστολή δώρου','Αυτόματη επίδειξη','Έναρξη','Διακοπή','Μεγέθυνση','Πλήρες στούντιο','Ταχύτητα εκτυπωτή','Σύνδεση στον διακομιστή TikPlay','Αποσύνδεση','Απόκρυψη χειριστηρίων','Εμφάνιση χειριστηρίων','Καταγραφή','Σύνθετες ρυθμίσεις','Ήχος, combo, προτεραιότητα, προσαρμογή','@όνομα TikTok','Αποσυνδεδεμένο','Ψηφιακή εκτύπωση: κάθε υποστηρικτής λαμβάνει εικόνα κάρτας· δεν εκτυπώνεται φυσικό χαρτί.'],
-he:['עברית','שם התומך','ורד','לב','לב אצבעות','זהב','אריה','כמות','תמונה','שליחת מתנה','הדגמה אוטומטית','התחלה','עצירה','הגדלה','הסטודיו המלא','מהירות המדפסת','התחברות לשרת TikPlay','ניתוק','הסתרת פקדים','הצגת פקדים','יומן','הגדרות מתקדמות','צליל, קומבו, עדיפות והתאמה אישית','@שם משתמש TikTok','לא מחובר','הדפסה דיגיטלית: כל תומך מקבל תמונת כרטיס; לא מודפס נייר פיזי.'],
-ro:['Română','Numele susținătorului','Trandafir','Inimă','Inimă cu degetele','Aur','Leu','Cantitate','Fotografie','Trimite cadou','Demo automat','Pornește','Oprește','Mărește','Studio complet','Viteza imprimantei','Conectare la serverul TikPlay','Deconectare','Ascunde comenzile','Afișează comenzile','Jurnal','Setări avansate','Sunet, combo, prioritate, personalizare','@nume TikTok','Deconectat','Tipărire digitală: fiecare susținător primește imaginea unui card; nu se imprimă hârtie fizică.'],
-sv:['Svenska','Supporterns namn','Ros','Hjärta','Fingerhjärta','Guld','Lejon','Antal','Foto','Skicka gåva','Automatisk demo','Starta','Stoppa','Zooma','Hela studion','Skrivarhastighet','Anslut till TikPlay-servern','Koppla från','Dölj kontroller','Visa kontroller','Logg','Avancerade inställningar','Ljud, combo, prioritet, anpassning','@TikTok-användarnamn','Inte ansluten','Digital utskrift: varje supporter får en kortbild; inget fysiskt papper skrivs ut.'],
-th:['ไทย','ชื่อผู้สนับสนุน','กุหลาบ','หัวใจ','มินิฮาร์ต','ทอง','สิงโต','จำนวน','รูปภาพ','ส่งของขวัญ','เดโมอัตโนมัติ','เริ่ม','หยุด','ซูม','สตูดิโอทั้งหมด','ความเร็วเครื่องพิมพ์','เชื่อมต่อเซิร์ฟเวอร์ TikPlay','ตัดการเชื่อมต่อ','ซ่อนตัวควบคุม','แสดงตัวควบคุม','บันทึก','การตั้งค่าขั้นสูง','เสียง คอมโบ ลำดับความสำคัญ ปรับแต่ง','@ชื่อผู้ใช้ TikTok','ไม่ได้เชื่อมต่อ','การพิมพ์ดิจิทัล: ผู้สนับสนุนแต่ละคนจะได้รับภาพการ์ด ไม่มีการพิมพ์กระดาษจริง。']
+/* ---------- ملاءمة المشهد للشاشة ---------- */
+function fit() { const s = Math.min(innerWidth / 1199, innerHeight / 1312); stage.style.transform = `translate(${(innerWidth - 1199 * s) / 2}px,${(innerHeight - 1312 * s) / 2}px) scale(${s})`; }
+addEventListener('resize', fit); fit();
+
+/* ---------- هندسة: تحويل منظوري (مستطيل الورقة → رباعي في الصورة) ---------- */
+const grow = (q, k) => { const cx = q.reduce((a, p) => a + p[0], 0) / 4, cy = q.reduce((a, p) => a + p[1], 0) / 4; return q.map(p => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]); };
+const BED = grow([[465, 520], [830, 522], [890, 825], [355, 812]], 1.025);
+const TRAY = grow([[400, 905], [835, 915], [870, 1195], [310, 1170]], 1.02);
+const SW = 600, SH = 800;
+function homography(q) {                       // يحلّ 8 معادلات: (0,0),(W,0),(W,H),(0,H) → q
+  const src = [[0, 0], [SW, 0], [SW, SH], [0, SH]], A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = q[i];
+    A.push([x, y, 1, 0, 0, 0, -x * u, -y * u]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -x * v, -y * v]); b.push(v);
+  }
+  for (let i = 0; i < 8; i++) {
+    let m = i; for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+    [A[i], A[m]] = [A[m], A[i]]; [b[i], b[m]] = [b[m], b[i]];
+    for (let r = i + 1; r < 8; r++) { const f = A[r][i] / A[i][i]; for (let c = i; c < 8; c++) A[r][c] -= f * A[i][c]; b[r] -= f * b[i]; }
+  }
+  const h = Array(8); for (let i = 7; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < 8; c++) s -= A[i][c] * h[c]; h[i] = s / A[i][i]; }
+  return h;
+}
+function setQuad(el, q) { const h = homography(q); el.style.transform = `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`; }
+const lerpQ = (a, b, t) => a.map((p, i) => [p[0] + (b[i][0] - p[0]) * t, p[1] + (b[i][1] - p[1]) * t]);
+const shiftQ = (q, dx, dy) => q.map(p => [p[0] + dx, p[1] + dy]);
+const rotQ = (q, deg) => { const c = q.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]), r = deg * Math.PI / 180, s = Math.sin(r), k = Math.cos(r); return q.map(p => { const x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * k - y * s, c[1] + x * s + y * k]; }); };
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp = t => Math.max(0, Math.min(1, t));
+
+/* ---------- رسم الورقة والبطاقة ---------- */
+const FONT = 'Tajawal,"Segoe UI",system-ui,sans-serif';
+function paperCanvas() {
+  const c = document.createElement('canvas'); c.width = SW; c.height = SH; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, SW, SH); gr.addColorStop(0, '#f8f6f0'); gr.addColorStop(.5, '#fff'); gr.addColorStop(1, '#ece8de');
+  g.fillStyle = gr; g.beginPath(); g.roundRect(0, 0, SW, SH, 10); g.fill();
+  g.strokeStyle = '#0001'; g.lineWidth = 2; g.stroke(); return c;
+}
+function goldGrad(g, x0, y0, x1, y1) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#a8740a'); gr.addColorStop(.3, '#ffe27a'); gr.addColorStop(.5, '#fff4b8'); gr.addColorStop(.7, '#e3a81c'); gr.addColorStop(1, '#8a5a05'); return gr; }
+function star(g, cx, cy, R, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i & 1 ? r : R; g.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } g.closePath(); }
+function crown(g, cx, y, w) {
+  const h = w * .55; g.save(); g.translate(cx, y); g.fillStyle = goldGrad(g, -w / 2, 0, w / 2, h); g.strokeStyle = '#6b4400'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(-w / 2, h); g.lineTo(-w / 2, h * .25); g.lineTo(-w / 4, h * .6); g.lineTo(0, 0); g.lineTo(w / 4, h * .6); g.lineTo(w / 2, h * .25); g.lineTo(w / 2, h); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#ff4d6d'; [[-w / 2, h * .25], [0, 0], [w / 2, h * .25]].forEach(p => { g.beginPath(); g.arc(p[0], p[1], w * .045, 0, 7); g.fill(); });
+  g.fillStyle = '#22d3ee'; g.beginPath(); g.arc(0, h * .78, w * .045, 0, 7); g.fill(); g.restore();
+}
+const KIND = {
+  gift: { t: ['VIP', 'VIP'], s: ['شكراً لك!', 'Thank You!'] },
+  follow: { t: ['متابع', 'FAN'], s: ['أهلاً بك!', 'Welcome!'] },
+  share: { t: ['نجم', 'STAR'], s: ['شكراً للمشاركة!', 'Thanks for sharing!'] },
+  chat: { t: ['ضيف', 'GUEST'], s: ['مرحباً بك!', 'Hello!'] },
+  idle: { t: ['VIP', 'VIP'], s: ['بطاقتك هنا', 'Your card here'] }
 };
-
-const P_STATUS={"ar":["جارٍ الاتصال بالخادم…","افتح الصفحة من رابط الخادم وليس كملف محلي","تعذر الاتصال","الخادم غير متاح","الخادم متصل بوضع التجربة","الخادم متصل — بانتظار هدايا TikTok","هدايا مستلمة","اتصال الصفحة بالخادم — بانتظار الهدايا","انقطع اتصال الخادم","إعادة المحاولة بعد","ثانية"],"en":["Connecting to server…","Open this page from the server URL, not as a local file","Connection failed","Server unavailable","Server connected in demo mode","Server connected — waiting for TikTok gifts","Gifts received","Page connected to server — waiting for gifts","Server connection lost","Retrying in","seconds"],"de":["Verbindung zum Server wird hergestellt…","Öffne diese Seite über die Server-URL, nicht als lokale Datei","Verbindung fehlgeschlagen","Server nicht verfügbar","Server im Demomodus verbunden","Server verbunden — warte auf TikTok-Geschenke","Erhaltene Geschenke","Seite mit Server verbunden — warte auf Geschenke","Serververbindung unterbrochen","Neuer Versuch in","Sekunden"],"fr":["Connexion au serveur…","Ouvrez cette page depuis l’URL du serveur, pas comme fichier local","Échec de connexion","Serveur indisponible","Serveur connecté en mode démo","Serveur connecté — en attente de cadeaux TikTok","Cadeaux reçus","Page connectée au serveur — en attente de cadeaux","Connexion au serveur interrompue","Nouvelle tentative dans","secondes"],"es":["Conectando al servidor…","Abre esta página desde la URL del servidor, no como archivo local","Error de conexión","Servidor no disponible","Servidor conectado en modo demo","Servidor conectado — esperando regalos de TikTok","Regalos recibidos","Página conectada al servidor — esperando regalos","Conexión con el servidor interrumpida","Reintentando en","segundos"],"tr":["Sunucuya bağlanılıyor…","Bu sayfayı yerel dosya olarak değil, sunucu URL'sinden açın","Bağlantı başarısız","Sunucu kullanılamıyor","Sunucu demo modunda bağlı","Sunucu bağlı — TikTok hediyeleri bekleniyor","Alınan hediyeler","Sayfa sunucuya bağlandı — hediyeler bekleniyor","Sunucu bağlantısı kesildi","Yeniden denenecek süre","saniye"],"ru":["Подключение к серверу…","Откройте страницу по URL сервера, а не как локальный файл","Ошибка подключения","Сервер недоступен","Сервер подключён в демо-режиме","Сервер подключён — ожидание подарков TikTok","Получено подарков","Страница подключена к серверу — ожидание подарков","Соединение с сервером потеряно","Повтор через","секунд"],"pt":["Conectando ao servidor…","Abra esta página pelo URL do servidor, não como arquivo local","Falha na conexão","Servidor indisponível","Servidor conectado no modo de demonstração","Servidor conectado — aguardando presentes do TikTok","Presentes recebidos","Página conectada ao servidor — aguardando presentes","Conexão com o servidor perdida","Tentando novamente em","segundos"],"it":["Connessione al server…","Apri questa pagina dall’URL del server, non come file locale","Connessione non riuscita","Server non disponibile","Server connesso in modalità demo","Server connesso — in attesa di regali TikTok","Regali ricevuti","Pagina connessa al server — in attesa di regali","Connessione al server persa","Nuovo tentativo tra","secondi"],"nl":["Verbinden met server…","Open deze pagina via de server-URL, niet als lokaal bestand","Verbinding mislukt","Server niet beschikbaar","Server verbonden in demomodus","Server verbonden — wachten op TikTok-cadeaus","Ontvangen cadeaus","Pagina verbonden met server — wachten op cadeaus","Serververbinding verbroken","Opnieuw proberen over","seconden"],"zh":["正在连接服务器…","请通过服务器网址打开此页面，不要作为本地文件打开","连接失败","服务器不可用","服务器已连接（演示模式）","服务器已连接 — 正在等待 TikTok 礼物","收到的礼物","页面已连接服务器 — 正在等待礼物","服务器连接已断开","将在","秒后重试"],"ja":["サーバーに接続中…","ローカルファイルではなくサーバーのURLからこのページを開いてください","接続に失敗しました","サーバーを利用できません","デモモードでサーバーに接続しました","サーバーに接続しました — TikTokギフトを待っています","受信したギフト","ページがサーバーに接続しました — ギフト待機中","サーバー接続が切断されました","再試行まで","秒"],"ko":["서버에 연결 중…","로컬 파일이 아닌 서버 URL에서 이 페이지를 여세요","연결 실패","서버를 사용할 수 없습니다","데모 모드로 서버에 연결됨","서버 연결됨 — TikTok 선물 대기 중","받은 선물","페이지가 서버에 연결됨 — 선물 대기 중","서버 연결이 끊겼습니다","재시도까지","초"],"hi":["सर्वर से कनेक्ट हो रहा है…","इस पेज को स्थानीय फ़ाइल के रूप में नहीं, सर्वर URL से खोलें","कनेक्शन विफल","सर्वर उपलब्ध नहीं है","डेमो मोड में सर्वर कनेक्ट है","सर्वर कनेक्ट है — TikTok उपहारों की प्रतीक्षा","प्राप्त उपहार","पेज सर्वर से जुड़ा है — उपहारों की प्रतीक्षा","सर्वर कनेक्शन टूट गया","फिर कोशिश में","सेकंड"],"ur":["سرور سے رابطہ ہو رہا ہے…","اس صفحے کو مقامی فائل کے بجائے سرور URL سے کھولیں","رابطہ ناکام","سرور دستیاب نہیں","سرور ڈیمو موڈ میں منسلک ہے","سرور منسلک ہے — TikTok تحائف کا انتظار","موصولہ تحائف","صفحہ سرور سے منسلک ہے — تحائف کا انتظار","سرور کا رابطہ منقطع ہو گیا","دوبارہ کوشش میں","سیکنڈ"],"fa":["در حال اتصال به سرور…","این صفحه را از نشانی سرور باز کنید، نه به‌صورت فایل محلی","اتصال ناموفق بود","سرور در دسترس نیست","سرور در حالت آزمایشی متصل است","سرور متصل است — در انتظار هدیه‌های TikTok","هدیه‌های دریافت‌شده","صفحه به سرور متصل است — در انتظار هدیه","اتصال سرور قطع شد","تلاش دوباره تا","ثانیه"],"id":["Menghubungkan ke server…","Buka halaman ini dari URL server, bukan sebagai file lokal","Koneksi gagal","Server tidak tersedia","Server terhubung dalam mode demo","Server terhubung — menunggu hadiah TikTok","Hadiah diterima","Halaman terhubung ke server — menunggu hadiah","Koneksi server terputus","Mencoba lagi dalam","detik"],"bn":["সার্ভারে সংযোগ হচ্ছে…","স্থানীয় ফাইল হিসেবে নয়, সার্ভার URL থেকে এই পৃষ্ঠা খুলুন","সংযোগ ব্যর্থ","সার্ভার উপলব্ধ নয়","ডেমো মোডে সার্ভার সংযুক্ত","সার্ভার সংযুক্ত — TikTok উপহারের অপেক্ষায়","প্রাপ্ত উপহার","পৃষ্ঠা সার্ভারে সংযুক্ত — উপহারের অপেক্ষায়","সার্ভার সংযোগ বিচ্ছিন্ন হয়েছে","পুনরায় চেষ্টা করতে","সেকেন্ড"],"pl":["Łączenie z serwerem…","Otwórz tę stronę z adresu serwera, a nie jako plik lokalny","Nie udało się połączyć","Serwer niedostępny","Serwer połączony w trybie demo","Serwer połączony — oczekiwanie na prezenty TikTok","Otrzymane prezenty","Strona połączona z serwerem — oczekiwanie na prezenty","Połączenie z serwerem zostało utracone","Ponowna próba za","sekund"],"uk":["Підключення до сервера…","Відкрийте цю сторінку за URL сервера, а не як локальний файл","Не вдалося підключитися","Сервер недоступний","Сервер підключено в деморежимі","Сервер підключено — очікування подарунків TikTok","Отримано подарунків","Сторінку підключено до сервера — очікування подарунків","З’єднання із сервером втрачено","Повтор через","секунд"],"el":["Σύνδεση με τον διακομιστή…","Ανοίξτε αυτή τη σελίδα από τη διεύθυνση του διακομιστή, όχι ως τοπικό αρχείο","Η σύνδεση απέτυχε","Ο διακομιστής δεν είναι διαθέσιμος","Ο διακομιστής συνδέθηκε σε λειτουργία επίδειξης","Ο διακομιστής συνδέθηκε — αναμονή για δώρα TikTok","Δώρα που ελήφθησαν","Η σελίδα συνδέθηκε με τον διακομιστή — αναμονή για δώρα","Η σύνδεση με τον διακομιστή χάθηκε","Νέα προσπάθεια σε","δευτερόλεπτα"],"he":["מתחבר לשרת…","פתח את הדף דרך כתובת השרת, לא כקובץ מקומי","החיבור נכשל","השרת אינו זמין","השרת מחובר במצב הדגמה","השרת מחובר — ממתין למתנות TikTok","מתנות שהתקבלו","הדף מחובר לשרת — ממתין למתנות","החיבור לשרת נותק","ניסיון חוזר בעוד","שניות"],"ro":["Se conectează la server…","Deschide această pagină de la adresa serverului, nu ca fișier local","Conexiunea a eșuat","Server indisponibil","Server conectat în modul demo","Server conectat — se așteaptă cadouri TikTok","Cadouri primite","Pagina este conectată la server — se așteaptă cadouri","Conexiunea cu serverul s-a pierdut","Reîncercare în","secunde"],"sv":["Ansluter till servern…","Öppna sidan via serveradressen, inte som en lokal fil","Anslutningen misslyckades","Servern är inte tillgänglig","Servern är ansluten i demoläge","Servern är ansluten — väntar på TikTok-gåvor","Mottagna gåvor","Sidan är ansluten till servern — väntar på gåvor","Serveranslutningen bröts","Försöker igen om","sekunder"],"th":["กำลังเชื่อมต่อเซิร์ฟเวอร์…","เปิดหน้านี้จาก URL ของเซิร์ฟเวอร์ ไม่ใช่ไฟล์ในเครื่อง","เชื่อมต่อไม่สำเร็จ","เซิร์ฟเวอร์ไม่พร้อมใช้งาน","เชื่อมต่อเซิร์ฟเวอร์ในโหมดสาธิตแล้ว","เชื่อมต่อเซิร์ฟเวอร์แล้ว — กำลังรอของขวัญ TikTok","ของขวัญที่ได้รับ","หน้าเว็บเชื่อมต่อเซิร์ฟเวอร์แล้ว — กำลังรอของขวัญ","การเชื่อมต่อเซิร์ฟเวอร์ขาดหาย","ลองอีกครั้งใน","วินาที"]};
-Object.keys(P_LANGS).forEach(code=>P_LANGS[code].push(...P_STATUS[code]));
-const P_CODES=Object.keys(P_LANGS),P_NAMES=['ar','en','de','fr','es','tr','ru','pt','it','nl','zh','ja','ko','hi','ur','fa','id','bn','pl','uk','el','he','ro','sv','th'];
-function pLang(){try{var q=new URLSearchParams(location.search).get('lang');if(q)return q;return localStorage.getItem('tp_lang')||'ar'}catch(e){return 'ar'}}
-let pLocale=P_CODES.includes(pLang())?pLang():'ar';
-function pT(i){const a=P_LANGS[pLocale]||P_LANGS.en;return a[i]||P_LANGS.en[i]}
-function applyPrinterLang(){
- const sel=$('plang');if(sel){sel.value=pLocale}
- document.documentElement.lang=pLocale;document.documentElement.dir=['ar','ur','fa','he'].includes(pLocale)?'rtl':'ltr';
- $('nm').placeholder=pT(1);$('gf').options[0].textContent='🌹 '+pT(2);$('gf').options[1].textContent='❤️ '+pT(3);$('gf').options[2].textContent='🫰 '+pT(4);$('gf').options[3].textContent='👑 '+pT(5);$('gf').options[4].textContent='🦁 '+pT(6);
- $('cn').title=pT(7);$('phLabel').childNodes[0].nodeValue='📷 '+pT(8);$('go').textContent=pT(9);$('zm').textContent=(zoom?'🔍 '+pT(14):'🔍 '+pT(13));
- $('demo').textContent=pT(10)+': '+(demo?pT(11):pT(12));$('spLabel').childNodes[0].nodeValue='⚡ '+pT(15);
- $('lu').placeholder=pT(23);$('lh').textContent=pT(18);$('ld').textContent=pT(20);$('lc').textContent=$('lc').dataset.want==='1'?'⏹ '+pT(17):'🔴 '+pT(16);
- $('cfg').querySelector('summary').textContent='⚙️ '+pT(21)+' ('+pT(22)+')';$('nt').textContent='🖨️ '+pT(25);
+function cardCanvas(j) {
+  const c = document.createElement('canvas'); c.width = SW; c.height = SH; const g = c.getContext('2d'), K = KIND[j.kind] || KIND.gift;
+  const x0 = 40, y0 = 36, w = 520, h = 728, cx = 300; g.textAlign = 'center';
+  const bg = g.createRadialGradient(cx, 300, 20, cx, 380, 520); bg.addColorStop(0, '#3a2a08'); bg.addColorStop(.45, '#120d03'); bg.addColorStop(1, '#030303');
+  g.fillStyle = bg; g.fillRect(x0, y0, w, h);
+  g.save(); g.globalCompositeOperation = 'lighter';                         // أشعة ضوء خلف الصورة
+  for (let i = 0; i < 14; i++) { g.save(); g.translate(cx, 300); g.rotate(i * Math.PI / 7); const rg = g.createLinearGradient(0, 0, 0, -300); rg.addColorStop(0, 'rgba(255,200,60,.16)'); rg.addColorStop(1, 'rgba(255,200,60,0)'); g.fillStyle = rg; g.beginPath(); g.moveTo(-14, 0); g.lineTo(14, 0); g.lineTo(52, -300); g.lineTo(-52, -300); g.fill(); g.restore(); }
+  g.restore();
+  g.strokeStyle = goldGrad(g, x0, y0, x0 + w, y0 + h); g.lineWidth = 14; g.strokeRect(x0 + 7, y0 + 7, w - 14, h - 14);
+  g.lineWidth = 2.5; g.strokeRect(x0 + 24, y0 + 24, w - 48, h - 48);
+  [[x0 + 24, y0 + 24], [x0 + w - 24, y0 + 24], [x0 + 24, y0 + h - 24], [x0 + w - 24, y0 + h - 24]].forEach(p => { g.fillStyle = '#ffd54a'; star(g, p[0], p[1], 9, 4); g.fill(); });
+  const ay = 285, ar = 112;                                                // الصورة
+  g.save(); g.shadowColor = '#ffc53d'; g.shadowBlur = 40; g.fillStyle = j.color; g.beginPath(); g.arc(cx, ay, ar, 0, 7); g.fill(); g.restore();
+  if (j.img && j.img.complete && j.img.naturalWidth) { g.save(); g.beginPath(); g.arc(cx, ay, ar, 0, 7); g.clip(); const m = Math.min(j.img.naturalWidth, j.img.naturalHeight); g.drawImage(j.img, (j.img.naturalWidth - m) / 2, (j.img.naturalHeight - m) / 2, m, m, cx - ar, ay - ar, ar * 2, ar * 2); g.restore(); }
+  else { g.fillStyle = '#fff'; g.font = `800 ${ar}px ${FONT}`; g.textBaseline = 'middle'; g.fillText(Array.from(j.name)[0] || '?', cx, ay + 6); g.textBaseline = 'alphabetic'; }
+  g.lineWidth = 9; g.strokeStyle = goldGrad(g, cx - ar, ay - ar, cx + ar, ay + ar); g.beginPath(); g.arc(cx, ay, ar, 0, 7); g.stroke();
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) {                       // إكليل الغار
+    const ang = Math.PI / 2 + s * (.35 + i * .26), R = ar + 28, X = cx + Math.cos(ang) * R, Y = ay + Math.sin(ang) * R;
+    g.save(); g.translate(X, Y); g.rotate(ang + (s > 0 ? Math.PI : 0) + s * .15);
+    g.fillStyle = goldGrad(g, -10, -22, 10, 22); g.strokeStyle = '#6b4400'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(0, 0, 8, 21, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+  }
+  crown(g, cx, ay - ar - 62, 150);
+  g.fillStyle = goldGrad(g, 0, 440, 0, 520); g.font = `800 96px ${FONT}`; g.shadowColor = '#ffb300'; g.shadowBlur = 22; g.fillText(T(...K.t), cx, 515); g.shadowBlur = 0;
+  const n = j.kind === 'gift' ? Math.max(1, Math.min(5, 1 + Math.floor(Math.log10(Math.max(1, j.d)) * 1.6))) : 3;
+  for (let i = 0; i < 5; i++) { g.fillStyle = i < n ? '#ffd54a' : '#5a4a22'; star(g, cx + (i - 2) * 56, 556, 20, 8.5); g.fill(); }
+  g.fillStyle = '#fff6d6'; g.font = `800 50px ${FONT}`; g.fillText(T(...K.s), cx, 614);
+  g.fillStyle = goldGrad(g, 100, 650, 500, 700); g.font = `800 46px ${FONT}`; g.fillText(j.name.length > 20 ? j.name.slice(0, 19) + '…' : j.name, cx, 668, 440);
+  if (j.sub) { g.fillStyle = '#e6c46a'; g.font = `700 26px ${FONT}`; g.fillText(j.sub, cx, 712, 440); }
+  return c;
 }
 
-let zoom=true,VX=[0,1402];
-const QP=new URLSearchParams(location.search),DEMO_URL=QP.get('demo')==='1',BROADCAST_MODE=QP.get('broadcast')==='1'||DEMO_URL||!!QP.get('u');
-if(BROADCAST_MODE){document.body.classList.add('broadcast');zoom=false;}
-function fit0(){const p=innerHeight>innerWidth*1.1;document.body.classList.toggle('pt',p);document.body.classList.toggle('zm',p&&zoom);let s,ox=0,oy=0;
-if(p){st.style.aspectRatio='auto';st.style.height=(BROADCAST_MODE?innerHeight:Math.round(innerHeight*.72))+'px';
- if(zoom){s=st.clientHeight/1122;const vis=st.clientWidth/s;ox=Math.max(0,Math.min(1402-vis,700-vis/2))}
- else{s=st.clientWidth/1402;oy=(st.clientHeight-1122*s)/2}
- w.style.transform='translate('+(-ox*s)+'px,'+oy+'px) scale('+s+')';VX=[ox,st.clientWidth/s];
- $('ch').style.left=(ox+(zoom?10:18))+'px';$('ch').style.width=(zoom?224:330)+'px'}
-else{st.style.aspectRatio='1402/1122';st.style.height='';s=st.clientWidth/1402;w.style.transform='scale('+s+')';VX=[0,1402];$('ch').style.left='18px';$('ch').style.width='330px'}}function fit(){fit0();const ch=$('ch'),L=parseFloat(ch.style.left)||18,cw=parseFloat(ch.style.width)||330,R=VX[0]+VX[1];
- $('lb').style.left=L+'px';$('lb').style.width=cw+'px';$('chp').style.left=(L-4)+'px';$('chp').style.width=(cw+8)+'px';
- $('hd').style.left=(L-4)+'px';$('hd').style.width=Math.max(200,Math.min(536,R-L-8))+'px';
- $('bb').style.left=(L-4)+'px';$('bb').style.width=Math.max(200,Math.min(834,R-L-8))+'px';
- $('tr').style.right=(1402-R+14)+'px';$('tr').style.display=VX[1]<1000?'none':'flex'}
-addEventListener('resize',fit);fit();
-$('amb').style.display='none';
-$('zm').onclick=()=>{zoom=!zoom;applyPrinterLang();fit()};
-const names=['Ayman_123','Lina_88','SaraDream','Rania_22','Ali.K','Omar_VIP','Dina.M','Yousef7'],cols=['#6a5cff','#ff4d8d','#22c1c3','#f5a623','#8e44ad'];
-let queue=[],cur=null,phase='idle',t=0,photo=null,demo=false,used=false;const machine=new window.TikPlayPrinterCycle();const setPhase=next=>{machine.enter(next);phase=machine.phase;t=0};
-function say(n,g,c,k,pic){const d=document.createElement('div'),ini=esc((Array.from(n)[0]||'♪').toUpperCase());d.innerHTML='<i style="background:'+c+'">'+ini+'</i><span><b>'+esc(n)+'</b><small>sent '+esc(g.slice(g.indexOf(' ')+1))+' '+esc(g.split(' ')[0])+' ×'+(k||1)+'</small></span>';
-if(urlOk(pic)){const im=new Image(),ie=d.firstChild;im.onload=()=>{ie.style.backgroundImage=cssUrl(pic);ie.style.backgroundSize='cover';ie.textContent=''};im.src=pic}
-$('ch').append(d);while($('ch').children.length>6)$('ch').firstChild.remove();return d}
-function send(n,g,img){addGift(n,g,0,Math.random()<.3?1+(Math.random()*4|0):1,img,true)}
-$('go').onclick=()=>{addGift($('nm').value.trim()||'Guest',$('gf').value,0,+$('cn').value||1,photo,true);photo=null};
-$('ph').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>photo=i;i.src=URL.createObjectURL(f)};
-
-
-$('demo').onclick=()=>{demo=!demo;applyPrinterLang()};applyPrinterLang();if(DEMO_URL){demo=true;applyPrinterLang()}
-setInterval(()=>{if(demo&&queue.length<2)send(names[Math.random()*8|0],['🌹 Rose','👑 Gold','❤️ Heart','🫰 Finger Heart','🦁 Lion'][Math.random()*5|0],0)},6500);
-function hom(W,H,D){const S=[[0,0],[W,0],[W,H],[0,H]],A=[];S.forEach((s,i)=>{const[x,y]=s,[X,Y]=D[i];A.push([x,y,1,0,0,0,-X*x,-X*y,X],[0,0,0,x,y,1,-Y*x,-Y*y,Y])});
-for(let i=0;i<8;i++){let m=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];for(let r=0;r<8;r++)if(r!=i){const f=A[r][i]/A[i][i];for(let c=i;c<9;c++)A[r][c]-=f*A[i][c]}}return A.map((r,i)=>r[8]/r[i])}
-const css=c=>'matrix3d('+[c[0],c[3],0,c[6],c[1],c[4],0,c[7],0,0,1,0,c[2],c[5],0,1]+')';
-const mp=(c,x,y)=>{const z=c[6]*x+c[7]*y+1;return[(c[0]*x+c[1]*y+c[2])/z,(c[3]*x+c[4]*y+c[5])/z]};
-const Q1=[[588,517],[922,527],[952,795],[480,775]],Q3=[[530,821],[905,832],[945,1035],[455,1012]],SQ=[[262,408],[462,410],[425,530],[205,515]];
-const rot=(Q,a)=>{const cx=Q.reduce((s,p)=>s+p[0],0)/4,cy=Q.reduce((s,p)=>s+p[1],0)/4;return Q.map(p=>{const x=p[0]-cx,y=p[1]-cy;return[cx+x*Math.cos(a)-y*Math.sin(a),cy+x*Math.sin(a)+y*Math.cos(a)]})};const sh=(Q,dx,dy)=>Q.map(p=>[p[0]+dx,p[1]+dy]),lerp=(A,B,k)=>A.map((p,i)=>[p[0]+(B[i][0]-p[0])*k,p[1]+(B[i][1]-p[1])*k]);
-const grow=(Q,k)=>{const cx=Q.reduce((s,p)=>s+p[0],0)/4,cy=Q.reduce((s,p)=>s+p[1],0)/4;return Q.map(p=>[cx+(p[0]-cx)*k,cy+(p[1]-cy)*k])};
-const set=(el,W,H,Q)=>{el.style.transform=css(hom(W,H,Q))};
-$('sc').style.cssText+='';set($('sc'),320,240,SQ);set($('pt'),240,260,grow(Q1,1.045));
-const TH={'🌹':{a:['#ffd0d8','#ff4d6d','#8a0f2a'],bg:'#1c0509',t:'ROSE',e:'🌹',d:'🌹'},'👑':{a:['#fff2a8','#e8b923','#a8740c'],bg:'#0a0a0c',t:'VIP',e:'👑',d:'★'},'❤️':{a:['#ffd1f0','#ff4fb8','#7a1b66'],bg:'#1a0716',t:'LOVE',e:'💖',d:'❤'},'🫰':{a:['#d6f7ff','#25f4ee','#0b6f8a'],bg:'#041419',t:'HEART',e:'🫰',d:'✦'},'🦁':{a:['#ffe9b0','#ff9a1f','#8a4a00'],bg:'#150a00',t:'LION',e:'🦁',d:'🔥'}};
-function gr(q,a){const g=q.createLinearGradient(0,0,0,260);g.addColorStop(0,a[0]);g.addColorStop(.5,a[1]);g.addColorStop(1,a[2]);return g}
-function drawCard(cv,j,rv,sk,rg){sk=sk===undefined?(rv>=1?1:0):sk;const T=TH[j.g.split(' ')[0]]||TH['👑'],q=cv.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,480,520);q.setTransform(2,0,0,2,0,0);q.save();q.beginPath();if(rg)rg.forEach(r=>q.rect(r[0],r[1],r[2],r[3]));else q.rect(0,0,240,260*rv);q.clip();q.fillStyle='#fbfaf8';q.fillRect(0,0,240,260);q.save();q.translate(9,9);q.scale(222/240,242/260);
-q.fillStyle=T.bg;q.fillRect(0,0,240,260);q.strokeStyle=gr(q,T.a);q.lineWidth=4;q.strokeRect(6,6,228,248);q.lineWidth=1;q.strokeRect(13,13,214,234);
-q.save();q.beginPath();q.arc(120,88,50,0,7);q.clip();if(j.img){const m=Math.min(j.img.width,j.img.height);q.drawImage(j.img,(j.img.width-m)/2,(j.img.height-m)/2,m,m,70,38,100,100)}else{q.fillStyle=j.c;q.fillRect(70,38,100,100);q.fillStyle='#fff';q.font='700 54px system-ui';q.textAlign='center';q.fillText((j.n[0]||'♪').toUpperCase(),120,108)}q.restore();
-q.strokeStyle=gr(q,T.a);q.lineWidth=4;q.beginPath();q.arc(120,88,52,0,7);q.stroke();q.textAlign='center';q.fillStyle='#fff';q.font='30px serif';q.fillText(T.e,120,40);
-q.fillStyle=T.a[1];q.font='18px serif';q.fillText(T.d,28,38);if(LOGO&&LOGO.complete&&LOGO.naturalWidth){q.save();q.beginPath();q.arc(212,32,16,0,7);q.clip();q.drawImage(LOGO,196,16,32,32);q.restore();q.strokeStyle=T.a[1];q.lineWidth=1.5;q.beginPath();q.arc(212,32,16,0,7);q.stroke()}else q.fillText(T.d,212,38);
-q.fillStyle=gr(q,T.a);let tf=48;q.font='900 '+tf+'px system-ui';while(q.measureText(T.t).width>180&&tf>20)q.font='900 '+(--tf)+'px system-ui';q.fillText(T.t,120,180);
-q.font='16px serif';for(let i=0;i<5;i++)q.fillText(T.d,120+(i-2)*30,203);
-q.fillStyle='#fff';q.font='700 20px system-ui';{let ty=cfg.ty||'Thank You!',f2=20;q.font='700 '+f2+'px system-ui';while(q.measureText(ty).width>200&&f2>10)q.font='700 '+(--f2)+'px system-ui';q.fillText(ty,120,224)}
-let f=17;q.font='700 '+f+'px system-ui';while(q.measureText(j.n).width>200&&f>8)q.font='700 '+(--f)+'px system-ui';q.fillStyle=T.a[0];q.fillText(j.n,120,246);
-if((j.k||1)>1){q.save();const bt='×'+j.k;q.font='900 20px system-ui';q.textAlign='center';const bw=q.measureText(bt).width+18;q.fillStyle=T.a[1];q.beginPath();q.roundRect(62-bw/2,118,bw,26,13);q.fill();q.fillStyle=T.bg;q.fillText(bt,62,137);q.restore()}
-if(sk>0){const e=Math.min(1,sk/.55),sc=sk<.55?2.6-1.6*e*e:1+.12*Math.exp(-(sk-.55)*9)*Math.sin((sk-.55)*30);q.save();q.translate(178,128);q.rotate(-.2);q.scale(sc*.85,sc*.85);q.globalAlpha=sk<.55?.3+.7*e:1;
-q.strokeStyle=T.a[1];q.lineWidth=2.5;q.beginPath();q.arc(0,0,25,0,7);q.stroke();q.lineWidth=1;q.beginPath();q.arc(0,0,20,0,7);q.stroke();q.fillStyle=T.a[1]+'44';q.fill();q.fillStyle='#fff';q.font='22px serif';q.textAlign='center';q.fillText(T.e,0,8);
-if(sk>.55&&sk<.9){q.globalAlpha=(.9-sk)*2.6;q.strokeStyle=T.a[0];q.lineWidth=3;q.beginPath();q.arc(0,0,25+(sk-.55)*90,0,7);q.stroke()}q.restore()}q.restore();q.restore()}
-function scr(){const q=$('sc').getContext('2d'),s=cur||queue[0];const g=q.createLinearGradient(0,0,0,240);g.addColorStop(0,'#1a1c7a');g.addColorStop(1,'#080826');q.fillStyle=g;q.fillRect(0,0,320,240);q.textAlign='center';
-q.fillStyle='#4dffb0';q.font='700 30px system-ui';q.fillText(cur?'✔ Printing…':(s?'Next…':'Waiting…'),160,58);q.fillStyle='#fff';if(s)q.fillText(s.n.slice(0,16),160,116);q.fillStyle='#ffc83d';if(s)q.fillText('🎁 VIP '+s.g.split(' ')[0]+((s.k||1)>1?' ×'+s.k:''),160,170);q.fillStyle='#9ab';q.font='20px system-ui';q.fillText('Queue: '+queue.length,160,215)}
-/* ===== TikPlay v2: الإعدادات، الصوت، الكومبو، الأولوية، لوحة الداعمين ===== */
-/* Room settings from TikPlay LIVE control room. */
-function applyRoomSettings(s){
- if(!s||typeof s!=='object')return;
- document.documentElement.dataset.tpTheme=s.theme||'dark';
- cfg.snd=s.sound===false?0:1;
- cfg.lbOn=s.showLeaderboard===false?0:1;
- cfg.sp=s.animationSpeed==='fast'?2.5:s.animationSpeed==='slow'?.75:1.5;
- const supporters=s.showSupporters!==false;
- $('ch').style.display=supporters?'':'none';
- $('tops').style.display=supporters?'':'none';
- document.body.dataset.tpTheme=s.theme||'dark';
- applyCfg();
+/* ---------- الأوراق ---------- */
+function makeSheet(card) {
+  const s = document.createElement('div'); s.className = 'sheet'; s.appendChild(paperCanvas());
+  if (card) s.appendChild(card);
+  const sc = document.createElement('div'); sc.className = 'scan'; s.appendChild(sc); s.card = card; s.scan = sc; return s;
 }
-(function(){
- const st=document.createElement('style');
- st.textContent='body[data-tp-theme="light"] #ctl,body[data-tp-theme="light"] #lb,body[data-tp-theme="light"] #ch{background:rgba(248,250,255,.96)!important;color:#171923!important;border-color:#cbd5e1!important}body[data-tp-theme="light"] #ctl button{filter:saturate(.85)}';
- document.head.append(st);
-})();
+function reveal(s, p) { if (!s.card) return; s.card.style.clipPath = `inset(0 0 ${(1 - p) * 100}% 0)`; s.scan.style.top = (36 + p * 728) + 'px'; s.scan.style.opacity = p > 0 && p < 1 ? 1 : 0; }
 
-const K=Object.keys(TH),TH0=JSON.parse(JSON.stringify(TH)),GV={[K[0]]:1,[K[1]]:100,[K[2]]:5,[K[3]]:5,[K[4]]:1000};
-const DEF={hud:1,snd:1,vol:.6,combo:1,cw:12,prio:1,lbOn:1,sp:1.5,ty:'Thank You!',ti:{},co:{},logo:'',chName:'',cta:'أرسل هدية 🎁 لتطبع الطابعة بطاقتك'};
-K.forEach(k=>{DEF.ti[k]=TH0[k].t;DEF.co[k]=TH0[k].a[1]});
-const CK='tikplay_cfg_v2',LK='tikplay_lb_v2',clone=o=>JSON.parse(JSON.stringify(o));
-function sget(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
-function sset(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-let cfg=clone(DEF);
-function merge(o){if(!o||typeof o!=='object')return;['hud','snd','vol','combo','cw','prio','lbOn','sp'].forEach(k=>{if(o[k]!==undefined&&!isNaN(+o[k]))cfg[k]=+o[k]});
- if(typeof o.ty==='string')cfg.ty=o.ty.slice(0,30);if(typeof o.chName==='string')cfg.chName=o.chName.slice(0,30);if(typeof o.cta==='string')cfg.cta=o.cta.slice(0,60);if(typeof o.logo==='string'&&o.logo.startsWith('data:image/'))cfg.logo=o.logo;
- K.forEach(k=>{if(o.ti&&typeof o.ti[k]==='string')cfg.ti[k]=o.ti[k].slice(0,14);if(o.co&&/^#[0-9a-f]{6}$/i.test(o.co[k]||''))cfg.co[k]=o.co[k]})}
-try{const p=new URLSearchParams(location.search).get('cfg');if(p)merge(JSON.parse(decodeURIComponent(escape(atob(p)))));else merge(JSON.parse(sget(CK)||'null'))}catch(e){}
-function save(){sset(CK,JSON.stringify(cfg))}
+const COLORS = ['#ff4d6d', '#22d3ee', '#a78bfa', '#34d399', '#fb923c', '#60a5fa', '#f472b6'];
+const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return COLORS[Math.abs(h) % COLORS.length]; };
+const wait = (img, ms) => new Promise(r => { if (!img || img.complete) return r(); img.onload = img.onerror = () => r(); setTimeout(r, ms); });
 
-/* ---------- الصوت (مُولَّد بالكامل، بدون ملفات) ---------- */
-let AC=null,MG=null,NB=null,tk=0;
-function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.connect(AC.destination)}catch(e){}}
- if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});if(MG)MG.gain.value=cfg.snd?cfg.vol:0;return AC}
-function tone(f,d,ty,v,when,sl){const a=ac();if(!a||!cfg.snd)return;const t0=a.currentTime+(when||0),o=a.createOscillator(),g=a.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(f,t0);
- if(sl)o.frequency.exponentialRampToValueAtTime(sl,t0+d);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(v||.3,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(MG);o.start(t0);o.stop(t0+d+.05)}
-function noise(d,v,f,when){const a=ac();if(!a||!cfg.snd)return;if(!NB){NB=a.createBuffer(1,a.sampleRate,a.sampleRate);const x=NB.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1}
- const t0=a.currentTime+(when||0),s=a.createBufferSource(),b=a.createBiquadFilter(),g=a.createGain();s.buffer=NB;b.type='bandpass';b.frequency.value=f;b.Q.value=1.2;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(b);b.connect(g);g.connect(MG);s.start(t0,Math.random()*.5);s.stop(t0+d+.02)}
-const sfx={motor(){noise(.2,.07,380)},tick(){noise(.035,.13,2600+Math.random()*600)},blip(){tone(1200,.08,'square',.06)},
- stamp(){tone(130,.28,'sine',.7,0,45);noise(.09,.25,450)},cut(){noise(.12,.3,5200);tone(1900,.1,'square',.07,0,900)},thud(){tone(95,.22,'sine',.6,0,50);noise(.06,.2,800)},
- chime(t){[[880,1175],[659,784,1047],[523,659,784,1047,1319]][t-1].forEach((f,i)=>tone(f,.5,'triangle',.17,i*.09))}};
-['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>ac(),{passive:true}));
+/* بطاقة جاهزة في الصندوق عند الفتح (قبل وصول أي داعم) */
+const trayStack = [];
+function landTray(sheet, jit) { sheet.classList.remove('shadow'); setQuad(sheet, jit); trayL.appendChild(sheet); trayStack.push(sheet); while (trayStack.length > 5) trayStack.shift().remove(); }
+function jitter() { const r = Math.random; return rotQ(shiftQ(TRAY, (r() - .5) * 16, (r() - .5) * 12 - 4), (r() - .5) * 3.2); }
+(function initTray() { const j = { kind: 'idle', name: 'TikPlay', color: '#fe2c55', d: 1 }, s = makeSheet(cardCanvas(j)); landTray(s, TRAY); })();
 
-/* ---------- لوحة أفضل الداعمين ---------- */
-let LB={};try{LB=JSON.parse(sget(LK)||'{}')||{}}catch(e){LB={}}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt=v=>v>=1000?(v/1000).toFixed(v>=10000?0:1).replace('.0','')+'K':String(v);
-let LBX={};
-function lbAll(){const m={};for(const[k,e]of Object.entries(LB))m[k]={n:e.n,v:e.v,p:e.p};for(const[k,e]of Object.entries(LBX)){if(m[k])m[k].v+=e.v;else m[k]={n:e.n,v:e.v,p:e.p}}return Object.values(m).sort((x,y)=>y.v-x.v)}
-function renderTop(a){const box=$('tops');box.innerHTML='';for(let i=0;i<3;i++){const x=a[i],d=document.createElement('i');
- if(x){d.textContent=(Array.from(x.n)[0]||'♪').toUpperCase();d.style.background=cols[i%5];if(urlOk(x.p)){d.style.backgroundImage=cssUrl(x.p);d.style.backgroundSize='cover';d.textContent=''}}else d.className='e';box.append(d)}}
-function lbRender(){const el=$('lb');el.style.display=cfg.lbOn?'block':'none';const all=lbAll(),a=all.slice(0,5);
- el.innerHTML='<h4>🏆 أفضل الداعمين</h4>'+(a.length?a.map((x,i)=>'<div class="r"><i>'+['🥇','🥈','🥉','4','5'][i]+'</i><b>'+esc(x.n)+'</b><span>'+fmt(x.v)+' 💎</span></div>').join(''):'<div class="r" style="opacity:.7"><b>بانتظار أول داعم…</b></div>');renderTop(all)}
-function lbAdd(n,v,test,p){const T=test?LBX:LB,k=n.toLowerCase(),e=T[k]||(T[k]={n,v:0});e.v+=v;e.n=n;if(p&&!e.p)e.p=p;
- if(!test){const ks=Object.keys(LB);if(ks.length>300){ks.sort((a,b)=>LB[a].v-LB[b].v).slice(0,50).forEach(x=>delete LB[x])}sset(LK,JSON.stringify(LB))}lbRender()}
-
-/* ---------- الطابور: أولوية + كومبو ---------- */
-const tier=j=>{const v=j.v*j.k;return v>=1000?3:v>=100?2:1};
-const score=j=>cfg.prio?tier(j)+(performance.now()-j.ts)/30000:-j.ts/1e9;
-function sortQ(){if(queue.length>1)queue.sort((a,b)=>score(b)-score(a))}
-const chatTxt=(g,k)=>'sent '+g.slice(g.indexOf(' ')+1)+' '+g.split(' ')[0]+' ×'+k;
-function addGift(n,g,dia,cnt,pic,test){cnt=Math.max(1,cnt|0||1);const unit=dia>0?dia:(GV[g.split(' ')[0]]||1),now=performance.now();lbAdd(n,unit*cnt,test,typeof pic==='string'?pic:'');
- let m=null;if(cfg.combo){if(cur&&phase==='print'&&cur.n===n&&cur.g===g)m=cur;else m=queue.find(x=>x.n===n&&x.g===g&&now-x.te<cfg.cw*1000)||null}
- if(m){m.k+=cnt;m.te=now;if(m.v<unit)m.v=unit;if(m.el){const s=m.el.querySelector('small');if(s)s.textContent=chatTxt(g,m.k)}sfx.blip();return}
- const j={n,g,img:0,c:cols[Math.random()*5|0],k:cnt,v:unit,ts:now,te:now};
- if(pic){if(typeof pic==='string'){const im=new Image();im.onload=()=>{j.img=im};im.onerror=()=>{};im.src=pic}else j.img=pic}
- if(queue.length>=25){let wi=0;queue.forEach((x,i)=>{if(score(x)<score(queue[wi]))wi=i});if(score(j)<=score(queue[wi]))return;queue.splice(wi,1)}
- j.el=say(n,g,j.c,cnt,typeof pic==='string'?pic:'');queue.push(j);sortQ();sfx.chime(tier(j))}
-
-/* ---------- التخصيص ---------- */
-let LOGO=null,LOGO_SRC='';const PREV={n:'Mohammad Alnahas',g:K[1]+' Gold',c:'#6a5cff'};
-function prevRedraw(){}
-function mixc(h,toWhite,k){const n=parseInt(h.slice(1),16),T=toWhite?255:0,f=c=>Math.round(c+(T-c)*k);return '#'+[n>>16,n>>8&255,n&255].map(f).map(x=>x.toString(16).padStart(2,'0')).join('')}
-function applyCfg(){K.forEach(k=>{const T=TH[k],O=TH0[k];T.t=(cfg.ti[k]||'').trim()||O.t;T.a=cfg.co[k].toLowerCase()===DEF.co[k]?O.a:[mixc(cfg.co[k],1,.6),cfg.co[k],mixc(cfg.co[k],0,.5)]});
- if(cfg.logo!==LOGO_SRC){LOGO_SRC=cfg.logo;if(cfg.logo){LOGO=new Image();LOGO.onload=prevRedraw;LOGO.src=cfg.logo}else LOGO=null}
- $('sp').value=cfg.sp;ac();lbRender();prevRedraw();hud()}
-function buildUI(){const b=$('cfgb');const row=h=>{const d=document.createElement('div');d.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';d.innerHTML=h;b.append(d)};
- row('<input type="text" id="cName" maxlength="30" placeholder="اسم القناة" style="flex:1;min-width:140px">');
- row('<input type="text" id="cCta" maxlength="60" placeholder="نص الشريط السفلي (اتركه فارغاً لإخفائه)" style="flex:1;min-width:140px">');
- row('<button class="alt" id="cZero">تصفير العدّادات (إعجابات/متابعين/مشاهدين)</button>');
- row('<label><input type="checkbox" id="cSnd"> 🔊 الصوت</label><input type="range" id="cVol" min="0" max="1" step=".05" style="flex:1;min-width:90px">');
- row('<label><input type="checkbox" id="cCombo"> 🔥 كومبو الهدايا</label><label>نافذة <input type="range" id="cCw" min="3" max="30" step="1" style="width:90px"></label>');
- row('<label><input type="checkbox" id="cPrio"> ⭐ أولوية للهدايا الكبيرة</label>');
- row('<label><input type="checkbox" id="cHud"> 📊 شريط الحساب والمشاهدين (أخفِه إذا كانت واجهة تيك توك تعرضه)</label>');
-row('<label><input type="checkbox" id="cLb"> 🏆 لوحة الداعمين</label><button class="alt" id="cLbReset">تصفير اللوحة</button>');
- row('<input type="text" id="cTy" maxlength="30" placeholder="نص الشكر" style="flex:1;min-width:140px">');
- K.forEach((k,i)=>row('<span style="width:2em;text-align:center">'+k+'</span><input type="text" data-t="'+i+'" maxlength="14" style="flex:1;min-width:80px"><input type="color" data-c="'+i+'">'));
- row('<label>🖼️ شعار على البطاقة<input type="file" id="cLogo" accept="image/*" hidden></label><button class="alt" id="cLogoX">حذف الشعار</button>');
- row('<button id="cLink">🔗 نسخ رابط البث</button><button class="alt" id="cReset">استعادة الافتراضي</button><input type="text" id="cLinkOut" readonly style="display:none;width:100%;direction:ltr;font-size:11px">')}
-function syncUI(){$('cSnd').checked=!!cfg.snd;$('cVol').value=cfg.vol;$('cCombo').checked=!!cfg.combo;$('cCw').value=cfg.cw;$('cPrio').checked=!!cfg.prio;$('cLb').checked=!!cfg.lbOn;$('cHud').checked=!!cfg.hud;$('cTy').value=cfg.ty;$('cName').value=cfg.chName;$('cCta').value=cfg.cta;
- K.forEach((k,i)=>{$('cfgb').querySelector('[data-t="'+i+'"]').value=cfg.ti[k];$('cfgb').querySelector('[data-c="'+i+'"]').value=cfg.co[k]})}
-function readUI(){cfg.snd=+$('cSnd').checked;cfg.vol=+$('cVol').value;cfg.combo=+$('cCombo').checked;cfg.cw=+$('cCw').value;cfg.prio=+$('cPrio').checked;cfg.lbOn=+$('cLb').checked;cfg.hud=+$('cHud').checked;cfg.ty=$('cTy').value;cfg.chName=$('cName').value;cfg.cta=$('cCta').value;
- K.forEach((k,i)=>{cfg.ti[k]=$('cfgb').querySelector('[data-t="'+i+'"]').value;cfg.co[k]=$('cfgb').querySelector('[data-c="'+i+'"]').value})}
-/* ---------- HUD حقيقي: يبدأ فارغاً ويمتلئ من أحداث البث ---------- */
-let likes=0,fol=0,views=0,isLive=false,liveName='',liveAv='';
-const urlOk=u=>typeof u==='string'&&/^https:\/\//.test(u),cssUrl=u=>'url("'+u.replace(/["\\)]/g,'')+'")';
-function hud(){const n=(cfg.chName||liveName||'').trim(),e=$('hnm');e.textContent=n||'اسم القناة';e.className=n?'':'e';
- const av=cfg.logo||liveAv,a=$('hav');if(av){a.style.backgroundImage=cssUrl(av);a.textContent=''}else{a.style.backgroundImage='none';a.textContent='👤'}
- $('hsub').textContent='\u2066❤ '+fmt(likes)+'   👤 '+fmt(fol)+'\u2069';$('hvw').textContent=fmt(views);['hd','tr'].forEach(i=>$(i).style.visibility=cfg.hud?'visible':'hidden');$('hlive').style.display=isLive?'block':'none';
- const t=(cfg.cta||'').trim();$('bb').style.display=t?'flex':'none';$('bbt').textContent=t}
-function setLive(on){isLive=!!on;hud()}
-function pick(d){const u=d.user||{};return{n:String(d.nickname||d.n||u.nickname||d.uniqueId||u.uniqueId||'').trim(),p:d.profilePictureUrl||d.img||d.avatarUrl||(u.profilePicture&&(u.profilePicture.urls&&u.profilePicture.urls[0]||u.profilePicture.url))||u.avatarUrl||u.profilePictureUrl||''}}
-function sayMsg(n,txt,pic){const d=document.createElement('div'),i=document.createElement('i'),sp=document.createElement('span'),b=document.createElement('b'),s=document.createElement('small');
- i.style.background=cols[Math.random()*5|0];i.textContent=(Array.from(n)[0]||'♪').toUpperCase();
- if(urlOk(pic)){const im=new Image();im.onload=()=>{i.style.backgroundImage=cssUrl(pic);i.style.backgroundSize='cover';i.textContent=''};im.src=pic}
- b.textContent=n;s.textContent=txt;sp.append(b,s);d.append(i,sp);$('ch').append(d);while($('ch').children.length>6)$('ch').firstChild.remove()}
-function heart(k){const h=$('hh');for(let j=0;j<k;j++)setTimeout(()=>{const e=document.createElement('span');e.className='hh';e.textContent=['❤️','💖','💗','🧡'][Math.random()*4|0];e.style.setProperty('--dx',(Math.random()*50-25)+'px');e.style.left=(Math.random()*30)+'px';h.append(e);setTimeout(()=>e.remove(),2700)},j*140)}
-function onChat(d){const p=pick(d),tx=String(d.comment||d.text||d.content||d.message||'').trim();if(!p.n||!tx)return;sayMsg(p.n.slice(0,24),tx.slice(0,80),p.p)}
-function onLike(d){const c=Math.max(1,+(d.likeCount||d.count||d.likes||1)||1),t=+(d.totalLikeCount||d.total||0);if(t>likes)likes=t;else likes+=c;hud();heart(Math.min(c,5))}
-function onViewers(d){const v=+(d.viewerCount??d.viewers??d.count??d.total??NaN);if(!isNaN(v)){views=v;hud()}}
-function onFollow(d){const p=pick(d);fol++;hud();if(p.n)sayMsg(p.n.slice(0,24),'👤 تابع الحساب',p.p)}
-function onShare(d){const p=pick(d);if(p.n)sayMsg(p.n.slice(0,24),'🔁 شارك البث',p.p)}
-function onHello(x){const n=x.uniqueId||x.username||x.hostId||x.host||x.channel||(x.room&&(x.room.uniqueId||x.room.nickname))||'';if(typeof n==='string'&&n)liveName=n.slice(0,30);
- const a=x.avatar||x.avatarUrl||(x.room&&x.room.avatar)||'';if(urlOk(a))liveAv=a;
- if(x.followers!=null&&!isNaN(+x.followers))fol=+x.followers;if(x.likes!=null&&!isNaN(+x.likes))likes=Math.max(likes,+x.likes);if(x.viewers!=null&&!isNaN(+x.viewers))views=+x.viewers;if(x.ended!==undefined)isLive=!x.ended;hud()}
-
-buildUI();syncUI();applyCfg();
-$('cfgb').addEventListener('input',()=>{readUI();applyCfg();save()});
-$('sp').addEventListener('input',()=>{cfg.sp=+$('sp').value;save()});
-$('cZero').onclick=()=>{likes=fol=views=0;hud()};
-$('cLbReset').onclick=()=>{LB={};LBX={};sset(LK,'{}');lbRender()};
-$('cLogoX').onclick=()=>{cfg.logo='';applyCfg();save()};
-$('cLogo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),m=Math.min(im.width,im.height);
- x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,96,96);cfg.logo=c.toDataURL('image/jpeg',.82);applyCfg();save()};im.src=URL.createObjectURL(f)};
-$('cReset').onclick=()=>{cfg=clone(DEF);syncUI();applyCfg();save()};
-$('cLink').onclick=async()=>{const u=location.href.split('?')[0].split('#')[0]+'?broadcast=1'+(($('lu').value||'').trim()?'&u='+encodeURIComponent($('lu').value.trim().replace(/^@/,'')):'')+'&cfg='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))));
- const o=$('cLinkOut');o.style.display='block';o.value=u;o.select();try{await navigator.clipboard.writeText(u);$('cLink').textContent='✅ تم النسخ'}catch(e){}setTimeout(()=>$('cLink').textContent='🔗 نسخ رابط البث',2500)};
-$('gl').style.zIndex=2;$('cd').style.zIndex=1;$('ov').style.zIndex=4;set($('tc'),240,260,Q3);set($('gl'),240,260,Q3);
-const ov=$('ov').getContext('2d'),ez=k=>k*k*(3-2*k);let last=performance.now();
-function head(c,v,x,on,cx){
-const a=mp(c,-30,v),b=mp(c,270,v),h=mp(c,x,v),X=h[0],Y=h[1];ov.lineCap='round';
-const ln=(dy,w,col)=>{ov.strokeStyle=col;ov.lineWidth=w;ov.beginPath();ov.moveTo(a[0],a[1]+dy);ov.lineTo(b[0],b[1]+dy);ov.stroke()};
-const rail=ov.createLinearGradient(0,a[1]-12,0,a[1]+22);rail.addColorStop(0,'#f4f6fb');rail.addColorStop(.28,'#777e8b');rail.addColorStop(.58,'#30343e');rail.addColorStop(1,'#11141b');
-ln(18,19,'rgba(0,0,0,.38)');ln(0,18,rail);ln(-4,5,'#f5f7fb');ln(5,3,'#252a33');ln(-12,3,'#9da4b1');
-[a,b].forEach(P=>{ov.fillStyle='#252a33';ov.beginPath();ov.arc(P[0],P[1],8,0,Math.PI*2);ov.fill();ov.strokeStyle='#cbd0d9';ov.lineWidth=2;ov.stroke();ov.fillStyle='#59616d';ov.beginPath();ov.arc(P[0],P[1],2.2,0,Math.PI*2);ov.fill()});
-/* moving cable carrier */
-ov.save();ov.strokeStyle='#171b23';ov.lineWidth=8;ov.beginPath();ov.moveTo(X+31,Y-39);ov.bezierCurveTo(X+55,Y-66,b[0]-45,Y-66,b[0]-10,Y-43);ov.stroke();ov.strokeStyle='#8c929e';ov.lineWidth=2;ov.beginPath();ov.moveTo(X+31,Y-39);ov.bezierCurveTo(X+55,Y-66,b[0]-45,Y-66,b[0]-10,Y-43);ov.stroke();ov.restore();
-/* cutter carriage, animated along the rail during the cut phase */
-if(cx>-90){const P=mp(c,cx,v);ov.save();ov.shadowColor='#0009';ov.shadowBlur=9;ov.shadowOffsetY=4;const cg=ov.createLinearGradient(P[0]-15,P[1]-18,P[0]+15,P[1]+12);cg.addColorStop(0,'#f2f4f8');cg.addColorStop(.45,'#555d69');cg.addColorStop(1,'#171b22');ov.fillStyle=cg;ov.beginPath();ov.roundRect(P[0]-17,P[1]-18,34,32,6);ov.fill();ov.restore();ov.fillStyle='#b9c0ca';ov.beginPath();ov.arc(P[0],P[1]+12,8,0,Math.PI*2);ov.fill();ov.strokeStyle='#fff';ov.lineWidth=1.5;ov.beginPath();ov.moveTo(P[0]-8,P[1]+12);ov.lineTo(P[0]+8,P[1]+12);ov.stroke();ov.fillStyle='#ff3b3b';ov.fillRect(P[0]-3,P[1]-11,6,4)}
-/* print head housing */
-if(on){const glow=ov.createLinearGradient(0,Y,0,Y+92);glow.addColorStop(0,'rgba(37,244,238,.38)');glow.addColorStop(.45,'rgba(37,244,238,.12)');glow.addColorStop(1,'rgba(37,244,238,0)');ov.fillStyle=glow;ov.beginPath();ov.moveTo(X-24,Y+12);ov.lineTo(X+24,Y+12);ov.lineTo(X+58,Y+92);ov.lineTo(X-58,Y+92);ov.closePath();ov.fill()}
-const body=ov.createLinearGradient(X,Y-44,X,Y+18);body.addColorStop(0,'#f7f8fb');body.addColorStop(.22,'#c7ccd5');body.addColorStop(.58,'#737b88');body.addColorStop(1,'#343a45');
-ov.save();ov.shadowColor='#000b';ov.shadowBlur=15;ov.shadowOffsetY=8;ov.fillStyle=body;ov.beginPath();ov.roundRect(X-49,Y-43,98,60,10);ov.fill();ov.restore();
-ov.fillStyle='#171b23';ov.beginPath();ov.roundRect(X-36,Y-31,72,22,5);ov.fill();ov.fillStyle='#505966';ov.fillRect(X-29,Y-26,58,3);
-ov.fillStyle='#202630';ov.beginPath();ov.roundRect(X-39,Y-5,78,15,4);ov.fill();ov.shadowColor=on?'#25f4ee':'#25f4ee55';ov.shadowBlur=on?24:7;ov.fillStyle=on?'#25f4ee':'#2d6a73';ov.fillRect(X-31,Y+1,62,5);ov.shadowBlur=0;
-ov.fillStyle=on?'#ff2fd0':'#66515f';ov.fillRect(X+34,Y-27,7,6);ov.fillStyle='#242a33';ov.fillRect(X-43,Y-21,5,13);ov.fillRect(X+38,Y-21,5,13);
-ov.fillStyle='#e7eaf0';ov.fillRect(X-22,Y+14,44,3);
+/* ---------- الطابور والتشغيل ---------- */
+const queue = []; let cur = null, bedSheet = null, printed = 0, lastStatus = '';
+function newBlank(feed) {
+  const s = makeSheet(null); s.classList.add('shadow'); bedL.appendChild(s);
+  bedSheet = s; if (!feed) { setQuad(s, BED); return; }
+  const t0 = performance.now(), D = 700; s.style.opacity = 1; (function f(n) { const p = ease(clamp((n - t0) / D)); setQuad(s, lerpQ(shiftQ(BED, 0, -150), BED, p)); if (p < 1 && bedSheet === s) requestAnimationFrame(f); })(t0);
 }
+function enqueue(j) {
+  j.color = hue(j.name);
+  const u = j.url; if (u && /^https:\/\//.test(u)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = u; j.img = i; }
+  if (queue.length >= 25) { const k = queue.findIndex(x => x.kind !== 'gift'); queue.splice(k < 0 ? 0 : k, 1); }
+  if (j.kind === 'gift') { let i = 0; while (i < queue.length && queue[i].kind === 'gift') i++; queue.splice(i, 0, j); } else queue.push(j);
+  paintHud(); pump();
+}
+function paintHud() {
+  const show = cur ? cur : null;
+  pill.innerHTML = show ? `${show.kind === 'gift' ? '💎 ' : ''}<b>${esc(show.name)}</b>${show.sub ? ' · ' + esc(show.sub) : ''}` : esc(lastStatus || T('أرسل هدية لتُطبع بطاقتك VIP', 'Send a gift to get your VIP card'));
+  cnt.textContent = queue.length ? '⏳ ' + queue.length : (printed ? '🖨 ' + printed : '');
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function pump() {
+  if (cur || !queue.length) return; cur = queue.shift(); paintHud();
+  const j = cur, sp = queue.length > 8 ? .4 : queue.length > 3 ? .65 : 1;
+  await wait(j.img, 1500);
+  if (!bedSheet) newBlank(false);
+  const sheet = bedSheet, card = cardCanvas(j); sheet.card = card; sheet.insertBefore(card, sheet.scan); reveal(sheet, 0);
+  const PR = 2600 * sp, HOLD = 350 * sp, SL = 900 * sp, t0 = performance.now(); let spawned = false;
+  const jit = jitter(), rot = (Math.random() - .5) * 2;
+  (function f(n) {
+    const e = n - t0;
+    if (e < PR) { reveal(sheet, e / PR); }
+    else if (e < PR + HOLD) { reveal(sheet, 1); }
+    else if (e < PR + HOLD + SL) {
+      reveal(sheet, 1); const p = ease((e - PR - HOLD) / SL), arc = Math.sin(p * Math.PI) * -26;
+      setQuad(sheet, shiftQ(rotQ(lerpQ(BED, jit, p), rot * p), 0, arc));
+      if (!spawned && p > .35) { spawned = true; bedSheet = null; newBlank(true); }
+    } else { landTray(sheet, jit); printed++; cur = null; paintHud(); setTimeout(pump, 250 * sp); return; }
+    requestAnimationFrame(f);
+  })(t0);
+}
+const base = makeSheet(null); bedL.insertBefore(base, bedL.firstChild); setQuad(base, BED);   // ورقة ثابتة تغطي بطاقة الصورة الأصلية دائماً
+newBlank(false);
 
-/* ===== حركة طباعة واقعية: الورقة تُسحب من تحت الرأس، قاطع، ثم تنزلق وتسقط بالجاذبية ===== */
-const PC1=hom(240,260,Q1),PC3=hom(240,260,Q3),cl01=k=>Math.max(0,Math.min(1,k));let sA=0;
-const qd=(c,dx,dy,a)=>[[0,0],[240,0],[240,260],[0,260]].map(p=>{const x=p[0]-120,y=p[1]-130;return mp(c,120+dx+x*Math.cos(a)-y*Math.sin(a),130+dy+x*Math.sin(a)+y*Math.cos(a))});
-function star(X,Y,r,a){ov.save();ov.translate(X,Y);ov.fillStyle='rgba(0,0,0,.3)';ov.beginPath();ov.ellipse(2,4,r,r*.8,0,0,7);ov.fill();ov.rotate(a);const n=14;ov.beginPath();for(let i=0;i<n*2;i++){const g=i*Math.PI/n,rr=i%2?r*.62:r;ov.lineTo(Math.cos(g)*rr,Math.sin(g)*rr)}ov.closePath();
- const gr=ov.createRadialGradient(-r*.3,-r*.3,1,0,0,r);gr.addColorStop(0,'#f2f4f8');gr.addColorStop(1,'#7c818c');ov.fillStyle=gr;ov.fill();ov.strokeStyle='#2b2e36';ov.lineWidth=1;ov.stroke();ov.fillStyle='#1c1e25';ov.beginPath();ov.arc(0,0,r*.28,0,7);ov.fill();ov.restore()}
-const pile=[],oc=document.createElement('canvas');oc.width=480;oc.height=520;
-function renderPile(){const x=$('tc').getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,480,520);
- pile.forEach((p,i)=>{drawCard(oc,p.j,1,1);x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=16;x.shadowOffsetY=5;if(i<pile.length-1)x.filter='brightness('+(.6+.1*i)+')';x.translate((120+p.pose.dx)*2,(130+p.pose.dy)*2);x.rotate(p.pose.a);x.drawImage(oc,-240,-260);x.restore()})}
-const hs={v:-7,x:252,on:0};let HT={};
-function dc1(){if(!cur._d){drawCard($('cd'),cur,1,1);cur._d=1}}
-let scK='';function scrT(){const s=cur||queue[0],k=(cur?'c':'')+(s?s.n+'|'+s.g+'|'+(s.k||1):'')+'|'+queue.length;if(k!==scK){scK=k;scr()}}
-function frame(now){sortQ();const dt=Math.min(.05,(now-last)/1e3);last=now;machine.update(dt);phase=machine.phase;t=machine.elapsed;if(printer3d){if(cur&&cur.img&&cur._3dPhoto!==cur.img){printer3d.drawCard({name:cur.n,gift:cur.g,vip:/lion|gold|vip|أسد|ذهب/i.test(cur.g||'')||(cur.k||1)>=5,photo:cur.img});cur._3dPhoto=cur.img}printer3d.render({phase,t,speed:+$('sp').value,card:!!cur});}HT={v:-7,x:252,on:0,f:8};const cv=$('cd');
-if(!cur&&queue.length){cur=queue.shift();if(printer3d){printer3d.drawCard({name:cur.n,gift:cur.g,vip:/lion|gold|vip|أسد|ذهب/i.test(cur.g||'')||(cur.k||1)>=5,photo:cur.img});cur._3dCard=1}setPhase('print');used=true;cur.pose={dx:Math.random()*16-8,dy:Math.random()*8-4,a:Math.random()*.07-.035};cur.cyc=Math.max(3,Math.round(7.5/(+$('sp').value)));$('pt').style.display='block';cv.style.filter='drop-shadow(0 3px 4px #0006)';cv.style.zIndex=1}
-ov.clearRect(0,0,1402,1122);cv.style.display=cur?'block':'none';let vel=0,cutX=-99;
-if(cur){
- if(phase=='print'){const T=5/(+$('sp').value),rv=Math.min(1,t/T),se=260*ez(rv);vel=260*6*rv*(1-rv)/T;
-  drawCard(cv,cur,1,1,[[0,260-se,240,se+1]]);set(cv,240,260,qd(PC1,0,se-260,0));
-  HT.v=-7;HT.x=120+114*Math.sin(rv*Math.PI*2*cur.cyc);HT.on=rv<1?1:0;HT.f=26;tk+=dt;if(tk>.07){tk=0;sfx.tick()}
-  if(rv>=1){setPhase('cut');sfx.cut()}}
- else if(phase=='cut'){dc1();set(cv,240,260,qd(PC1,0,0,0));cutX=-18+270*ez(cl01(t/.55));if(t>.8){setPhase('feed');sfx.motor()}}
- else if(phase=='feed'){const A=900,t1=.29,d=t<t1?.5*A*t*t:.5*A*t1*t1+A*t1*(t-t1);vel=A*Math.min(t,t1);dc1();set(cv,240,260,qd(PC1,0,d,0));if(d>=80){setPhase('tip')}}
- else if(phase=='tip'){const k=Math.min(1,t/.85),g=Math.pow(k,1.8),S=qd(PC1,0,80,0),E=qd(PC3,cur.pose.dx,cur.pose.dy,cur.pose.a),sw=Math.sin(k*4)*5*(1-k),pt=Math.sin(Math.PI*k);
-  const P=S.map((s,i)=>[s[0]+(E[i][0]-s[0])*g+sw,s[1]+(E[i][1]-s[1])*g+(i<2?-6:14)*pt]);
-  cv.style.filter='drop-shadow(0 '+(3+(1-k)*12)+'px '+(4+(1-k)*8)+'px rgba(0,0,0,'+(.3+.3*k)+'))';dc1();set(cv,240,260,P);vel=40*(1-k);
-  if(k>=1){setPhase('land');sfx.thud()}}
- else if(phase=='land'){const e=Math.exp(-t*10);cv.style.filter='drop-shadow(0 3px 4px rgba(0,0,0,.6))';dc1();set(cv,240,260,qd(PC3,cur.pose.dx,cur.pose.dy+7*e,cur.pose.a*(1+.5*e)));
-  if(t>.4){pile.push({j:cur,pose:cur.pose});if(pile.length>4)pile.shift();renderPile();$('gl').style.display='block';cv.style.filter='none';cur=null;setPhase('idle')}}}
-sA+=vel*dt/8;[10,120,230].forEach(x=>{const P=mp(PC1,x,32),B=mp(PC1,x,-7);ov.strokeStyle='#23262e';ov.lineWidth=5;ov.lineCap='round';ov.beginPath();ov.moveTo(B[0],B[1]);ov.lineTo(P[0],P[1]);ov.stroke();star(P[0],P[1],11,sA+x)});
-const hk=Math.min(1,dt*HT.f);hs.v+=(HT.v-hs.v)*hk;hs.x+=(HT.x-hs.x)*hk;hs.on=HT.on;head(PC1,hs.v,hs.x,hs.on,cutX);
-scrT();requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
-
-/* TikPlay live gifts: connected through the deployed TikPlay server WebSocket. */
-(function(){
-const g=i=>document.getElementById(i);
-let ws=null,want=false,retry=0,timer=null,wl=null,seen=0;g('lc').dataset.want='0';
-const ST=t=>g('ls').textContent=t;
-const LS={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-
-const UP=new URLSearchParams(location.search);g('lu').value=(UP.get('u')||LS.get('tp_u')||'').replace(/^@/,'');
-const SEEN=new Set();
-function log(s){const p=g('lg');p.textContent=(s+'\n'+p.textContent).slice(0,3000)}
-function mapGift(name,dia){const n=(name||'').toLowerCase();
- if(n.includes('finger heart'))return '🫰 Finger Heart';
- if(n.includes('rose'))return '🌹 Rose';
- if(n.includes('lion'))return '🦁 Lion';
- if(n.includes('heart'))return '❤️ Heart';
- if(dia>=1000)return '🦁 Lion';
- if(dia>=100)return '👑 Gold';
- if(dia>=5)return '❤️ Heart';
- return '🌹 Rose'}
-const SK={};
-function onGift(d){
- const u=d.user||{},gd=d.giftDetails||d.gift||d.extendedGiftInfo||{};
- const name=(d.n||u.nickname||u.uniqueId||d.nickname||d.uniqueId||'Guest')+'';
- const gname=d.giftName||gd.giftName||gd.name||gd.gift_name||'';
- const dia=+(d.diamonds??d.diamondCount??gd.diamondCount??gd.diamond_count??0);
- let cnt=1;const rc=+(d.repeatCount??d.count??0);
- const gt=d.giftType??gd.giftType;
- if(gt!==undefined&&gt!==null&&+gt!==1){cnt=Math.max(1,rc)}
- else if(rc>0){const key=(d.userId||u.userId||u.uniqueId||name)+'|'+(d.giftId??gname),prev=SK[key]||0;
-  cnt=rc>prev?rc-prev:(rc===prev?0:rc);SK[key]=d.repeatEnd?0:rc}
- if(cnt<=0)return;
- const pic=d.img||d.profilePictureUrl||((u.profilePicture&&(u.profilePicture.urls&&u.profilePicture.urls[0]||u.profilePicture.url))||u.avatarUrl||'');
- addGift(name.slice(0,30),mapGift(gname,dia),dia,cnt,pic);seen++;ST('🔴 '+pT(32)+': '+seen)}
-function handle(x){
- if(!x||typeof x!=='object')return;
- const eventType=String(x.type||x.event||x.messageType||'').toLowerCase();
- if(eventType==='game-settings'){applyRoomSettings(x.settings||(x.data&&x.data.settings));return}
- const mid=x.msgId||(x.data&&x.data.msgId);if(mid){if(SEEN.has(mid))return;SEEN.add(mid);if(SEEN.size>600)SEEN.delete(SEEN.values().next().value)}
- const t=String(x.type||x.event||x.messageType||x.method||x.name||'').toLowerCase();
- const d=x.data||x.payload||x;
- if(t==='hello'){applyRoomSettings(x.gameSettings||(x.data&&x.data.gameSettings));onHello(x);
-  ST(x.fake?'⚠️ '+pT(30):'🟢 '+pT(31));
-  return;
- }
- if(t==='status'){ST('⚠️ '+String(x.message||'').slice(0,120));return}
- if(g('lg').style.display!=='none')log((t||'?')+' '+JSON.stringify(d).slice(0,160));
- if(t==='gift'||/gift/.test(t)||(!t&&d&&d.giftId!==undefined))onGift(d);
- else if(/chat|comment/.test(t))onChat(d);
- else if(/like/.test(t))onLike(d);
- else if(/roomuser|room_user|viewer/.test(t))onViewers(d);
- else if(/follow/.test(t))onFollow(d);
- else if(/share/.test(t))onShare(d);
- else if(t==='social'){const l=String(d.displayType||d.label||'');if(/follow/i.test(l))onFollow(d);else if(/share/i.test(l))onShare(d)}}
-function open(){
- g('lc').dataset.want=want?'1':'0';ST(pT(26));
- if(location.protocol==='file:'){ST('⚠️ '+pT(27));want=false;g('lc').dataset.want='0';g('lc').textContent='🔴 '+pT(16);return}
- const scheme=location.protocol==='https:'?'wss:':'ws:',u=g('lu').value.trim().replace(/^@/,''),qs=new URLSearchParams();
- if(u){qs.set('u',u);LS.set('tp_u',u)}if(UP.get('k'))qs.set('k',UP.get('k'));
- try{ws=new WebSocket(scheme+'//'+location.host+'/live'+(qs.set('g','printer-studio'),'?'+qs))}catch(e){ST('⚠️ '+pT(28)+': '+e.message);return}
- ws.onopen=()=>{retry=0;setLive(true);ST('🟢 '+pT(33))};
- ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){if(g('lg').style.display!=='none')log('raw: '+String(ev.data).slice(0,160));return}
-  (Array.isArray(m)?m:(m&&Array.isArray(m.messages)?m.messages:[m])).forEach(handle)};
- ws.onerror=()=>ST('⚠️ '+pT(29));
- ws.onclose=e=>{setLive(false);ws=null;if(!want){ST(pT(24));return}
-  const wait=Math.min(15,2+retry++*3);ST('⚠️ '+pT(34)+' ('+e.code+') — '+pT(35)+' '+wait+' '+pT(36));timer=setTimeout(open,wait*1000)}}
-async function keepAwake(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}}
-g('lc').onclick=()=>{
- if(want){want=false;g('lc').dataset.want='0';clearTimeout(timer);if(ws)ws.close();g('lc').textContent='🔴 '+pT(16);ST(pT(24));return}
- want=true;g('lc').dataset.want='1';seen=0;g('lc').textContent='⏹ '+pT(17);keepAwake();open()};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&want)keepAwake()});
-if(BROADCAST_MODE&&!DEMO_URL&&UP.get('u')){want=true;keepAwake();open();}
-g('ld').onclick=()=>{const p=g('lg');p.style.display=p.style.display==='none'?'block':'none'};
-g('lh').onclick=()=>{g('ctl').style.display='none';g('lo').style.display='block'};
-g('lo').onclick=()=>{document.body.classList.remove('broadcast');g('ctl').style.display='flex';g('lo').style.display='none';fit()};
-})();
-const pl=$('plang');P_CODES.forEach((code,i)=>{const o=document.createElement('option');o.value=code;o.textContent=P_LANGS[code][0];pl.appendChild(o)});pl.value=pLocale;pl.onchange=()=>{pLocale=pl.value;try{localStorage.setItem('tp_lang',pLocale)}catch(e){}applyPrinterLang()};applyPrinterLang();
-</script></body></html>
+/* ---------- الأحداث الحقيقية ---------- */
+const lastChat = {}, nm = e => e.nickname || e.uniqueId || '?';
+TikPlay.start({
+  gift: e => {
+    const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (d < MIN) return;
+    const q = Number(e.repeatCount) > 1 ? ' ×' + e.repeatCount : '';
+    enqueue({ kind: 'gift', name: nm(e), url: e.profilePictureUrl, d, sub: (e.giftName || '') + q + ' · 💎 ' + d });
+  },
+  follow: e => { if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), url: e.profilePictureUrl, d: 0, sub: T('متابعة جديدة ❤', 'New follower ❤') }); },
+  share: e => { if (WANT.share) enqueue({ kind: 'share', name: nm(e), url: e.profilePictureUrl, d: 0, sub: T('شارك البث', 'Shared the live') }); },
+  chat: e => {
+    if (!WANT.chat || !e.comment) return; const k = e.uniqueId || e.nickname, now = Date.now();
+    if (lastChat[k]) return; lastChat[k] = now;
+    enqueue({ kind: 'chat', name: nm(e), url: e.profilePictureUrl, d: 0, sub: String(e.comment).slice(0, 28) });
+  },
+  status: t => { lastStatus = t; if (!cur) paintHud(); }
+});
+paintHud();
+</script>
+</body>
+</html>
