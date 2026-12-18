@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/multilingual-support
+      - feature/live-game-activation
   pull_request:
     branches:
       - main
