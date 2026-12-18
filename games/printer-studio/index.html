@@ -338,8 +338,8 @@ function renderPile(){const x=$('tc').getContext('2d');x.setTransform(1,0,0,1,0,
 const hs={v:-7,x:252,on:0};let HT={};
 function dc1(){if(!cur._d){drawCard($('cd'),cur,1,1);cur._d=1}}
 let scK='';function scrT(){const s=cur||queue[0],k=(cur?'c':'')+(s?s.n+'|'+s.g+'|'+(s.k||1):'')+'|'+queue.length;if(k!==scK){scK=k;scr()}}
-function frame(now){sortQ();const dt=Math.min(.05,(now-last)/1e3);last=now;machine.update(dt);phase=machine.phase;t=machine.elapsed;if(printer3d)printer3d.render({phase,t,speed:+$('sp').value,card:!!cur});HT={v:-7,x:252,on:0,f:8};const cv=$('cd');
-if(!cur&&queue.length){cur=queue.shift();if(printer3d){printer3d.drawCard({name:cur.n,gift:cur.g,vip:/lion|gold|vip|أسد|ذهب/i.test(cur.g||'')||(cur.k||1)>=5});cur._3dCard=1}setPhase('print');used=true;cur.pose={dx:Math.random()*16-8,dy:Math.random()*8-4,a:Math.random()*.07-.035};cur.cyc=Math.max(3,Math.round(7.5/(+$('sp').value)));$('pt').style.display='block';cv.style.filter='drop-shadow(0 3px 4px #0006)';cv.style.zIndex=1}
+function frame(now){sortQ();const dt=Math.min(.05,(now-last)/1e3);last=now;machine.update(dt);phase=machine.phase;t=machine.elapsed;if(printer3d){if(cur&&cur.img&&cur._3dPhoto!==cur.img){printer3d.drawCard({name:cur.n,gift:cur.g,vip:/lion|gold|vip|أسد|ذهب/i.test(cur.g||'')||(cur.k||1)>=5,photo:cur.img});cur._3dPhoto=cur.img}printer3d.render({phase,t,speed:+$('sp').value,card:!!cur});}HT={v:-7,x:252,on:0,f:8};const cv=$('cd');
+if(!cur&&queue.length){cur=queue.shift();if(printer3d){printer3d.drawCard({name:cur.n,gift:cur.g,vip:/lion|gold|vip|أسد|ذهب/i.test(cur.g||'')||(cur.k||1)>=5,photo:cur.img});cur._3dCard=1}setPhase('print');used=true;cur.pose={dx:Math.random()*16-8,dy:Math.random()*8-4,a:Math.random()*.07-.035};cur.cyc=Math.max(3,Math.round(7.5/(+$('sp').value)));$('pt').style.display='block';cv.style.filter='drop-shadow(0 3px 4px #0006)';cv.style.zIndex=1}
 ov.clearRect(0,0,1402,1122);cv.style.display=cur?'block':'none';let vel=0,cutX=-99;
 if(cur){
  if(phase=='print'){const T=5/(+$('sp').value),rv=Math.min(1,t/T),se=260*ez(rv);vel=260*6*rv*(1-rv)/T;
