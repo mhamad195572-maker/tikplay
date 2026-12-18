@@ -15,7 +15,7 @@
   <div class="dash" id="dash" hidden>
     <div class="wide" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
       <div><h1 style="font-size:30px" id="hello"></h1><div class="mu" id="email"></div></div>
-      <div class="row" style="display:flex;gap:8px"><a class="btn ghost sm" id="adminLink" href="/admin" hidden data-ar="لوحة الإدارة" data-en="Admin">لوحة الإدارة</a><button class="btn ghost sm" id="logout" data-ar="خروج" data-en="Log out">خروج</button></div>
+      <div class="row" style="display:flex;gap:8px"><a class="btn ghost sm" id="adminLink" href="/admin" hidden data-ar="لوحة الإدارة" data-en="Admin">لوحة الإدارة</a><a class="btn ghost sm" id="printerAdminLink" href="/games/printer-studio/?mode=admin&demo=1" hidden data-ar="🖨 إدارة الطابعة" data-en="🖨 Printer admin">🖨 إدارة الطابعة</a><button class="btn ghost sm" id="logout" data-ar="خروج" data-en="Log out">خروج</button></div>
     </div>
     <div class="warn wide" id="banner" hidden></div>
 
@@ -36,7 +36,7 @@
 
     <section class="card wide" id="game-links-section">
       <h3 data-ar="روابط الألعاب" data-en="Game links">روابط الألعاب</h3>
-      <p data-ar="على التليفون: اضغط «🎥 مع كاميرتي» ليظهر وجهك واللعبة فوقه (أو «📱 افتح على التليفون» لخلفية عادية) ثم ابدأ بث تيك توك بخيار Mobile gaming. الروابط خاصة بك فلا تشاركها." data-en="On your phone: tap “🎥 With my camera” to show your face with the game over it (or “📱 Open on phone” for a plain background), then go live on TikTok with Mobile gaming. These links are private, don't share them.">على التليفون: اضغط «🎥 مع كاميرتي» ليظهر وجهك واللعبة فوقه (أو «📱 افتح على التليفون» لخلفية عادية) ثم ابدأ بث تيك توك بخيار Mobile gaming. الروابط خاصة بك فلا تشاركها.</p>
+      <p data-ar="على التليفون: اضغط «📱 افتح على التليفون» لتظهر اللعبة وحدها بملء الشاشة، ثم ابدأ بث تيك توك بخيار Mobile gaming. الروابط خاصة بك فلا تشاركها." data-en="On your phone: tap “📱 Open on phone” to show the game alone, full screen, then go live on TikTok with Mobile gaming. These links are private, don't share them.">على التليفون: اضغط «📱 افتح على التليفون» لتظهر اللعبة وحدها بملء الشاشة، ثم ابدأ بث تيك توك بخيار Mobile gaming. الروابط خاصة بك فلا تشاركها.</p>
       <div id="links" style="margin-top:8px"></div>
       <div class="row" style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span class="mu" data-ar="مفتاحك:" data-en="Your key:">مفتاحك:</span><span class="mono" id="keyMask"></span>
@@ -75,7 +75,7 @@
 
   function paint() {
     $('#dash').hidden = false;
-    $('#hello').textContent = t('أهلاً، ', 'Hi, ') + u.name; $('#email').textContent = u.email; $('#adminLink').hidden = !u.isAdmin;
+    $('#hello').textContent = t('أهلاً، ', 'Hi, ') + u.name; $('#email').textContent = u.email; $('#adminLink').hidden = !u.isAdmin; $('#printerAdminLink').hidden = !u.isAdmin;
     const e = u.entitlement, until = e.until ? S.dateStr(e.until) : '';
     const pill = $('#planPill'); pill.className = 'pillst ' + (e.active ? 'ok' : 'bad');
     const names = { monthly: t('شهري', 'Monthly'), yearly: t('سنوي', 'Yearly') };
@@ -122,10 +122,8 @@
       const link = () => `${location.origin}${g.url}?u=${encodeURIComponent(u.tiktokUser)}&k=${encodeURIComponent(u.overlayKey)}&lang=${encodeURIComponent(S.lang())}`;
       const ph = S.el('button', 'btn sm', t('📱 افتح على التليفون', '📱 Open on phone')); ph.disabled = !u.tiktokUser || locked;
       ph.onclick = () => { window.open(link() + '&bg=1', '_blank', 'noopener'); };   // خلفية ظاهرة لمشاركة شاشة التليفون
-      const cm = S.el('button', 'btn sm', t('🎥 مع كاميرتي', '🎥 With my camera')); cm.disabled = !u.tiktokUser || locked;
-      cm.onclick = () => { window.open(link() + '&cam=1', '_blank', 'noopener'); };   // الكاميرا الأمامية خلف اللعبة
       if (locked) acts.append(S.el('span', 'lock', '🔒 ' + t('للمشتركين', 'Paid plan')));
-      acts.append(demo, ph, cm); row.append(l, acts); box.appendChild(row);
+      acts.append(demo, ph); row.append(l, acts); box.appendChild(row);
     });
   }
   $('#ttSave').onclick = async () => {
