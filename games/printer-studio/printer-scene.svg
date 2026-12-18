@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1402 1122" role="img" aria-labelledby="title desc">
+<title id="title">TikPlay Printer Studio</title><desc id="desc">A purpose-built digital printer stage with a transparent acrylic output tray, paper roll, precision rail, print head and neon TikPlay studio lighting.</desc>
+<defs>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#080817"/><stop offset=".58" stop-color="#17102b"/><stop offset="1" stop-color="#090711"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#7c2d91" stop-opacity=".55"/><stop offset="1" stop-color="#35105d" stop-opacity="0"/></radialGradient>
+ <linearGradient id="desk" x2="0" y2="1"><stop stop-color="#5a3b54"/><stop offset=".12" stop-color="#24192c"/><stop offset="1" stop-color="#09070e"/></linearGradient>
+ <linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8f6ff"/><stop offset=".18" stop-color="#bfc3d1"/><stop offset=".38" stop-color="#333746"/><stop offset=".58" stop-color="#111522"/><stop offset=".82" stop-color="#555b6b"/><stop offset="1" stop-color="#151824"/></linearGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f8fbff"/><stop offset=".18" stop-color="#8f9baa"/><stop offset=".42" stop-color="#252d3b"/><stop offset=".62" stop-color="#0b1019"/><stop offset=".82" stop-color="#7b8491"/><stop offset="1" stop-color="#dce4ef"/></linearGradient>
+ <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#f0eef2"/><stop offset="1" stop-color="#c9c7d0"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dffaff" stop-opacity=".5"/><stop offset=".28" stop-color="#9ad7ff" stop-opacity=".12"/><stop offset=".72" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#a8e8ff" stop-opacity=".28"/></linearGradient>
+ <linearGradient id="neon" x2="1"><stop stop-color="#25f4ee"/><stop offset=".48" stop-color="#a855f7"/><stop offset="1" stop-color="#ff2ca8"/></linearGradient>
+ <linearGradient id="pink" x2="0" y2="1"><stop stop-color="#ff62d1"/><stop offset="1" stop-color="#a90078"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="glow"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="vents" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M4 3v12" stroke="#080b13" stroke-width="4"/><path d="M5 3v12" stroke="#8993a5" stroke-opacity=".4"/></pattern>
+</defs>
+<!-- Studio shell: all elements are native vector geometry, not a flattened background photo. -->
+<rect width="1402" height="1122" fill="url(#wall)"/>
+<ellipse cx="705" cy="320" rx="680" ry="410" fill="url(#halo)"/>
+<g opacity=".65"><path d="M0 0h1402v34H0z" fill="#060610"/><path d="M0 0v620M1402 0v620" stroke="#211635" stroke-width="16"/>
+ <path d="M24 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="8"/><path d="M65 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="3"/><path d="M106 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="3"/><path d="M147 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="3"/><path d="M188 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="8"/><path d="M229 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="3"/><path d="M270 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="3"/><path d="M311 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="3"/><path d="M352 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="8"/><path d="M393 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="3"/><path d="M434 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="3"/><path d="M475 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="3"/><path d="M516 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="8"/><path d="M557 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="3"/><path d="M598 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="3"/><path d="M639 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="3"/><path d="M680 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="8"/><path d="M721 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="3"/><path d="M762 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="3"/><path d="M803 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="3"/><path d="M844 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="8"/><path d="M885 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="3"/><path d="M926 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="3"/><path d="M967 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="3"/><path d="M1008 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="8"/><path d="M1049 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="3"/><path d="M1090 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="3"/><path d="M1131 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="3"/><path d="M1172 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="8"/><path d="M1213 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="3"/><path d="M1254 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="3"/><path d="M1295 0v510" stroke="#25f4ee" stroke-opacity=".14" stroke-width="3"/><path d="M1336 0v510" stroke="#291a43" stroke-opacity=".14" stroke-width="8"/><path d="M1377 0v510" stroke="#a855f7" stroke-opacity=".22" stroke-width="3"/>
+</g>
+<path d="M0 510Q700 450 1402 510V850H0Z" fill="#0c0a17" opacity=".45"/>
+<!-- Back neon sign -->
+<g filter="url(#glow)" opacity=".92"><path d="M410 235h580" stroke="url(#neon)" stroke-width="8" stroke-linecap="round" opacity=".5"/><text x="700" y="214" text-anchor="middle" font-family="Arial,sans-serif" font-size="94" font-weight="900" fill="url(#neon)" stroke="#fff" stroke-opacity=".18" stroke-width="2">TikPlay</text><path d="M656 130l22-28 22 28-22 26z" fill="none" stroke="#ffd45c" stroke-width="8"/><path d="M678 155v22m-28-12h56" stroke="#ffd45c" stroke-width="7" stroke-linecap="round"/></g>
+<g opacity=".55"><rect x="1065" y="190" width="150" height="180" rx="14" fill="#34264e" stroke="#8c6ba7" stroke-width="8"/><rect x="1088" y="216" width="104" height="95" rx="8" fill="#11101c"/><path d="M1098 330h82" stroke="#b48bce" stroke-width="6"/></g>
+<!-- Worktop and floor -->
+<path d="M0 760Q700 705 1402 760V1122H0Z" fill="url(#desk)"/>
+<path d="M0 785Q700 735 1402 785" fill="none" stroke="#ff4ac8" stroke-opacity=".25" stroke-width="5"/>
+<ellipse cx="705" cy="1000" rx="630" ry="95" fill="#000" opacity=".62" filter="url(#shadow)"/>
+<!-- Main printer chassis -->
+<path d="M155 570Q175 545 220 545H1182Q1220 545 1244 582L1300 860Q1305 895 1265 908H145Q105 900 112 860Z" fill="#090b13" stroke="#05060b" stroke-width="20"/>
+<path d="M170 580Q188 557 228 557H1173Q1204 557 1220 590L1260 842Q1268 872 1232 880H180Q144 875 151 842Z" fill="url(#body)" stroke="#8d94a6" stroke-width="5"/>
+<path d="M182 606H1216l30 213H153Z" fill="#111522" stroke="#dce3f0" stroke-opacity=".22" stroke-width="4"/>
+<path d="M205 625H1190" stroke="#25f4ee" stroke-opacity=".7" stroke-width="5" filter="url(#glow)"/>
+<!-- left/right service housings -->
+<path d="M190 570h175v92H170z" fill="url(#metal)" stroke="#0a0c14" stroke-width="8"/>
+<path d="M1035 565h160l35 104h-185z" fill="url(#metal)" stroke="#090b12" stroke-width="8"/>
+<path d="M205 584h135v12H205zm0 22h135v6H205zM1060 585h118v9h-118z" fill="#202638"/>
+<circle cx="1135" cy="712" r="20" fill="url(#pink)" stroke="#ffb5ec" stroke-width="4" filter="url(#glow)"/>
+<!-- roll cradle and paper roll -->
+<g>
+ <path d="M450 490h500v86H450z" fill="#090c14" stroke="#626b7d" stroke-width="8"/>
+ <rect x="500" y="356" width="430" height="190" rx="84" fill="#080a10" stroke="#05060b" stroke-width="12"/>
+ <rect x="514" y="344" width="402" height="178" rx="82" fill="url(#paper)" stroke="#fff" stroke-width="5"/>
+ <ellipse cx="715" cy="345" rx="201" ry="28" fill="#fff" opacity=".8"/>
+ <ellipse cx="715" cy="345" rx="28" ry="15" fill="#c7c5cf" stroke="#777b88" stroke-width="5"/>
+ <path d="M520 470q190 28 390 0" fill="none" stroke="#c6c4ce" stroke-width="3"/>
+ <path d="M485 522h460" stroke="#111723" stroke-width="16"/>
+ <path d="M500 530h430" stroke="#c4cbd7" stroke-width="4"/>
+</g>
+<!-- precision transport rail -->
+<g>
+ <path d="M385 510H1017" stroke="#05070c" stroke-width="36" stroke-linecap="round"/>
+ <path d="M385 502H1017" stroke="url(#metal)" stroke-width="24" stroke-linecap="round"/>
+ <path d="M390 495H1012" stroke="#fff" stroke-opacity=".8" stroke-width="4" stroke-linecap="round"/>
+ <path d="M400 523H1000" stroke="#080c15" stroke-width="8"/>
+ <g fill="#242b37" stroke="#c5ccd8" stroke-width="4"><circle cx="400" cy="510" r="12"/><circle cx="1000" cy="510" r="12"/></g>
+</g>
+<!-- paper feed platform; dynamic paper/card is rendered by the game's canvas above this scene -->
+<path d="M480 780L950 800L1008 1045L435 1016Z" fill="#070a12" stroke="#080b12" stroke-width="24"/>
+<path d="M500 774L929 791L980 1028L466 1006Z" fill="url(#metal)" stroke="#bfc7d4" stroke-width="6"/>
+<path d="M515 790L914 806L955 1007L488 988Z" fill="url(#paper)" stroke="#fff" stroke-width="4"/>
+<path d="M526 802L902 816" stroke="#d3d1d8" stroke-width="3"/>
+<!-- lower transparent collection tray -->
+<g>
+ <path d="M310 900L1080 920L1020 1090L370 1070Z" fill="#050911" opacity=".65" stroke="#02040a" stroke-width="18"/>
+ <path d="M330 884L1072 902L1020 1070L380 1053Z" fill="url(#glass)" stroke="#a9eaff" stroke-opacity=".72" stroke-width="12"/>
+ <path d="M330 884L380 1053L1020 1070L1072 902" fill="none" stroke="#d8f8ff" stroke-opacity=".75" stroke-width="8"/>
+ <path d="M348 900L1054 917M390 1040L1010 1057" stroke="#fff" stroke-opacity=".4" stroke-width="4"/>
+ <path d="M380 1053L395 1068M1020 1070L1005 1087" stroke="#25f4ee" stroke-opacity=".55" stroke-width="8" filter="url(#glow)"/>
+</g>
+<!-- side status screen -->
+<g transform="translate(185 565) rotate(-8 92 62)">
+ <rect x="0" y="0" width="184" height="126" rx="18" fill="#070910" stroke="#aab4c6" stroke-width="7"/>
+ <rect x="10" y="10" width="164" height="106" rx="10" fill="#080d24"/>
+ <path d="M28 34h128" stroke="#25f4ee" stroke-width="3" opacity=".7"/>
+ <text x="92" y="62" text-anchor="middle" font-family="Arial" font-size="17" fill="#7cf9e8">READY TO PRINT</text>
+ <text x="92" y="90" text-anchor="middle" font-family="Arial" font-size="13" fill="#aeb6d1">QUEUE  ·  0</text>
+</g>
+<!-- fasteners, vents, indicator strips -->
+<g fill="#aab3c2" stroke="#202633" stroke-width="5"><circle cx="220" cy="852" r="10"/><circle cx="1180" cy="852" r="10"/><circle cx="270" cy="610" r="7"/><circle cx="1130" cy="610" r="7"/></g>
+<path d="M250 875h180m540 0h160" stroke="#25f4ee" stroke-width="6" stroke-linecap="round" opacity=".65" filter="url(#glow)"/>
+<path d="M210 700h120v55H210zM1080 700h110v55h-110z" fill="url(#vents)" opacity=".8"/>
+<!-- edge lighting -->
+<path d="M140 890H1260" stroke="#ff2ca8" stroke-opacity=".32" stroke-width="7" filter="url(#glow)"/>
+<rect width="1402" height="1122" fill="none" stroke="#070510" stroke-width="26"/>
+</svg>
