@@ -72,9 +72,10 @@ const $ = id => document.getElementById(id), stage = $('stage'), trayL = $('tray
 
 /* ---------- ملاءمة المشهد للشاشة ---------- */
 function fit() {
-  const W = innerWidth, H = innerHeight, mode = S.fit === 'auto' ? (W / H < .85 ? 'cover' : 'contain') : S.fit;
+  const W = innerWidth, H = innerHeight, mode = S.fit === 'auto' ? (W / H < .85 ? 'wide' : 'contain') : S.fit;
   let sc, tx, ty;
   if (mode === 'cover') { sc = Math.max(W / 1199, H / 1312); tx = Math.min(0, Math.max(W - 1199 * sc, W / 2 - 600 * sc)); ty = Math.min(0, (H - 1312 * sc) / 2); }
+  else if (mode === 'wide') { sc = Math.max(W / 860, Math.min(W / 1199, H / 1312)); tx = W / 2 - 600 * sc; ty = Math.max(0, (H - 1312 * sc) / 2); }
   else { sc = Math.min(W / 1199, H / 1312); tx = (W - 1199 * sc) / 2; ty = (H - 1312 * sc) / 2; }
   stage.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; $('blur').style.display = mode === 'cover' ? 'none' : '';
 }
@@ -256,21 +257,24 @@ function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 let lastT = performance.now();
 function fxFrame(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; fg.clearRect(0, 0, 1199, 1312);
-  FX.y += ((FX.on ? FX.ty : -70) - FX.y) * Math.min(1, dt * 10); if (FX.on) FX.x = FX.tx;
+  FX.y += ((FX.on ? FX.ty : -70) - FX.y) * Math.min(1, dt * 10); if (FX.on) { if (!FX.was) FX.x = FX.tx; else FX.x += (FX.tx - FX.x) * Math.min(1, dt * 16); } FX.was = FX.on;
   if (FX.y > -34) {
-    const g = fg, col = LASER[S.laser] || LASER.red, y = FX.y, P = mapPt, a0 = P(0, y), a1 = P(600, y), sc = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 600, lift = 46 * sc, th = 20 * sc;
+    const g = fg, col = LASER[S.laser] || LASER.red, y = FX.y, P = mapPt, a0 = P(0, y), a1 = P(600, y), sc = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 600, lift = 22 * sc, th = 18 * sc;
     g.save(); g.beginPath(); g.rect(0, 522, 1199, 800); g.clip();
     const L = P(-75, y), R = P(675, y);
     // ظل الجسر على الورقة
     const s0 = P(-20, y + 10), s1 = P(620, y + 10), s2 = P(620, y + 46), s3 = P(-20, y + 46);
     g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.moveTo(...s0); g.lineTo(...s1); g.lineTo(...s2); g.lineTo(...s3); g.fill();
+    // سكّتان جانبيتان ثابتتان يسير عليهما الجسر (حتى لا يبدو معلّقاً في الهواء)
+    g.save(); g.globalAlpha = .55; for (const e of [L, R]) { const t0 = P(e === L ? -75 : 675, 0), t1 = P(e === L ? -75 : 675, 800); const rg = g.createLinearGradient(e[0] - 7 * sc, 0, e[0] + 7 * sc, 0); rg.addColorStop(0, '#1a1d26'); rg.addColorStop(.5, '#7e8798'); rg.addColorStop(1, '#14161d'); g.fillStyle = rg; g.beginPath(); g.moveTo(t0[0] - 7 * sc, t0[1]); g.lineTo(t0[0] + 7 * sc, t0[1]); g.lineTo(t1[0] + 9 * sc, t1[1]); g.lineTo(t1[0] - 9 * sc, t1[1]); g.fill(); } g.restore();
     // قضيب الجسر
     const bg = g.createLinearGradient(0, L[1] - lift - th, 0, L[1] - lift + th); bg.addColorStop(0, '#59606e'); bg.addColorStop(.35, '#eef2fa'); bg.addColorStop(.6, '#9aa3b4'); bg.addColorStop(1, '#2d323d');
     g.fillStyle = bg; g.beginPath(); g.moveTo(L[0], L[1] - lift - th); g.lineTo(R[0], R[1] - lift - th); g.lineTo(R[0], R[1] - lift + th); g.lineTo(L[0], L[1] - lift + th); g.fill();
     g.strokeStyle = '#0008'; g.lineWidth = 1.5; g.stroke();
     for (const e of [L, R]) { g.fillStyle = '#1b1f29'; rr(g, e[0] - 15 * sc, e[1] - lift - th * 1.7, 30 * sc, th * 3.4 + lift * .9, 5 * sc); g.fill(); g.fillStyle = col; g.fillRect(e[0] - 3 * sc, e[1] - lift - th * 1.2, 6 * sc, 5 * sc); }
     // الرأس
-    const hp = P(FX.x, y), hx = hp[0], hy = hp[1] - lift, w = 104 * sc, h = 78 * sc;
+    const hp = P(FX.x, y), hx = hp[0], hy = hp[1] - lift; { const sg2 = g.createRadialGradient(hp[0], hp[1] + 4 * sc, 0, hp[0], hp[1] + 4 * sc, 60 * sc); sg2.addColorStop(0, 'rgba(0,0,0,.38)'); sg2.addColorStop(1, 'transparent'); g.fillStyle = sg2; g.fillRect(hp[0] - 62 * sc, hp[1] - 40 * sc, 124 * sc, 92 * sc); }
+    const w = 104 * sc, h = 78 * sc;
     g.save(); g.shadowColor = '#000a'; g.shadowBlur = 14; const bd = g.createLinearGradient(hx - w / 2, hy - h, hx + w / 2, hy + h / 2); bd.addColorStop(0, '#454d60'); bd.addColorStop(.5, '#1a1e2a'); bd.addColorStop(1, '#0b0d14');
     g.fillStyle = bd; rr(g, hx - w / 2, hy - h * .75, w, h, 9 * sc); g.fill(); g.restore();
     g.fillStyle = '#ffffff30'; rr(g, hx - w / 2 + 5 * sc, hy - h * .75 + 4 * sc, w - 10 * sc, 7 * sc, 3 * sc); g.fill();
