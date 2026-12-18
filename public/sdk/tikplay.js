@@ -88,6 +88,7 @@
   function start(h) {
     h = h || {};
     function dispatch(m) {
+      if (m && m.type === 'game-control' && m.action === 'restart') { location.reload(); return; }
       if (h.any) h.any(m);
       var fn = ({ hello: h.hello, status: h.status && function (x) { h.status(x.message); }, chat: h.chat, gift: h.gift, follow: h.follow, share: h.share,
         like: h.like, viewers: h.viewers, leaderboard: h.leaderboard && function (x) { h.leaderboard(x.leaderboard); }, 'rule-action': h.action,

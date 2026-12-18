@@ -52,11 +52,18 @@ try {
   assert.equal(health.ok, true);
   assert.equal(health.fake, true);
 
-  for (const route of ['/', '/games', '/login', '/signup', '/account', '/admin', '/control-center', '/workspace', '/legal', '/games/printer-studio/']) {
+  for (const route of ['/', '/games', '/login', '/signup', '/account', '/admin', '/control-center', '/workspace', '/live-control', '/legal', '/games/printer-studio/']) {
     const response = await fetch(base + route, { redirect: 'manual' });
     assert.equal(response.status, 200, route + ' should load');
     const html = await response.text();
     assert.ok(html.length > 100, route + ' should return page content');
+    if (route === '/live-control') {
+      assert.ok(html.includes('id="connect"') && html.includes('id="pause"') && html.includes('id="end"'), 'mobile LIVE control room should expose real session controls');
+      assert.ok(html.includes('id="startSim"') && html.includes("fetch('/health'"), 'simulator start must verify server simulation mode');
+      assert.ok(html.includes('id="restart"') && html.includes('id="hostMessage"') && html.includes('id="message"'), 'restart and host message controls should be present');
+      assert.ok(html.includes('id="settings"') && html.includes('data-event-filter="gift"'), 'live control room should expose event display settings');
+      assert.ok(html.includes('id="giftSound"') && html.includes('id="keepAwake"') && html.includes('id="clearFeed"'), 'device notification and feed controls should be present');
+    }
     if (route === '/workspace') {
       assert.ok(html.includes('id="connectBtn"') && html.includes('id="gameList"'), 'workspace should expose live and catalog controls');
       assert.ok(html.includes('id="pauseBtn"') && html.includes("nextPaused?'pause':'resume'"), 'workspace should expose real pause/resume controls');
@@ -74,6 +81,8 @@ try {
   const denied = await fetch(base + '/api/state');
   assert.equal(denied.status, 401, 'admin API must reject requests without key');
   const headers = { 'x-access-key': key };
+  const deniedControl = await fetch(base + '/api/control?user=ci_demo_room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'restart' }) });
+  assert.equal(deniedControl.status, 401, 'room controls must reject unauthenticated requests');
   const connectRoom = await fetch(base + '/api/connect?user=ci_demo_room', { method: 'POST', headers });
   assert.equal(connectRoom.status, 200, 'authorized room connection should start');
   const roomRulesPut = await fetch(base + '/api/room-rules?user=ci_demo_room', {
@@ -97,6 +106,24 @@ try {
   const hello = await nextSocketMessage();
   assert.equal(hello.type, 'hello');
   assert.equal(hello.fake, true);
+  const restartControl = await fetch(base + '/api/control?user=ci_demo_room', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'restart' }) });
+  assert.equal(restartControl.status, 200, 'authorized game restart command should succeed');
+  let sawRestart = false;
+  const restartDeadline = Date.now() + 3000;
+  while (!sawRestart && Date.now() < restartDeadline) {
+    const event = await nextSocketMessage(Math.max(500, restartDeadline - Date.now()));
+    if (event.type === 'game-control' && event.action === 'restart') sawRestart = true;
+  }
+  assert.ok(sawRestart, 'restart command should reach connected game overlays');
+  const hostMessage = await fetch(base + '/api/control?user=ci_demo_room', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'message', message: 'Hello LIVE!' }) });
+  assert.equal(hostMessage.status, 200, 'authorized host message should succeed');
+  let sawHostMessage = false;
+  const messageDeadline = Date.now() + 3000;
+  while (!sawHostMessage && Date.now() < messageDeadline) {
+    const event = await nextSocketMessage(Math.max(500, messageDeadline - Date.now()));
+    if (event.type === 'rule-action' && event.action === 'announce' && event.message === 'Hello LIVE!') sawHostMessage = true;
+  }
+  assert.ok(sawHostMessage, 'host announcement should reach connected game overlays');
 
   const demo = await fetch(base + '/api/demo?user=ci_demo_room', {
     method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{}'
@@ -144,7 +171,7 @@ try {
 
   console.log(JSON.stringify({
     result: 'PASS',
-    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect']
+    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect','authenticated game restart broadcast','host announcement broadcast']
   }, null, 2));
 } catch (error) {
   console.error(error);
