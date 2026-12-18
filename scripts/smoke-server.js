@@ -59,6 +59,7 @@ try {
     assert.ok(html.length > 100, route + ' should return page content');
     if (route === '/workspace') {
       assert.ok(html.includes('id="connectBtn"') && html.includes('id="gameList"'), 'workspace should expose live and catalog controls');
+      assert.ok(html.includes('id="pauseBtn"') && html.includes("nextPaused?'pause':'resume'"), 'workspace should expose real pause/resume controls');
       assert.ok(html.includes("'x-access-key':ACCESS_KEY") && html.includes("wsKey()"), 'workspace should forward admin access to API and WebSocket');
     }
     if (route === '/games/printer-studio/') assert.ok(html.includes('id="plang"'), 'printer language picker should be served');
@@ -108,6 +109,26 @@ try {
     if (event.type === 'gift') sawGift = true;
   }
   assert.ok(sawGift, 'fake LIVE gift should reach an already-connected WebSocket client');
+  const paused = await fetch(base + '/api/pause?user=ci_demo_room', { method: 'POST', headers });
+  const pausedData = await paused.json();
+  assert.equal(paused.status, 200, 'authorized pause should succeed');
+  assert.equal(pausedData.paused, true, 'pause response should confirm paused state');
+  const blockedDemo = await fetch(base + '/api/demo?user=ci_demo_room', { method: 'POST', headers });
+  assert.equal(blockedDemo.status, 409, 'demo events must be blocked while paused');
+  const resumed = await fetch(base + '/api/resume?user=ci_demo_room', { method: 'POST', headers });
+  const resumedData = await resumed.json();
+  assert.equal(resumed.status, 200, 'authorized resume should succeed');
+  assert.equal(resumedData.paused, false, 'resume response should confirm active state');
+  const demoAfterResume = await fetch(base + '/api/demo?user=ci_demo_room', { method: 'POST', headers });
+  assert.equal(demoAfterResume.status, 200, 'demo events should work after resume');
+  let sawResumedGift = false;
+  const resumeDeadline = Date.now() + 5000;
+  while (!sawResumedGift && Date.now() < resumeDeadline) {
+    const event = await nextSocketMessage(Math.max(1000, resumeDeadline - Date.now()));
+    if (event.type === 'gift' && event.nickname === 'Demo Guest') sawResumedGift = true;
+  }
+  assert.ok(sawResumedGift, 'gift event should reach clients again after resume');
+
   const disconnected = await fetch(base + '/api/disconnect?user=ci_demo_room', { method: 'POST', headers });
   assert.equal(disconnected.status, 200, 'authorized room disconnect should end TikPlay session');
   let sawEnd = false;
@@ -123,7 +144,7 @@ try {
 
   console.log(JSON.stringify({
     result: 'PASS',
-    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event']
+    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect']
   }, null, 2));
 } catch (error) {
   console.error(error);
