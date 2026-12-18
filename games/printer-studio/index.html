@@ -48,8 +48,16 @@ body.broadcast{height:100dvh;min-height:100dvh;overflow:hidden;padding:0;justify
 #bb{left:14px;top:1034px;width:834px;height:66px;border-radius:33px;display:flex;align-items:center;gap:14px;padding:0 26px;font-size:28px;color:#fff;direction:rtl;white-space:nowrap;overflow:hidden}
 #hh{left:1330px;top:700px;width:70px;height:300px;pointer-events:none}
 .hh{position:absolute;bottom:0;font-size:38px;animation:fl 2.6s ease-out forwards}
-@keyframes fl{from{transform:translate(0,0) scale(.6);opacity:1}to{transform:translate(var(--dx,0),-260px) scale(1.15);opacity:0}}</style></head><body>
-<div id="st"><div id="amb"></div><div id="w"><img src="/games/printer-studio/printer-scene.svg" alt="TikPlay engineered printer scene" draggable="false"></div><div id="chb"></div><div id="chp" class="gl8"></div><div id="ch"></div>
+@keyframes fl{from{transform:translate(0,0) scale(.6);opacity:1}to{transform:translate(var(--dx,0),-260px) scale(1.15);opacity:0}}
+#printer3dCanvas{display:none}
+body.tp3d{display:block;width:100%;height:100dvh;min-height:100dvh;overflow:hidden;padding:0;background:#080411}
+body.tp3d #st{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;aspect-ratio:auto;overflow:hidden;background:#080411;z-index:0}
+body.tp3d #printer3dCanvas{display:block;position:fixed;inset:0;width:100vw;height:100dvh;z-index:4;touch-action:pan-y}
+body.tp3d #w,body.tp3d #amb,body.tp3d #chb,body.tp3d #chp,body.tp3d #ch,body.tp3d .gw,body.tp3d #pt,body.tp3d #sc,body.tp3d #tc,body.tp3d #gl,body.tp3d #cd,body.tp3d #ov,body.tp3d #hd,body.tp3d #tr,body.tp3d #bb,body.tp3d #hh,body.tp3d #vg,body.tp3d #lb{display:none!important}
+body.tp3d #ctl{position:relative;z-index:8;margin-top:100dvh;background:#10091d}
+body.tp3d.broadcast #ctl{display:none!important}
+</style></head><body>
+<div id="st"><canvas id="printer3dCanvas" aria-label="TikPlay three-dimensional printer"></canvas><div id="amb"></div><div id="w"><img src="/games/printer-studio/printer-scene.svg" alt="TikPlay engineered printer scene" draggable="false"></div><div id="chb"></div><div id="chp" class="gl8"></div><div id="ch"></div>
 <div class="gw" id="g1"></div><div class="gw" id="g2"></div><div class="gw" id="g3"></div><div class="q" id="pt"></div><canvas class="q" id="sc" width="320" height="240"></canvas>
 <canvas class="q" id="tc" width="480" height="520" style="width:240px;height:260px"></canvas><div class="q" id="gl"></div>
 <canvas class="q" id="cd" width="480" height="520" style="width:240px;height:260px"></canvas>
@@ -61,8 +69,13 @@ body.broadcast{height:100dvh;min-height:100dvh;overflow:hidden;padding:0;justify
 <button id="lo" style="display:none;position:fixed;left:6px;bottom:6px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;opacity:.12;z-index:9;font-size:16px;padding:0">⚙</button>
 <div id="nt">🖨️ الطباعة رقمية: يستلم كل داعم بطاقته كصورة، ولا يوجد ورق يُطبع فعلياً.</div></div>
 <script src="/games/printer-studio/printer-engine.js"></script>
+<script src="/games/printer-studio/printer-3d.js"></script>
 <script>
 const $=i=>document.getElementById(i),st=$('st'),w=$('w');
+let printer3d=null;
+try{printer3d=new window.TikPlayPrinter3D($('printer3dCanvas'));document.body.classList.add('tp3d')}
+catch(err){console.error('TikPlay 3D renderer unavailable; retaining legacy fallback.',err)}
+
 const P_LANGS={
 ar:['العربية','اسم الداعم','وردة','قلب','قلب بالأصابع','ذهب','أسد','العدد','صورة','إرسال هدية','التجربة التلقائية','تشغيل','إيقاف','تقريب','الاستوديو كاملاً','سرعة الطابعة','اتصال بخادم TikPlay','قطع الاتصال','إخفاء الأدوات','إظهار الأدوات','سجل','الإعدادات المتقدمة','صوت، كومبو، أولوية، تخصيص','@اسم حساب تيك توك','غير متصل','الطباعة رقمية: يستلم كل داعم بطاقته كصورة، ولا يوجد ورق يُطبع فعلياً.'],
 en:['English','Supporter name','Rose','Heart','Finger Heart','Gold','Lion','Quantity','Photo','Send gift','Auto demo','Start','Stop','Zoom','Full studio','Printer speed','Connect to TikPlay server','Disconnect','Hide controls','Show controls','Log','Advanced settings','Sound, combo, priority, customization','@TikTok username','Disconnected','Digital printing: each supporter receives a card image; no physical paper is printed.'],
@@ -325,8 +338,8 @@ function renderPile(){const x=$('tc').getContext('2d');x.setTransform(1,0,0,1,0,
 const hs={v:-7,x:252,on:0};let HT={};
 function dc1(){if(!cur._d){drawCard($('cd'),cur,1,1);cur._d=1}}
 let scK='';function scrT(){const s=cur||queue[0],k=(cur?'c':'')+(s?s.n+'|'+s.g+'|'+(s.k||1):'')+'|'+queue.length;if(k!==scK){scK=k;scr()}}
-function frame(now){sortQ();const dt=Math.min(.05,(now-last)/1e3);last=now;machine.update(dt);phase=machine.phase;t=machine.elapsed;HT={v:-7,x:252,on:0,f:8};const cv=$('cd');
-if(!cur&&queue.length){cur=queue.shift();setPhase('print');used=true;cur.pose={dx:Math.random()*16-8,dy:Math.random()*8-4,a:Math.random()*.07-.035};cur.cyc=Math.max(3,Math.round(7.5/(+$('sp').value)));$('pt').style.display='block';cv.style.filter='drop-shadow(0 3px 4px #0006)';cv.style.zIndex=1}
+function frame(now){sortQ();const dt=Math.min(.05,(now-last)/1e3);last=now;machine.update(dt);phase=machine.phase;t=machine.elapsed;if(printer3d)printer3d.render({phase,t,speed:+$('sp').value,card:!!cur});HT={v:-7,x:252,on:0,f:8};const cv=$('cd');
+if(!cur&&queue.length){cur=queue.shift();if(printer3d){printer3d.drawCard({name:cur.n,gift:cur.g,vip:/lion|gold|vip|أسد|ذهب/i.test(cur.g||'')||(cur.k||1)>=5});cur._3dCard=1}setPhase('print');used=true;cur.pose={dx:Math.random()*16-8,dy:Math.random()*8-4,a:Math.random()*.07-.035};cur.cyc=Math.max(3,Math.round(7.5/(+$('sp').value)));$('pt').style.display='block';cv.style.filter='drop-shadow(0 3px 4px #0006)';cv.style.zIndex=1}
 ov.clearRect(0,0,1402,1122);cv.style.display=cur?'block':'none';let vel=0,cutX=-99;
 if(cur){
  if(phase=='print'){const T=5/(+$('sp').value),rv=Math.min(1,t/T),se=260*ez(rv);vel=260*6*rv*(1-rv)/T;
