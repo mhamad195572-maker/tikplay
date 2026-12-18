@@ -25,6 +25,8 @@ services:
         value: "0"
       - key: TRIAL_DAYS
         value: "7"
+      - key: DATABASE_URL
+        sync: false           # Internal Database URL من قاعدة Postgres في Render (بدونها تضيع الحسابات عند كل نشر)
       - key: ACCESS_KEYS
         generateValue: true   # مفتاح المشرف: انسخه من لوحة Render (Environment)
       - key: ADMIN_EMAILS
