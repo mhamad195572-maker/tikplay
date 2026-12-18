@@ -54,6 +54,22 @@ main{width:min(760px,100%);margin:auto;padding:16px 14px 28px}.section-title{fon
  <div class="card"><div class="sim-head"><b>TOP SUPPORTERS</b><button class="tag" id="refreshLeaderboard" type="button">تحديث</button></div><p class="hint">ترتيب النقاط المحفوظ لهذه الغرفة.</p><div class="rank-list" id="leaderboard"><div class="hint">اتصل بالغرفة لعرض المتصدرين.</div></div><button class="btn neutral" id="resetLeaderboard" type="button" disabled>إعادة ضبط النقاط</button><div class="status-msg" id="leaderboardMsg" role="status" aria-live="polite"></div></div>
  <div class="card"><b>حالة التكامل</b><p class="hint" id="integration">لم يتم الاتصال بعد. الاتصال الحقيقي يعتمد على موصل TikTok الموجود في الخادم.</p></div>
 </section>
+<section class="pane" id="settings">
+ <div class="section-title"><span>CONTROL ROOM SETTINGS</span><span class="tag">محلي</span></div>
+ <div class="card"><b>تصفية النشاط المباشر</b><p class="hint">اختر أنواع الأحداث التي تريد ظهورها في سجل غرفة التحكم. لا يؤثر ذلك على استقبال الخادم أو اللعبة.</p><div class="settings-grid">
+  <label class="setting-row"><span><strong>الهدايا</strong><small>إظهار أحداث الهدايا</small></span><input type="checkbox" data-event-filter="gift" checked></label>
+  <label class="setting-row"><span><strong>التعليقات</strong><small>إظهار رسائل المشاهدين</small></span><input type="checkbox" data-event-filter="chat" checked></label>
+  <label class="setting-row"><span><strong>المتابعات</strong><small>إظهار متابعات جديدة</small></span><input type="checkbox" data-event-filter="follow" checked></label>
+  <label class="setting-row"><span><strong>المشاركات</strong><small>إظهار مشاركات البث</small></span><input type="checkbox" data-event-filter="share" checked></label>
+  <label class="setting-row"><span><strong>الإعجابات</strong><small>إظهار تحديثات الإعجاب في السجل</small></span><input type="checkbox" data-event-filter="like" checked></label>
+  <label class="setting-row"><span><strong>تحديثات المشاهدين</strong><small>إظهار تغيّر عدد المشاهدين في السجل</small></span><input type="checkbox" data-event-filter="viewers" checked></label>
+ </div></div>
+ <div class="card"><b>تنبيهات الجهاز</b><div class="settings-grid" style="margin-top:10px">
+  <label class="setting-row"><span><strong>صوت عند وصول هدية</strong><small>نغمة قصيرة على هذا الجهاز عند ورود هدية</small></span><input id="giftSound" type="checkbox"></label>
+  <label class="setting-row"><span><strong>إبقاء الشاشة مستيقظة</strong><small>يستخدم ميزة Wake Lock عندما يدعمها المتصفح</small></span><input id="keepAwake" type="checkbox"></label>
+ </div><p class="setting-note" id="settingsStatus" role="status" aria-live="polite">هذه التفضيلات تُحفظ على هذا المتصفح فقط، ولا تغيّر إعدادات بث TikTok.</p></div>
+ <div class="card"><b>إدارة سجل النشاط</b><p class="hint">مسح الأحداث الظاهرة في هذه الصفحة فقط. لا يحذف نقاط المتصدرين أو بيانات الخادم.</p><div class="setting-actions"><button class="btn neutral" id="clearFeed" type="button">مسح سجل النشاط</button><button class="btn neutral" id="resetViewSettings" type="button">إعادة التفضيلات الافتراضية</button></div></div>
+</section>
 </main>
 <nav class="tabs" aria-label="LIVE workspace tabs">
  <button class="tab active" data-pane="controls"><span>☷</span>التحكم</button>
