@@ -63,6 +63,7 @@ try {
       assert.ok(html.includes('id="restart"') && html.includes('id="hostMessage"') && html.includes('id="message"'), 'restart and host message controls should be present');
       assert.ok(html.includes('id="settings"') && html.includes('data-event-filter="gift"'), 'live control room should expose event display settings');
       assert.ok(html.includes('id="giftSound"') && html.includes('id="keepAwake"') && html.includes('id="clearFeed"'), 'device notification and feed controls should be present');
+      assert.ok(html.includes('id="activateGame"') && html.includes('/api/game/select'), 'LIVE room should expose active game activation');
     }
     if (route === '/workspace') {
       assert.ok(html.includes('id="connectBtn"') && html.includes('id="gameList"'), 'workspace should expose live and catalog controls');
@@ -85,6 +86,13 @@ try {
   assert.equal(deniedControl.status, 401, 'room controls must reject unauthenticated requests');
   const connectRoom = await fetch(base + '/api/connect?user=ci_demo_room', { method: 'POST', headers });
   assert.equal(connectRoom.status, 200, 'authorized room connection should start');
+  const gameCatalog = await fetch(base + '/api/games').then(r => r.json());
+  const firstLiveGame = (gameCatalog.games || []).find(g => g.status === 'live');
+  assert.ok(firstLiveGame, 'a live game should exist for activation test');
+  const gameSelection = await fetch(base + '/api/game/select?user=ci_demo_room', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ gameId: firstLiveGame.id }) });
+  assert.equal(gameSelection.status, 200, 'authorized active game selection should succeed');
+  const gameSelectionData = await gameSelection.json();
+  assert.equal(gameSelectionData.activeGame.id, firstLiveGame.id, 'selected game should be stored in room state');
   const roomRulesPut = await fetch(base + '/api/room-rules?user=ci_demo_room', {
     method: 'PUT', headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ rules: [{ id: 'ci-rule', enabled: true, event: 'gift', match: 'rose', action: 'points', value: 3, message: '{user} +3' }] })
@@ -106,6 +114,7 @@ try {
   const hello = await nextSocketMessage();
   assert.equal(hello.type, 'hello');
   assert.equal(hello.fake, true);
+  assert.equal(hello.activeGame.id, firstLiveGame.id, 'WebSocket hello should expose the room active game');
   const restartControl = await fetch(base + '/api/control?user=ci_demo_room', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'restart' }) });
   assert.equal(restartControl.status, 200, 'authorized game restart command should succeed');
   let sawRestart = false;
@@ -171,7 +180,7 @@ try {
 
   console.log(JSON.stringify({
     result: 'PASS',
-    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect','authenticated game restart broadcast','host announcement broadcast']
+    checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect','authenticated game restart broadcast','host announcement broadcast','room active game selection and WebSocket state']
   }, null, 2));
 } catch (error) {
   console.error(error);
