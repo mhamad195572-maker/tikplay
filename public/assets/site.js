@@ -120,7 +120,7 @@
   const TAG_AR = { gifts: 'هدايا', chat: 'دردشة', avatars: 'صور', comments: 'تعليقات', likes: 'إعجابات', follows: 'متابعات' };
   function gameCard(g) {
     const c = el('article', 'gcard' + (g.status === 'soon' ? ' soon' : ''));
-    const th = el('div', 'gthumb'); th.style.background = `linear-gradient(135deg,${g.colors[0]},${g.colors[1]})`; th.appendChild(el('span', '', g.emoji));
+    const th = el('div', 'gthumb'); th.style.background = `linear-gradient(135deg,${g.colors[0]},${g.colors[1]})`; const art = ({'tikplay-racing':'/assets/game-horse-racing.svg','marble-race':'/assets/game-marble-race.svg','printer-studio':'/assets/game-printer-studio.svg','ember-printer':'/assets/game-printer-studio.svg'})[g.id]; if (art) { const img = el('img'); img.src = art; img.alt = ''; img.loading = 'lazy'; th.appendChild(img); } th.appendChild(el('span', '', g.emoji));
     if (g.isNew) th.appendChild(el('div', 'badge new', t('جديد', 'NEW'))); else if (g.status === 'soon') th.appendChild(el('div', 'badge', t('قريباً', 'SOON')));
     const b = el('div', 'gbody'); b.appendChild(el('h3', '', (g.title[lang] || g.title.en || g.title.ar || ''))); b.appendChild(el('p', '', (g.desc[lang] || g.desc.en || g.desc.ar || '')));
     if (g.tags.length || g.free) { const tg = el('div', 'tags'); if (g.free && g.status === 'live') tg.appendChild(el('span', 'free', t('مجانية', 'FREE'))); g.tags.forEach(x => tg.appendChild(el('span', '', TAG_AR[x] && lang === 'ar' ? TAG_AR[x] : x))); b.appendChild(tg); }
