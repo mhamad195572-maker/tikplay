@@ -1,10 +1,13 @@
 import fs from 'node:fs';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const page = fs.readFileSync('games/printer-studio/index.html', 'utf8');
 const scene = fs.readFileSync('games/printer-studio/printer-scene.svg', 'utf8');
+const engineSource = fs.readFileSync('games/printer-studio/printer-engine.js', 'utf8');
 
 assert.match(page, /\/games\/printer-studio\/printer-scene\.svg/, 'Printer Studio must load its vector scene asset');
+assert.match(page, /\/games\/printer-studio\/printer-engine\.js/, 'Printer Studio must load the state machine');
 assert.doesNotMatch(page, /data:image\/(?:jpeg|png|webp);base64,/, 'Flattened raster scene must not be embedded in the game page');
 assert.doesNotMatch(page, /backgroundImage\s*=\s*['"]url\(/, 'Do not recreate the old blurred duplicate background');
 assert.match(scene, /^<svg\b[\s\S]*viewBox="0 0 1402 1122"/, 'Scene must expose the calibrated 1402×1122 coordinate system');
@@ -18,7 +21,26 @@ for (const required of ['wall', 'body', 'metal', 'paper', 'glass', 'neon', 'shad
 for (const phrase of ['اسم القناة', 'أفضل الداعمين', 'الدردشة ستظهر هنا', 'LIVE']) {
   assert.ok(!scene.includes(phrase), `Mock broadcast overlay leaked into the scene: ${phrase}`);
 }
-for (const phase of ['phase=\'print\'', 'phase=\'cut\'', 'phase=\'feed\'', 'phase=\'tip\'', 'phase=\'land\'']) {
-  assert.ok(page.includes(phase), `Existing animation phase was lost: ${phase}`);
+for (const phase of ['print', 'cut', 'feed', 'tip', 'land']) {
+  assert.ok(page.includes(`phase=='${phase}'`), `Animation renderer missing phase: ${phase}`);
 }
-console.log('Printer scene structure and animation integration checks passed.');
+assert.match(page, /machine\.update\(dt\)/, 'Animation loop must advance the state machine');
+assert.match(page, /setPhase\('idle'\)/, 'Completed card must return the machine to idle');
+
+const sandbox = { window: {} };
+vm.runInNewContext(engineSource, sandbox);
+const PrinterCycle = sandbox.window.TikPlayPrinterCycle;
+assert.equal(typeof PrinterCycle, 'function', 'State machine constructor must be exposed');
+const cycle = new PrinterCycle();
+assert.equal(cycle.snapshot().phase, 'idle');
+for (const phase of ['print', 'cut', 'feed', 'tip', 'land', 'idle']) {
+  cycle.enter(phase);
+  assert.equal(cycle.snapshot().phase, phase);
+}
+assert.equal(cycle.snapshot().cycleId, 1, 'Cycle counter must increment once per print');
+assert.throws(() => cycle.enter('land'), /Invalid printer transition/, 'Invalid transitions must be rejected');
+assert.throws(() => cycle.update(-0.1), /finite non-negative/, 'Negative frame deltas must be rejected');
+cycle.enter('print');
+cycle.update(0.016);
+assert.ok(cycle.snapshot().elapsed > 0, 'Phase timer must advance');
+console.log('Printer scene structure, state machine transitions, and animation integration checks passed.');
