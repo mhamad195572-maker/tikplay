@@ -36,6 +36,10 @@ assert.match(page, /let zoom=true,VX=\[0,1402\]/, 'Portrait preview must start i
 assert.match(page, /machine\.update\(dt\)/, 'Animation loop must advance the state machine');
 assert.match(page, /setPhase\('idle'\)/, 'Completed card must return the machine to idle');
 
+const rendererSandbox = { window: {} };
+vm.runInNewContext(rendererSource, rendererSandbox);
+assert.equal(typeof rendererSandbox.window.TikPlayPrinter3D, 'function', 'WebGL renderer must parse and expose its constructor');
+
 const sandbox = { window: {} };
 vm.runInNewContext(engineSource, sandbox);
 const PrinterCycle = sandbox.window.TikPlayPrinterCycle;
