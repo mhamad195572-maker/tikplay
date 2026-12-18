@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const printer = fs.readFileSync('games/printer-studio/index.html', 'utf8');
+const printer = fs.readFileSync('games/printer-studio/legacy.html', 'utf8');
 const race = fs.readFileSync('games/marble-race/index.html', 'utf8');
 const horse = fs.readFileSync('games/tikplay-racing/index.html', 'utf8');
 

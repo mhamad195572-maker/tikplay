@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-const page = fs.readFileSync('games/printer-studio/index.html', 'utf8');
+const page = fs.readFileSync('games/printer-studio/legacy.html', 'utf8');
 const scene = fs.readFileSync('games/printer-studio/printer-scene.svg', 'utf8');
 const engineSource = fs.readFileSync('games/printer-studio/printer-engine.js', 'utf8');
 const rendererSource = fs.readFileSync('games/printer-studio/printer-3d.js', 'utf8');

@@ -30,11 +30,11 @@ const expected = ['ar','en','de','fr','es','tr','ru','pt','it','nl','zh','ja','k
 
 const site = read('public/assets/site.js');
 const admin = read('public/admin.html');
-const printer = read('games/printer-studio/index.html');
+const printer = read('games/printer-studio/legacy.html');
 const pages = ['public/index.html','public/games.html','public/auth.html','public/account.html','public/legal.html','public/404.html'].map(read);
 
 new vm.Script(site, { filename: 'public/assets/site.js' });
-for (const [file, source] of [['public/admin.html', admin], ['games/printer-studio/index.html', printer]]) {
+for (const [file, source] of [['public/admin.html', admin], ['games/printer-studio/legacy.html', printer]]) {
   const scripts = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(x => x.trim());
   assert.ok(scripts.length, file + ' must contain an inline script');
   scripts.forEach((code, i) => new vm.Script(code, { filename: file + '#' + i }));

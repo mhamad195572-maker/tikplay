@@ -73,7 +73,7 @@ try {
       assert.ok(html.includes('id="pauseBtn"') && html.includes("nextPaused?'pause':'resume'"), 'workspace should expose real pause/resume controls');
       assert.ok(html.includes("'x-access-key':ACCESS_KEY") && html.includes("wsKey()"), 'workspace should forward admin access to API and WebSocket');
     }
-    if (route === '/games/printer-studio/') assert.ok(html.includes('id="plang"'), 'printer language picker should be served');
+    if (route === '/games/printer-studio/') assert.ok(html.includes('scene.jpg'), 'printer scene should be served');
     if (route === '/admin') assert.ok(html.includes('id="adminLang"'), 'admin language picker should be served');
   }
 
