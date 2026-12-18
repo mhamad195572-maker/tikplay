@@ -5,9 +5,16 @@ import assert from 'node:assert/strict';
 const page = fs.readFileSync('games/printer-studio/index.html', 'utf8');
 const scene = fs.readFileSync('games/printer-studio/printer-scene.svg', 'utf8');
 const engineSource = fs.readFileSync('games/printer-studio/printer-engine.js', 'utf8');
+const rendererSource = fs.readFileSync('games/printer-studio/printer-3d.js', 'utf8');
 
 assert.match(page, /\/games\/printer-studio\/printer-scene\.svg/, 'Printer Studio must load its vector scene asset');
 assert.match(page, /\/games\/printer-studio\/printer-engine\.js/, 'Printer Studio must load the state machine');
+assert.match(page, /\/games\/printer-studio\/printer-3d\.js/, 'Printer Studio must load the native WebGL renderer');
+assert.match(page, /printer3d\.render\(\{phase,t,speed:/, '3D scene must be driven by the existing printer lifecycle');
+assert.match(rendererSource, /getContext\("webgl"/, '3D renderer must use a real WebGL context');
+assert.match(rendererSource, /function cylinder\(/, '3D renderer must define mechanical cylindrical geometry');
+assert.match(rendererSource, /function box\(/, '3D renderer must define independent solid geometry');
+assert.match(rendererSource, /drawCard=function\(data\)/, 'Supporter card texture must be generated from supporter data');
 assert.doesNotMatch(page, /data:image\/(?:jpeg|png|webp);base64,/, 'Flattened raster scene must not be embedded in the game page');
 assert.doesNotMatch(page, /backgroundImage\s*=\s*['"]url\(/, 'Do not recreate the old blurred duplicate background');
 assert.match(scene, /^<svg\b[\s\S]*viewBox="0 0 1402 1122"/, 'Scene must expose the calibrated 1402×1122 coordinate system');
