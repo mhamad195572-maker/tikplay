@@ -51,6 +51,8 @@
   #mp textarea{width:100%;height:70px;background:#1c1330;color:#9fe;border:1px solid #ffffff33;border-radius:8px;font:12px monospace;direction:ltr}
   #stage>#topx{top:-900px;left:0;width:1199px;height:926px;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
   #stage>#botx{top:1286px;left:0;width:1199px;height:926px;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 26px);mask-image:linear-gradient(to bottom,transparent,#000 26px)}
+  #stage>#tablet{left:0;top:0;width:600px;height:800px;transform-origin:0 0;pointer-events:none;will-change:transform}
+  #tabC{position:absolute;left:0;top:0;width:600px;height:800px;opacity:0;transition:opacity .35s}
   #stage>#topglow{top:-900px;width:1199px;height:900px;pointer-events:none;mix-blend-mode:screen;animation:breathe 5.5s ease-in-out infinite;
     background:radial-gradient(ellipse 14% 46% at 9% 62%,#ff38b8cc,transparent 72%),radial-gradient(ellipse 12% 46% at 86% 62%,#2fc6ffcc,transparent 72%),radial-gradient(ellipse 40% 10% at 50% 30%,#c97bff88,transparent 75%)}
   #stage>#spk{top:-900px;width:1199px;height:900px;pointer-events:none}
@@ -78,6 +80,7 @@
   <img id="botx" alt="" src="bottom.jpg">
   <div id="topglow"></div>
   <canvas id="spk" width="1199" height="900"></canvas>
+  <div id="tablet"><canvas id="tabC" width="600" height="800"></canvas></div>
   <div class="layer" id="trayL"></div>
   <div class="layer" id="bedL"></div>
   <canvas class="layer" id="fx" width="1199" height="1312"></canvas>
@@ -249,12 +252,38 @@ const recent = []; let lastAct = Date.now(), idleI = 0;     // آخر الداع
 function enqueue(j) {
   if (!j.idle) { lastAct = Date.now(); if (j.kind === 'gift' || j.kind === 'follow' || j.kind === 'share') { recent.unshift({ kind: j.kind, name: j.name, url: j.url, d: j.d }); recent.length = Math.min(recent.length, 8); } }
   j.color = hue(j.name);
-  const u = j.url; if (u && /^https:\/\//.test(u)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = u; j.img = i; }
+  const u = j.url; if (u && /^https:\/\//.test(u)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.onload = () => paintTablet(); i.src = u; j.img = i; }
   if (queue.length >= 25) { const k = queue.findIndex(x => x.kind !== 'gift'); queue.splice(k < 0 ? 0 : k, 1); }
   if (j.kind === 'gift') { let i = 0; while (i < queue.length && queue[i].kind === 'gift' && queue[i].d >= j.d) i++; queue.splice(i, 0, j); } else queue.push(j);   // الأكبر قيمةً أولاً، وبالتساوي حسب الوصول
   paintHud(); pump();
 }
+/* ---------- شاشة التابلت الصغيرة على الطابعة: الداعم الحالي (صورته واسمه) والداعم التالي ---------- */
+const tabEl = $('tablet'), tabC = $('tabC'), tg = tabC.getContext('2d'), TABQ = grow([[170, 411], [329, 413], [293, 544], [119, 539]], .985);
+setQuad(tabEl, TABQ); let tabPulse = 0;
+function tabAvatar(g, j, cx, cy, r) {
+  g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip();
+  if (j.img && j.img.complete && j.img.naturalWidth) { const m = Math.min(j.img.naturalWidth, j.img.naturalHeight); g.drawImage(j.img, (j.img.naturalWidth - m) / 2, (j.img.naturalHeight - m) / 2, m, m, cx - r, cy - r, r * 2, r * 2); }
+  else { g.fillStyle = j.color || '#fe2c55'; g.fillRect(cx - r, cy - r, r * 2, r * 2); g.fillStyle = '#fff'; g.font = `800 ${r}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((j.name || '?').trim().charAt(0).toUpperCase(), cx, cy + r * .06); }
+  g.restore();
+}
+function paintTablet() {
+  const main = cur || queue[0], next = cur ? queue[0] : queue[1];
+  if (!main) { tabC.style.opacity = 0; return; }
+  tabC.style.opacity = 1; const g = tg; g.setTransform(600 / 480, 0, 0, 800 / 400, 0, 0); g.clearRect(0, 0, 480, 400);        // مساحة تصميم 480×400 تُمدّ على الشاشة المنظورية
+  const bg = g.createLinearGradient(0, 0, 480, 400); bg.addColorStop(0, '#080d33'); bg.addColorStop(1, '#16083f'); g.fillStyle = bg; g.fillRect(0, 0, 480, 400);
+  g.strokeStyle = '#ffd54a'; g.globalAlpha = .55; g.lineWidth = 3; g.strokeRect(6, 6, 468, 388); g.globalAlpha = 1;
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#9fe'; g.font = `800 22px ${FONT}`; g.fillText((cur ? '🖨 ' + T('يُطبع الآن', 'Printing now') : '⏳ ' + T('التالي', 'Up next')), 240, 34);
+  const ring = g.createLinearGradient(160, 40, 320, 200); ring.addColorStop(0, '#ffe27a'); ring.addColorStop(1, '#e3a81c'); g.strokeStyle = ring; g.lineWidth = 7; g.beginPath(); g.arc(240, 120, 72, 0, 7); g.stroke();
+  tabAvatar(g, main, 240, 120, 66);
+  g.fillStyle = '#fff'; g.font = `800 34px ${FONT}`; const nm = main.name || '', nmt = nm.length > 16 ? nm.slice(0, 15) + '…' : nm; g.fillText(nmt, 240, 232, 440);
+  if (main.sub) { g.fillStyle = '#ffd54a'; g.font = `700 22px ${FONT}`; g.fillText(String(main.sub).slice(0, 34), 240, 265, 440); }
+  if (next) { g.fillStyle = '#ffffff14'; g.beginPath(); g.roundRect(30, 300, 420, 70, 35); g.fill(); tabAvatar(g, next, 75, 335, 24); g.textAlign = 'left'; g.direction = 'ltr'; g.fillStyle = '#cbb'; g.font = `700 18px ${FONT}`; g.fillText(T('التالي', 'Next'), 112, 325); g.fillStyle = '#fff'; g.font = `800 24px ${FONT}`; const nn = next.name || ''; g.fillText(nn.length > 18 ? nn.slice(0, 17) + '…' : nn, 112, 354, 320); g.textAlign = 'center'; g.direction = 'inherit'; }
+  else { g.fillStyle = '#ffffff88'; g.font = `700 20px ${FONT}`; g.fillText(T('أرسل هدية لتظهر هنا', 'Send a gift to appear here'), 240, 345); }
+  g.fillStyle = tabPulse ? '#3dff7a' : '#1d8a46'; g.beginPath(); g.arc(452, 30, 7, 0, 7); g.fill();
+}
+setInterval(() => { tabPulse ^= 1; if (cur || queue.length) paintTablet(); }, 700);
 function paintHud() {
+  paintTablet();
   $('hud').style.display = +S.hud ? '' : 'none';
   if (ADMIN) { const q = $('stQ'); if (q) { q.textContent = queue.length; $('stP').textContent = printed; } }
   const show = cur ? cur : null;
