@@ -12,6 +12,7 @@
   #stage>*{position:absolute;left:0;top:0}
   #base{width:1199px;height:1312px;display:block}
   .layer{width:1199px;height:1312px;pointer-events:none}
+  #scr{width:400px;height:300px;transform-origin:0 0;pointer-events:none}
   #bedL{clip-path:polygon(0 522px,100% 522px,100% 100%,0 100%)}
   .sheet{position:absolute;left:0;top:0;width:600px;height:800px;transform-origin:0 0;will-change:transform}
   .sheet canvas{position:absolute;left:0;top:0;width:600px;height:800px}
@@ -59,6 +60,7 @@
 <img id="blur" alt="" src="scene.jpg">
 <div id="stage">
   <img id="base" alt="" src="scene.jpg">
+  <canvas id="scr" width="400" height="300"></canvas>
   <div class="layer" id="trayL"></div>
   <div class="layer" id="bedL"></div>
   <canvas class="layer" id="fx" width="1199" height="1312"></canvas>
@@ -104,8 +106,8 @@ const grow = (q, k) => { const cx = q.reduce((a, p) => a + p[0], 0) / 4, cy = q.
 const BED = grow([[465, 520], [830, 522], [890, 825], [355, 812]], 1.025);
 const TRAY = grow([[400, 905], [835, 915], [870, 1195], [310, 1170]], 1.02);
 const SW = 600, SH = 800;
-function homography(q) {                       // يحلّ 8 معادلات: (0,0),(W,0),(W,H),(0,H) → q
-  const src = [[0, 0], [SW, 0], [SW, SH], [0, SH]], A = [], b = [];
+function homography(q, cw = SW, ch = SH) {      // يحلّ 8 معادلات: (0,0),(W,0),(W,H),(0,H) → q
+  const src = [[0, 0], [cw, 0], [cw, ch], [0, ch]], A = [], b = [];
   for (let i = 0; i < 4; i++) {
     const [x, y] = src[i], [u, v] = q[i];
     A.push([x, y, 1, 0, 0, 0, -x * u, -y * u]); b.push(u);
@@ -119,7 +121,7 @@ function homography(q) {                       // يحلّ 8 معادلات: (0,
   const h = Array(8); for (let i = 7; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < 8; c++) s -= A[i][c] * h[c]; h[i] = s / A[i][i]; }
   return h;
 }
-function setQuad(el, q) { const h = homography(q); el.style.transform = `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`; }
+function setQuad(el, q, cw, ch) { const h = homography(q, cw, ch); el.style.transform = `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`; }
 const lerpQ = (a, b, t) => a.map((p, i) => [p[0] + (b[i][0] - p[0]) * t, p[1] + (b[i][1] - p[1]) * t]);
 const shiftQ = (q, dx, dy) => q.map(p => [p[0] + dx, p[1] + dy]);
 const rotQ = (q, deg) => { const c = q.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]), r = deg * Math.PI / 180, s = Math.sin(r), k = Math.cos(r); return q.map(p => { const x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * k - y * s, c[1] + x * s + y * k]; }); };
@@ -212,6 +214,7 @@ function newBlank(feed) {
   bedSheet = s; if (!feed) { setQuad(s, BED); return; }
   const t0 = performance.now(), D = 700; s.style.opacity = 1; (function f(n) { const p = ease(clamp((n - t0) / D)); setQuad(s, lerpQ(shiftQ(BED, 0, -150), BED, p)); if (p < 1 && bedSheet === s) requestAnimationFrame(f); })(t0);
 }
+let thanks = null, prog = 0;
 function enqueue(j) {
   j.color = hue(j.name);
   const u = j.url; if (u && /^https:\/\//.test(u)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = u; j.img = i; }
@@ -237,31 +240,68 @@ async function pump() {
   sfx.print(PR); setTimeout(() => sfx.slide(SL), PR + HOLD);
   const jit = jitter(), rot = (Math.random() - .5) * 2;
   (function f(n) {
-    const e = n - t0;
+    const e = n - t0; prog = Math.min(1, e / (PR + HOLD + SL));
     if (e < PR) { raster(sheet, e / PR); }
     else if (e < PR + HOLD) { raster(sheet, 1); }
     else if (e < PR + HOLD + SL) {
       raster(sheet, 1); const p = ease((e - PR - HOLD) / SL), arc = Math.sin(p * Math.PI) * -26;
       setQuad(sheet, shiftQ(rotQ(lerpQ(BED, jit, p), rot * p), 0, arc));
       if (!spawned && p > .35) { spawned = true; bedSheet = null; newBlank(true); }
-    } else { sfx.land(); landTray(sheet, jit); printed++; cur = null; paintHud(); setTimeout(pump, 250 * sp); return; }
+    } else { sfx.land(); landTray(sheet, jit); printed++; thanks = { j, t: performance.now() }; cur = null; prog = 0; paintHud(); setTimeout(pump, 250 * sp); return; }
     requestAnimationFrame(f);
   })(t0);
 }
+/* ---------- شاشة الطابعة (التابلت): تعرض الداعم الحالي بصورته واسمه وتقدّم الطباعة ---------- */
+const scrEl = $('scr'), sg = scrEl.getContext('2d'), SCR = grow([[170, 409], [329, 413], [296, 543], [119, 522]], 1.03);
+setQuad(scrEl, SCR, 400, 300);
+function fitText(g, s, max) { s = String(s); while (g.measureText(s).width > max && s.length > 3) s = s.slice(0, -2) + '…'; return s; }
+function scrAvatar(g, j, cx, cy, r, gold) {
+  g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = j.color || '#7c5cff'; g.fill();
+  if (j.img && j.img.complete && j.img.naturalWidth) { g.save(); g.clip(); try { g.drawImage(j.img, cx - r, cy - r, r * 2, r * 2); } catch (e) {} g.restore(); }
+  else { g.fillStyle = '#fff'; g.font = `800 ${r}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Array.from(j.name || '?')[0] || '?', cx, cy + 2); }
+  g.restore(); g.lineWidth = 6; g.strokeStyle = gold ? '#ffd24a' : '#2ae8ff'; g.beginPath(); g.arc(cx, cy, r + 3, 0, 7); g.stroke();
+}
+function paintScreen() {
+  const g = sg, now = performance.now(); g.clearRect(0, 0, 400, 300);
+  const bg = g.createLinearGradient(0, 0, 400, 300); bg.addColorStop(0, '#0b1250'); bg.addColorStop(1, '#04061f'); g.fillStyle = bg; g.fillRect(0, 0, 400, 300);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'center';
+  const j = cur || (thanks && now - thanks.t < 2600 ? thanks.j : null);
+  if (j) {
+    const gold = j.kind === 'gift', done = !cur;
+    scrAvatar(g, j, 200, 100, 66, gold);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `800 30px ${FONT}`; g.fillText(fitText(g, j.name, 340), 200, 207);
+    g.fillStyle = gold ? '#ffd24a' : '#9fe9ff'; g.font = `700 20px ${FONT}`; g.fillText(fitText(g, done ? T('شكراً لك ❤', 'Thank you ❤') : (j.sub || ''), 340), 200, 236);
+    g.fillStyle = '#ffffff22'; g.beginPath(); g.roundRect(50, 256, 300, 14, 7); g.fill();
+    const pr = done ? 1 : prog, gr = g.createLinearGradient(50, 0, 350, 0); gr.addColorStop(0, '#ff3d9a'); gr.addColorStop(1, '#2ae8ff');
+    g.fillStyle = gr; g.beginPath(); g.roundRect(50, 256, Math.max(14, 300 * pr), 14, 7); g.fill();
+    g.fillStyle = '#ffffffaa'; g.font = `700 15px ${FONT}`; g.textAlign = 'left'; g.fillText(done ? T('تمت الطباعة', 'Printed') : T('جاري الطباعة…', 'Printing…'), 14, 22);
+    if (queue.length) { g.textAlign = 'right'; g.fillText('⏳ ' + queue.length, 386, 22); }
+  } else {
+    g.font = `800 italic 78px ${FONT}`; const w1 = g.measureText('Tik').width, w2 = g.measureText('Play').width, x0 = 200 - (w1 + w2) / 2; g.textAlign = 'left';
+    g.fillStyle = '#fff'; g.fillText('Tik', x0, 140); g.fillStyle = '#ff3df0'; g.fillText('Play', x0 + w1, 140);
+    g.textAlign = 'center'; g.fillStyle = '#ffffffcc'; g.font = `700 22px ${FONT}`; g.fillText(queue.length ? '⏳ ' + queue.length : T('جاهزة — أرسل هدية لتُطبع بطاقتك', 'Ready — send a gift to get printed'), 200, 190);
+    if (printed) { g.fillStyle = '#9fe9ff'; g.font = `700 18px ${FONT}`; g.fillText('🖨 ' + printed, 200, 230); }
+    g.fillStyle = `rgba(42,232,255,${.35 + .25 * Math.sin(now / 500)})`; g.beginPath(); g.arc(200, 262, 5, 0, 7); g.fill();
+  }
+}
+setInterval(paintScreen, 80); paintScreen();
 const base = makeSheet(null); bedL.insertBefore(base, bedL.firstChild); setQuad(base, BED);   // ورقة ثابتة تغطي بطاقة الصورة الأصلية دائماً
 newBlank(false);
 
 /* ---------- الأحداث الحقيقية ---------- */
-const lastChat = {}, nm = e => e.nickname || e.uniqueId || '?';
+const lastChat = {}, nm = e => e.nickname || e.uniqueId || '?', seenMsg = new Set();
 TikPlay.start({
   gift: e => {
+    lockPanel();
+    if (e.msgId) { if (seenMsg.has(e.msgId)) return; seenMsg.add(e.msgId); if (seenMsg.size > 300) seenMsg.delete(seenMsg.values().next().value); }
     const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (d < +S.min) return;
     const q = Number(e.repeatCount) > 1 ? ' ×' + e.repeatCount : '';
     enqueue({ kind: 'gift', name: nm(e), url: e.profilePictureUrl, d, sub: (e.giftName || '') + q + ' · 💎 ' + d });
   },
-  follow: e => { if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), url: e.profilePictureUrl, d: 0, sub: T('متابعة جديدة ❤', 'New follower ❤') }); },
-  share: e => { if (WANT.share) enqueue({ kind: 'share', name: nm(e), url: e.profilePictureUrl, d: 0, sub: T('شارك البث', 'Shared the live') }); },
+  follow: e => { lockPanel(); if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), url: e.profilePictureUrl, d: 0, sub: T('متابعة جديدة ❤', 'New follower ❤') }); },
+  share: e => { lockPanel(); if (WANT.share) enqueue({ kind: 'share', name: nm(e), url: e.profilePictureUrl, d: 0, sub: T('شارك البث', 'Shared the live') }); },
   chat: e => {
+    lockPanel();
     if (ownerCommand(e)) return;
     if (!WANT.chat || !e.comment) return; const k = e.uniqueId || e.nickname, now = Date.now();
     if (lastChat[k]) return; lastChat[k] = now;
@@ -470,13 +510,16 @@ function buildMusicUI(box) {
   };
   paint();
 }
-/* لوحة الموسيقى: لا وجود لها أصلاً على رابط البث (?u=) لأن أي شيء يظهر على شاشة البث يراه المشاهدون.
-   تُجهَّز الأغاني والإعدادات قبل البث من صفحة الإعداد (بلا ?u، أو ?mode=admin)، أو من رابط البث نفسه مع &setup=1 قبل بدء المشاركة.
-   أثناء البث يتحكم المبدع بالموسيقى من تعليقاته (!next !prev !pause !play !vol 40) فلا يظهر شيء على الشاشة. */
+/* لوحة الموسيقى والإعدادات: لمستان سريعتان على الزاوية العليا اليمنى (غير ظاهرة).
+   قبل البث يجهّز المبدع أغانيه وإعداداته. تُقفل اللوحة وتُحذف من الصفحة عند أول تفاعل حقيقي من المشاهدين (هدية/تعليق/متابعة)
+   أو بزر «ابدأ البث» داخلها، فلا يراها المشاهدون أثناء البث. أثناء البث: تعليقاتك !next !prev !pause !play !vol 40 أو صفحة /remote من جهاز ثانٍ. */
+const LIVE_LINK = !!Q.get('u') && Q.get('setup') !== '1' && Q.get('demo') !== '1' && Q.get('mode') !== 'admin', LOCK_KEY = 'tp-live-lock:' + (Q.get('u') || '');
+function panelLocked() { try { return !!sessionStorage.getItem(LOCK_KEY); } catch (e) { return false; } }
+function lockPanel() { if (!LIVE_LINK) return; try { sessionStorage.setItem(LOCK_KEY, String(Date.now())); } catch (e) {} const h = $('mpHot'), m = $('mp'); if (h) h.remove(); if (m) m.remove(); }
 (function () {
   const hot = $('mpHot'), mp = $('mp'); let built = false, last = 0;
-  if (Q.get('u') && Q.get('setup') !== '1') { hot.remove(); mp.remove(); return; }
-  hot.addEventListener('pointerup', () => { const n = Date.now(); if (n - last < 450) { if (!built) { buildMusicUI($('mpBody')); built = true; } mp.classList.toggle('open'); last = 0; } else last = n; });
+  if (LIVE_LINK && panelLocked()) { hot.remove(); mp.remove(); return; }
+  hot.addEventListener('pointerup', () => { const n = Date.now(); if (n - last < 450) { if (!built) { buildMusicUI($('mpBody')); built = true; if (LIVE_LINK) { const b = document.createElement('button'); b.className = 'alt'; b.style.cssText = 'width:100%;margin-top:10px'; b.textContent = T('🔒 ابدأ البث وأخفِ اللوحة', '🔒 Start live & hide panel'); b.onclick = lockPanel; $('mpBody').append(b); const n2 = document.createElement('p'); n2.style.cssText = 'color:#fc9;font-size:12px'; n2.textContent = T('تُقفل اللوحة تلقائياً عند أول تفاعل من المشاهدين. جهّز كل شيء قبل البث.', 'The panel locks automatically on the first viewer interaction. Set everything up before going live.'); $('mpBody').append(n2); } } mp.classList.toggle('open'); last = 0; } else last = n; });
   $('mpClose').onclick = () => mp.classList.remove('open');
 })();
 

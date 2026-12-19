@@ -125,7 +125,13 @@ async function connectTikTok(room) {
   if (SIGN_KEY) options.apiKey = SIGN_KEY;
   const conn = new TikTokLiveConnection(room.user, options); room.conn = conn;
   const on = (name, fn) => conn.on(name, data => { try { fn(data || {}); } catch (e) { stats.errors++; console.error('event', name, e); } });
-  on(WebcastEvent.GIFT, d => { const u = normUser(d.user); emit(room, { type: 'gift', ...u, giftId: String(d.giftId ?? d.gift?.id ?? ''), giftName: d.giftDetails?.giftName || d.gift?.name || d.giftName || 'هدية', diamondCount: Number(d.gift?.diamondCount || d.diamondCount || 0), repeatCount: Number(d.repeatCount || 1), repeatEnd: !!d.repeatEnd }); });
+  on(WebcastEvent.GIFT, d => {
+    /* هدية متتابعة (وردة مثلاً) يرسلها تيك توك عدة مرات أثناء السلسلة ثم مرة أخيرة repeatEnd بالعدد الكامل؛ نمرّر الأخيرة فقط حتى لا تُحسب مرتين */
+    if ((d.giftType ?? d.giftDetails?.giftType) === 1 && !d.repeatEnd) return;
+    const mid = String(d.msgId ?? d.common?.msgId ?? ''); room.seenGifts ||= new Set();
+    if (mid) { if (room.seenGifts.has(mid)) return; room.seenGifts.add(mid); if (room.seenGifts.size > 400) room.seenGifts.delete(room.seenGifts.values().next().value); }
+    const u = normUser(d.user); emit(room, { type: 'gift', msgId: mid, ...u, giftId: String(d.giftId ?? d.gift?.id ?? ''), giftName: d.giftDetails?.giftName || d.gift?.name || d.giftName || 'هدية', diamondCount: Number(d.gift?.diamondCount || d.diamondCount || 0), repeatCount: Number(d.repeatCount || 1), repeatEnd: !!d.repeatEnd });
+  });
   on(WebcastEvent.CHAT, d => emit(room, { type: 'chat', ...normUser(d.user), comment: String(d.comment || d.content || '') }));
   on(WebcastEvent.LIKE, d => { if (room.paused) return; room.state.likes = Math.max(room.state.likes, Number(d.totalLikeCount || d.total || 0)); emit(room, { type: 'like', likeCount: Number(d.likeCount || d.count || 1), totalLikeCount: room.state.likes }); });
   on(WebcastEvent.ROOM_USER, d => { if (room.paused) return; room.state.viewers = Number(d.viewerCount || d.totalUser || d.total || 0); emit(room, { type: 'viewers', viewerCount: room.state.viewers }); });
