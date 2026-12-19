@@ -267,6 +267,7 @@ TikPlay.start({
     if (lastChat[k]) return; lastChat[k] = now;
     enqueue({ kind: 'chat', name: nm(e), url: e.profilePictureUrl, d: 0, sub: String(e.comment).slice(0, 28) });
   },
+  control: m => { if (m && m.action === 'music') runMusic(String(m.cmd || '').toLowerCase(), String(m.arg || '')); },   // جهاز التحكم عن بُعد (/remote)
   status: t => { lastStatus = t; if (!cur) paintHud(); }
 });
 
@@ -409,9 +410,9 @@ const music = (() => {
    !next !prev !pause !play !vol 40 !vol+ !vol- !shuffle !album اسم   (أو بالعربية: !التالي !السابق !ايقاف !تشغيل !صوت 40) */
 const OWNER = (Q.get('u') || '').replace(/^@/, '').toLowerCase();
 function parseCmd(c) { const m = /^!\s*([a-z\u0600-\u06ff+-]+)\s*(.*)$/i.exec(String(c || '').trim()); return m ? { cmd: m[1].toLowerCase(), arg: m[2].trim() } : null; }
-function ownerCommand(e) {
-  const p = parseCmd(e && e.comment); if (!p || !OWNER || String(e.uniqueId || '').toLowerCase() !== OWNER) return false;
-  const { cmd, arg } = p, vol = v => { music.volume = v; };
+/* تنفيذ أمر موسيقى (من تعليق المبدع أو من جهاز التحكم عن بُعد) */
+function runMusic(cmd, arg) {
+  const vol = v => { music.volume = v; };
   if (['next', 'التالي', 'التالية'].includes(cmd)) music.next();
   else if (['prev', 'previous', 'back', 'السابق', 'السابقة'].includes(cmd)) music.prev();
   else if (['pause', 'stop', 'ايقاف', 'إيقاف', 'وقف'].includes(cmd)) { if (music.playing) music.toggle(); }
@@ -423,6 +424,10 @@ function ownerCommand(e) {
   else if (['album', 'ألبوم', 'البوم'].includes(cmd)) { const l = [...new Set(music.tracks().map(x => x.album))]; music.album = (!arg || /^(all|الكل)$/i.test(arg)) ? '' : (l.find(x => x.toLowerCase() === arg.toLowerCase()) || music.album); }
   else return false;   // أمر غير معروف: يُعامل كتعليق عادي
   return true;
+}
+function ownerCommand(e) {
+  const p = parseCmd(e && e.comment); if (!p || !OWNER || String(e.uniqueId || '').toLowerCase() !== OWNER) return false;
+  return runMusic(p.cmd, p.arg);
 }
 
 function buildMusicUI(box) {
@@ -465,9 +470,12 @@ function buildMusicUI(box) {
   };
   paint();
 }
-/* لوحة موسيقى مستقلة للمبدع على رابط البث: لمستان سريعتان على الزاوية العلوية اليمنى (غير ظاهرة للمشاهدين) */
+/* لوحة الموسيقى: لا وجود لها أصلاً على رابط البث (?u=) لأن أي شيء يظهر على شاشة البث يراه المشاهدون.
+   تُجهَّز الأغاني والإعدادات قبل البث من صفحة الإعداد (بلا ?u، أو ?mode=admin)، أو من رابط البث نفسه مع &setup=1 قبل بدء المشاركة.
+   أثناء البث يتحكم المبدع بالموسيقى من تعليقاته (!next !prev !pause !play !vol 40) فلا يظهر شيء على الشاشة. */
 (function () {
   const hot = $('mpHot'), mp = $('mp'); let built = false, last = 0;
+  if (Q.get('u') && Q.get('setup') !== '1') { hot.remove(); mp.remove(); return; }
   hot.addEventListener('pointerup', () => { const n = Date.now(); if (n - last < 450) { if (!built) { buildMusicUI($('mpBody')); built = true; } mp.classList.toggle('open'); last = 0; } else last = n; });
   $('mpClose').onclick = () => mp.classList.remove('open');
 })();
