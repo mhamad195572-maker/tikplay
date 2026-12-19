@@ -336,6 +336,17 @@ wss.on('connection', (ws, req) => {
   if (!rooms.has(user) && rooms.size >= MAX_ROOMS) return reject(4429, 'الخادم ممتلئ حالياً');
   const room = rooms.get(user) || startRoom(user); ws.room = user; ws.uid = who.admin ? null : who.user.id; room.clients++; clients.add(ws); ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; }); ws.send(JSON.stringify(roomHello(room)));
+  /* ريموت المبدع: أوامر وحالة تُرحَّل بين أجهزة نفس الغرفة فقط (اللعبة على جهاز البث ↔ صفحة /remote على جهاز ثاني).
+     كل المتصلين هنا موثّقون بنفس المفتاح/الجلسة، والمحتوى يُفحص حجماً وشكلاً ولا يُنفَّذ على الخادم. */
+  ws.on('message', raw => {
+    if (raw.length > 8192) return;
+    const now = Date.now(); if (!ws.cw || now - ws.cw.t > 1000) ws.cw = { t: now, n: 0 }; if (++ws.cw.n > 30) return;
+    let m; try { m = JSON.parse(raw.toString()); } catch { return; }
+    if (!m || m.type !== 'creator' || (m.kind !== 'cmd' && m.kind !== 'state') || !m.data || typeof m.data !== 'object' || Array.isArray(m.data)) return;
+    const out = JSON.stringify({ type: 'creator', kind: m.kind, data: m.data });
+    if (out.length > 8000) return;
+    for (const c of clients) if (c !== ws && c.readyState === 1 && c.room === ws.room) c.send(out);
+  });
   ws.on('close', () => { clients.delete(ws); room.clients = Math.max(0, room.clients - 1); if (!room.clients) setTimeout(() => { if (!room.clients && rooms.get(user) === room) stopRoom(room); }, 30000); });
 });
 setInterval(() => { for (const ws of clients) { if (ws.uid && !entitledById(ws.uid)) { ws.close(4402, 'subscription ended'); continue; } if (!ws.isAlive) { ws.terminate(); continue; } ws.isAlive = false; ws.ping(); } }, 25000).unref();

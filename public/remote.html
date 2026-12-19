@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1a"><meta name="robots" content="noindex">
+<title>ريموت المبدع — TikPlay</title>
+<link rel="icon" href="/assets/favicon.svg">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0a0e1a;color:#fff;font:700 15px/1.6 Tajawal,system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom))}
+  main{max-width:520px;margin:0 auto}
+  h1{font-size:20px;margin:6px 0 2px} h2{font-size:15px;color:#ffd54a;margin:0 0 10px}
+  .sub{color:#a9a3c0;font-size:13px;margin:0 0 12px}
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;background:#1c1330;border:1px solid #ffffff22;font-size:13px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#777}.on .dot{background:#3dff7a;box-shadow:0 0 8px #3dff7a}.wait .dot{background:#ffcf3a}
+  .card{background:#140c24;border:1px solid #ffffff1c;border-radius:16px;padding:14px;margin:12px 0}
+  .row{display:flex;gap:8px;margin:8px 0}.row>*{flex:1}
+  button{font:800 15px Tajawal,system-ui,sans-serif;color:#fff;border:0;border-radius:12px;padding:12px 10px;background:linear-gradient(135deg,#fe2c55,#7b2cff);cursor:pointer}
+  button.alt{background:#2a2142;border:1px solid #ffffff2a} button:disabled{opacity:.4}
+  label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}
+  input[type=range]{flex:1;max-width:60%} select{background:#1c1330;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:8px;font:inherit;max-width:60%}
+  #now{font-size:16px;min-height:26px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #list{max-height:260px;overflow:auto;margin-top:8px}
+  .t{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #ffffff14}.t span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t.cur span{color:#ffd54a}
+  .t button{flex:0 0 44px;padding:8px}
+  .msg{color:#a9a3c0;font-size:13px;margin:6px 0}.err{color:#f99}
+  a{color:#9fe}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎛 ريموت المبدع</h1>
+  <p class="sub">تحكّم بالموسيقى والطابعة من هذا الجهاز دون أن يظهر شيء للمشاهدين على شاشة البث. افتح هذه الصفحة على جهاز ثانٍ.</p>
+  <div id="chip" class="chip"><i class="dot"></i><span id="chipTxt">جارٍ التحميل…</span></div>
+  <div id="gate" class="msg"></div>
+
+  <section id="ui" hidden>
+    <div class="card">
+      <h2>🎵 الموسيقى</h2>
+      <div id="now">—</div>
+      <div class="row"><button class="alt" id="prev">⏮</button><button id="play">▶</button><button class="alt" id="next">⏭</button></div>
+      <label>الصوت <input type="range" id="vol" min="0" max="1" step=".02"></label>
+      <label>عشوائي <input type="checkbox" id="shuf"></label>
+      <label>الألبوم <select id="alb"></select></label>
+      <div id="list"></div>
+      <p class="msg">لإضافة أغانٍ جديدة: على هاتف البث المس الزاوية العليا اليمنى مرتين قبل بدء البث، ثم «إضافة أغاني من الجهاز».</p>
+    </div>
+    <div class="card">
+      <h2>🖨 الطابعة</h2>
+      <div class="msg" id="pstat"></div>
+      <label>صوت الطابعة <input type="range" id="sfx" min="0" max="1" step=".05"></label>
+      <div class="row"><button class="alt" id="ppause">إيقاف مؤقت</button><button class="alt" id="pclear">مسح الطابور</button></div>
+      <div class="row"><button id="ptest">🧪 اطبع بطاقة تجريبية</button></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const chip = (cls, txt) => { $('chip').className = 'chip ' + cls; $('chipTxt').textContent = txt; };
+let ws = null, st = null, retry = 0, room = '', syncTimer = 0, seen = 0, hold = 0;
+const send = (action, extra) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'creator', kind: 'cmd', data: Object.assign({ action }, extra || {}) })); };
+
+function paint() {
+  const m = st && st.music; $('ui').hidden = false;
+  if (!m) { $('now').textContent = '—'; return; }
+  const cur = m.tracks.find(t => t.id === m.current);
+  $('now').textContent = cur ? (m.playing ? '▶ ' : '⏸ ') + cur.name : (m.tracks.length ? 'اختر أغنية' : 'لا أغاني بعد');
+  $('play').textContent = m.playing ? '⏸' : '▶';
+  if (Date.now() - hold > 600) { $('vol').value = m.volume; $('sfx').value = st.sfx; }
+  $('shuf').checked = m.shuffle;
+  const albs = [...new Set(m.tracks.map(t => t.album))], sel = $('alb'); sel.textContent = '';
+  const all = document.createElement('option'); all.value = ''; all.textContent = 'كل الألبومات'; sel.appendChild(all);
+  albs.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o); }); sel.value = m.album || '';
+  const L = $('list'); L.textContent = '';
+  m.tracks.filter(t => !m.album || t.album === m.album).forEach(t => {
+    const r = document.createElement('div'); r.className = 't' + (t.id === m.current ? ' cur' : '');
+    const b = document.createElement('button'); b.className = 'alt'; b.textContent = t.id === m.current && m.playing ? '⏸' : '▶';
+    b.onclick = () => t.id === m.current ? send('music.toggle') : send('music.play', { id: t.id });
+    const n = document.createElement('span'); n.textContent = t.name + ' · ' + t.album; r.append(b, n); L.appendChild(r);
+  });
+  $('pstat').textContent = 'في الطابور: ' + st.queue + ' · طُبعت: ' + st.printed + (st.paused ? ' · (متوقفة)' : '');
+  $('ppause').textContent = st.paused ? '▶ استئناف' : 'إيقاف مؤقت';
+}
+
+function connect() {
+  const g = 'printer-studio';
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/live?g=' + g + '&u=' + encodeURIComponent(room));
+  ws.onopen = () => { retry = 0; chip('wait', 'متصل بالخادم — بانتظار اللعبة على جهاز البث'); send('sync'); clearInterval(syncTimer); syncTimer = setInterval(() => { if (!st || Date.now() - seen > 12000) { chip('wait', 'اللعبة غير مفتوحة على جهاز البث'); send('sync'); } }, 3000); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === 'creator' && m.kind === 'state') { st = m.data; seen = Date.now(); chip('on', 'متصل بالطابعة · @' + room); paint(); }
+    if (m.type === 'status' && m.message) $('gate').textContent = m.message; };
+  ws.onclose = ev => { clearInterval(syncTimer); chip('', 'انقطع الاتصال'); if (ev.code >= 4400 && ev.code < 4500) { $('gate').textContent = ev.reason || 'تم رفض الاتصال.'; $('gate').className = 'msg err'; return; } setTimeout(connect, Math.min(15000, 1000 + retry++ * 1500)); };
+}
+
+$('play').onclick = () => send('music.toggle'); $('next').onclick = () => send('music.next'); $('prev').onclick = () => send('music.prev');
+$('vol').oninput = e => { hold = Date.now(); send('music.volume', { value: +e.target.value }); };
+$('sfx').oninput = e => { hold = Date.now(); send('sfx.volume', { value: +e.target.value }); };
+$('shuf').onchange = e => send('music.shuffle', { value: e.target.checked });
+$('alb').onchange = e => send('music.album', { value: e.target.value });
+$('ppause').onclick = () => send('printer.pause'); $('pclear').onclick = () => send('printer.clear'); $('ptest').onclick = () => send('printer.test');
+
+fetch('/auth/me', { credentials: 'same-origin' }).then(r => r.json()).then(j => {
+  const u = j && j.user;
+  if (!u) { chip('', 'غير مسجّل'); $('gate').innerHTML = ''; const a = document.createElement('a'); a.href = '/login'; a.textContent = 'سجّل الدخول'; $('gate').append('سجّل الدخول بنفس حسابك أولاً: ', a); return; }
+  if (!u.tiktokUser) { chip('', 'لا يوجد حساب TikTok'); $('gate').innerHTML = ''; const a = document.createElement('a'); a.href = '/account'; a.textContent = 'صفحة الحساب'; $('gate').append('اربط حساب TikTok من ', a); return; }
+  room = u.tiktokUser; chip('wait', 'جارٍ الاتصال…'); $('ui').hidden = false; connect();
+}).catch(() => { chip('', 'تعذّر التحميل'); });
+</script>
+</body>
+</html>
