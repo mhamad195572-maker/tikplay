@@ -77,6 +77,22 @@ try {
     if (route === '/admin') assert.ok(html.includes('id="adminLang"'), 'admin language picker should be served');
   }
 
+  /* تثبيت اللعبة كتطبيق: manifest بنفس الرابط (u,k) + service worker + أيقونات */
+  {
+    const mfRes = await fetch(base + '/games/printer-studio/manifest.webmanifest?u=abc&k=secret&bg=1');
+    assert.equal(mfRes.status, 200, 'game manifest should load');
+    assert.match(mfRes.headers.get('content-type'), /manifest\+json/);
+    const mf = await mfRes.json();
+    assert.equal(mf.start_url, '/games/printer-studio/?u=abc&k=secret&bg=1', 'start_url must keep the stream link');
+    assert.equal(mf.scope, '/games/printer-studio/');
+    assert.equal(mf.display, 'fullscreen');
+    assert.ok(mf.icons.some(i => i.sizes === '512x512' && i.purpose === 'maskable'));
+    assert.equal((await fetch(base + '/games/not-a-game/manifest.webmanifest')).status, 404, 'unknown game has no manifest');
+    const sw = await fetch(base + '/games/sw.js');
+    assert.equal(sw.status, 200); assert.equal(sw.headers.get('service-worker-allowed'), '/games/');
+    for (const icon of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) assert.equal((await fetch(base + '/assets/icons/' + icon)).status, 200, icon);
+  }
+
   const config = await fetch(base + '/api/config').then(r => r.json());
   assert.equal(config.brand, 'TikPlay');
   const games = await fetch(base + '/api/games').then(r => r.json());
