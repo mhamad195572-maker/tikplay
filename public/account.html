@@ -159,10 +159,11 @@
       tb.appendChild(tr);
     });
   }
-  async function loadRules() { if (!u.tiktokUser) { rules = []; return renderRules(); } try { rules = (await S.api('/api/room-rules')).rules; } catch (e) { msg('#rMsg', e.message, 'err'); } renderRules(); }
+  const roomRulesUrl = () => '/api/room-rules?user=' + encodeURIComponent(u.tiktokUser || '');   // المشرف يحتاج اسم الغرفة صراحةً
+  async function loadRules() { if (!u.tiktokUser) { rules = []; return renderRules(); } try { rules = (await S.api(roomRulesUrl())).rules; } catch (e) { msg('#rMsg', e.message, 'err'); } renderRules(); }
   $('#rAdd').onclick = () => { if (rules.length >= 50) return; rules.push({ id: 'r' + Date.now().toString(36), enabled: true, event: 'gift', match: '*', action: 'announce', value: 0, message: '{user}' }); renderRules(); };
-  $('#rSave').onclick = async () => { try { rules = (await S.api('/api/room-rules', { method: 'PUT', body: { rules } })).rules; renderRules(); msg('#rMsg', t('تم حفظ القواعد ✓', 'Rules saved ✓'), 'ok'); } catch (e) { msg('#rMsg', e.message, 'err'); } };
-  $('#rReset').onclick = async () => { if (!confirm(t('العودة إلى القواعد الافتراضية؟', 'Restore the default rules?'))) return; try { rules = (await S.api('/api/room-rules', { method: 'DELETE' })).rules; renderRules(); msg('#rMsg', t('تمت الاستعادة ✓', 'Restored ✓'), 'ok'); } catch (e) { msg('#rMsg', e.message, 'err'); } };
+  $('#rSave').onclick = async () => { try { rules = (await S.api(roomRulesUrl(), { method: 'PUT', body: { rules } })).rules; renderRules(); msg('#rMsg', t('تم حفظ القواعد ✓', 'Rules saved ✓'), 'ok'); } catch (e) { msg('#rMsg', e.message, 'err'); } };
+  $('#rReset').onclick = async () => { if (!confirm(t('العودة إلى القواعد الافتراضية؟', 'Restore the default rules?'))) return; try { rules = (await S.api(roomRulesUrl(), { method: 'DELETE' })).rules; renderRules(); msg('#rMsg', t('تمت الاستعادة ✓', 'Restored ✓'), 'ok'); } catch (e) { msg('#rMsg', e.message, 'err'); } };
 
   const co = qp.get('checkout');
   if (co) { const b = $('#banner'); b.hidden = false; b.textContent = co === 'success' ? t('🎉 تم تفعيل اشتراكك. قد يستغرق التأكيد من Stripe لحظات.', '🎉 Your subscription is active. Confirmation from Stripe can take a moment.') : t('تم إلغاء الاشتراك.', 'Subscription cancelled.'); history.replaceState(null, '', '/account');
