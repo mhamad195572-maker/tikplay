@@ -125,7 +125,13 @@ async function connectTikTok(room) {
   if (SIGN_KEY) options.apiKey = SIGN_KEY;
   const conn = new TikTokLiveConnection(room.user, options); room.conn = conn;
   const on = (name, fn) => conn.on(name, data => { try { fn(data || {}); } catch (e) { stats.errors++; console.error('event', name, e); } });
-  on(WebcastEvent.GIFT, d => { const u = normUser(d.user); emit(room, { type: 'gift', ...u, giftId: String(d.giftId ?? d.gift?.id ?? ''), giftName: d.giftDetails?.giftName || d.gift?.name || d.giftName || 'هدية', diamondCount: Number(d.gift?.diamondCount || d.diamondCount || 0), repeatCount: Number(d.repeatCount || 1), repeatEnd: !!d.repeatEnd }); });
+  on(WebcastEvent.GIFT, d => {
+    /* هدية متتابعة (وردة مثلاً) يرسلها تيك توك عدة مرات أثناء السلسلة ثم مرة أخيرة repeatEnd بالعدد الكامل؛ نمرّر الأخيرة فقط حتى لا تُحسب مرتين */
+    if ((d.giftType ?? d.giftDetails?.giftType) === 1 && !d.repeatEnd) return;
+    const mid = String(d.msgId ?? d.common?.msgId ?? ''); room.seenGifts ||= new Set();
+    if (mid) { if (room.seenGifts.has(mid)) return; room.seenGifts.add(mid); if (room.seenGifts.size > 400) room.seenGifts.delete(room.seenGifts.values().next().value); }
+    const u = normUser(d.user); emit(room, { type: 'gift', msgId: mid, ...u, giftId: String(d.giftId ?? d.gift?.id ?? ''), giftName: d.giftDetails?.giftName || d.gift?.name || d.giftName || 'هدية', diamondCount: Number(d.gift?.diamondCount || d.diamondCount || 0), repeatCount: Number(d.repeatCount || 1), repeatEnd: !!d.repeatEnd });
+  });
   on(WebcastEvent.CHAT, d => emit(room, { type: 'chat', ...normUser(d.user), comment: String(d.comment || d.content || '') }));
   on(WebcastEvent.LIKE, d => { if (room.paused) return; room.state.likes = Math.max(room.state.likes, Number(d.totalLikeCount || d.total || 0)); emit(room, { type: 'like', likeCount: Number(d.likeCount || d.count || 1), totalLikeCount: room.state.likes }); });
   on(WebcastEvent.ROOM_USER, d => { if (room.paused) return; room.state.viewers = Number(d.viewerCount || d.totalUser || d.total || 0); emit(room, { type: 'viewers', viewerCount: room.state.viewers }); });
@@ -256,7 +262,7 @@ const server = http.createServer(async (req, res) => {
       return safeJson(res, 200, { ok: true, room: user, gameId, settings: room.gameSettings });
     }
     if (req.method === 'POST' && url.pathname === '/api/control') {
-      if (!allowRate(req, 'room-control', 12)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' });
+      if (!allowRate(req, 'room-control', 60)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' });
       const user = roomParam();
       if (!validUsername(user)) return safeJson(res, 400, { error: 'اسم حساب TikTok غير صالح' });
       if (!canRoom(who, user)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' });
@@ -275,6 +281,14 @@ const server = http.createServer(async (req, res) => {
         if (!message) return safeJson(res, 400, { error: 'اكتب رسالة قبل الإرسال' });
         broadcast({ type: 'rule-action', action: 'announce', message, source: { type: 'host-message' }, room: user, at: Date.now() }, user);
         return safeJson(res, 200, { ok: true, action: 'message', room: user });
+      }
+      if (body.action === 'music') {   // تحكم عن بُعد بموسيقى شاشة البث من جهاز ثانٍ؛ لا يظهر شيء على شاشة البث
+        const cmd = String(body.cmd || '').toLowerCase();
+        if (!['next', 'prev', 'pause', 'play', 'vol', 'vol+', 'vol-', 'shuffle', 'album'].includes(cmd)) return safeJson(res, 400, { error: 'أمر موسيقى غير مدعوم' });
+        const arg = String(body.arg ?? '').slice(0, 60); let delivered = 0;
+        for (const ws of clients) if (ws.readyState === 1 && ws.room === user) delivered++;
+        broadcast({ type: 'game-control', action: 'music', cmd, arg, room: user, at: Date.now() }, user);
+        return safeJson(res, 200, { ok: true, action: 'music', cmd, delivered, room: user });
       }
       return safeJson(res, 400, { error: 'أمر غير مدعوم' });
     }

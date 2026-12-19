@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-ar-title="تحكم عن بُعد — TikPlay" data-en-title="Remote control — TikPlay">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحكم عن بُعد — TikPlay</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#140a24">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+  .pad button{font-size:30px;padding:22px 0}
+  .vol{display:flex;align-items:center;gap:12px;margin:8px 0 18px}
+  .vol input{flex:1;height:36px}
+  .st{min-height:26px;font-weight:800}
+</style>
+</head>
+<body>
+<header id="nav" class="nav"></header>
+<main class="wrap">
+  <section class="card" id="box" hidden style="max-width:520px;margin:24px auto">
+    <h1 style="font-size:28px" data-ar="🎛 تحكم عن بُعد بموسيقى البث" data-en="🎛 Remote music control">🎛 تحكم عن بُعد بموسيقى البث</h1>
+    <p class="mu" data-ar="افتح هذه الصفحة من جهاز ثانٍ (كمبيوتر أو تليفون آخر). لا تفتحها على نفس تليفون البث، لأن مشاركة الشاشة تُظهر كل ما يعرضه التليفون للمشاهدين. الأوامر تصل لشاشة البث بصمت دون أن يظهر شيء عليها." data-en="Open this page on a second device (PC or another phone). Don't open it on the streaming phone: screen sharing shows everything on it to your viewers. Commands reach the live screen silently.">افتح هذه الصفحة من جهاز ثانٍ (كمبيوتر أو تليفون آخر). لا تفتحها على نفس تليفون البث، لأن مشاركة الشاشة تُظهر كل ما يعرضه التليفون للمشاهدين. الأوامر تصل لشاشة البث بصمت دون أن يظهر شيء عليها.</p>
+    <div class="mu" id="room"></div>
+    <div class="pad">
+      <button class="btn" id="bPrev">⏮</button><button class="btn" id="bPlay">▶</button><button class="btn" id="bNext">⏭</button>
+      <button class="btn ghost" id="bPause">⏸</button><button class="btn ghost" id="bShuf">🔀</button><button class="btn ghost" id="bMute">🔇</button>
+    </div>
+    <div class="vol"><span>🔈</span><input type="range" id="vol" min="0" max="100" value="50"><span>🔊</span></div>
+    <div class="st" id="st"></div>
+  </section>
+</main>
+<footer id="foot"></footer>
+<script src="/assets/site.js"></script>
+<script>
+(async () => {
+  const S = TPSite, $ = S.$, t = S.t;
+  const u = await S.me(); if (!u) return location.replace('/login');
+  const user = u.tiktokUser || ''; $('#box').hidden = false;
+  $('#room').textContent = user ? t('حساب البث: @', 'Live account: @') + user : t('اربط حساب تيك توك من صفحة حسابك أولاً.', 'Link your TikTok account on your account page first.');
+  const st = (m, bad) => { const el = $('#st'); el.textContent = m; el.style.color = bad ? '#ff8a9a' : '#7be0a0'; };
+  async function send(cmd, arg) {
+    if (!user) return st(t('اربط حساب تيك توك أولاً', 'Link your TikTok account first'), true);
+    try {
+      const r = await S.api('/api/control?user=' + encodeURIComponent(user), { method: 'POST', body: { action: 'music', cmd, arg: arg === undefined ? '' : String(arg) } });
+      r.delivered > 0 ? st(t('✓ وصل لشاشة البث', '✓ Delivered to the live screen')) : st(t('⚠ لا توجد شاشة بث مفتوحة الآن', '⚠ No live screen is open right now'), true);
+    } catch (e) { st(e.message || t('تعذّر الإرسال', 'Could not send'), true); }
+  }
+  $('#bNext').onclick = () => send('next'); $('#bPrev').onclick = () => send('prev'); $('#bPlay').onclick = () => send('play'); $('#bPause').onclick = () => send('pause');
+  $('#bShuf').onclick = () => send('shuffle'); $('#bMute').onclick = () => { $('#vol').value = 0; send('vol', 0); };
+  let tm; $('#vol').oninput = e => { clearTimeout(tm); tm = setTimeout(() => send('vol', e.target.value), 250); };
+})();
+</script>
+</body>
+</html>
