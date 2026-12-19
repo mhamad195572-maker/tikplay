@@ -34,6 +34,20 @@
     // بث من التليفون (مشاركة الشاشة): امنع انطفاء الشاشة أثناء البث
     try { const keep = async () => { try { await navigator.wakeLock.request('screen'); } catch {} }; keep(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keep(); }); } catch {}
   }
+  /* رابط البث الحقيقي: زر (ولمسة أولى في أي مكان) لملء الشاشة حتى يختفي شريط Chrome من البث. ?fs=0 يعطّله */
+  if (params.user && q.get('fs') !== '0' && document.documentElement.requestFullscreen) {
+    document.addEventListener('DOMContentLoaded', function () {
+      var ar = (q.get('lang') || document.documentElement.lang || navigator.language || 'ar').slice(0, 2) === 'ar';
+      var b = document.createElement('button'); b.id = 'tp-fs'; b.type = 'button';
+      b.textContent = ar ? '⛶ اضغط لملء الشاشة' : '⛶ Tap for fullscreen';
+      b.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:99999;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(10,8,25,.82);color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer';
+      var go = function () { try { var r = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (r && r.catch) r.catch(function () {}); } catch (e) {} };
+      b.addEventListener('click', function (e) { e.stopPropagation(); go(); });
+      document.addEventListener('pointerdown', function once() { if (!document.fullscreenElement) go(); document.removeEventListener('pointerdown', once); }, { passive: true });
+      document.addEventListener('fullscreenchange', function () { b.style.display = document.fullscreenElement ? 'none' : ''; });
+      document.body.appendChild(b);
+    });
+  }
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   /* صورة الحساب (أو دائرة بالحرف الأول إن لم تتوفر/فشلت) — textContent فقط، آمن من XSS */
