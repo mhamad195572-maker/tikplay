@@ -24,14 +24,47 @@
     if (!m) return;
     var head = document.head || document.documentElement;
     function add(tag, attrs) { var el = document.createElement(tag); for (var k in attrs) el.setAttribute(k, attrs[k]); head.appendChild(el); }
-    if (!document.querySelector('link[rel="manifest"]')) add('link', { rel: 'manifest', href: '/games/' + m[1] + '/manifest.webmanifest' + location.search });
+    /* ?install=1 يظهر فقط أثناء التثبيت؛ لا يدخل start_url حتى لا تفتح الأيقونة نافذة التثبيت */
+    var sp = new URLSearchParams(location.search); var wantInstall = sp.get('install') === '1'; sp.delete('install');
+    var mq = sp.toString();
+    if (!document.querySelector('link[rel="manifest"]')) add('link', { rel: 'manifest', href: '/games/' + m[1] + '/manifest.webmanifest' + (mq ? '?' + mq : '') });
     if (!document.querySelector('link[rel="apple-touch-icon"]')) add('link', { rel: 'apple-touch-icon', href: '/assets/icons/apple-touch-icon.png' });
     if (!document.querySelector('meta[name="theme-color"]')) add('meta', { name: 'theme-color', content: '#0a0e1a' });
     add('meta', { name: 'mobile-web-app-capable', content: 'yes' });
     add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
     add('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' });
     add('meta', { name: 'apple-mobile-web-app-title', content: 'TikPlay' });
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/games/sw.js', { scope: '/games/' }).catch(function () {});
+    var swState = 'unsupported';
+    if ('serviceWorker' in navigator) { swState = 'pending'; navigator.serviceWorker.register('/games/sw.js', { scope: '/games/' }).then(function () { swState = 'ok'; paint(); }, function (e) { swState = 'failed: ' + (e && e.message || e); paint(); }); }
+
+    /* زر التثبيت: يظهر فقط مع ?install=1 وخارج التطبيق المثبّت، فلا يراه المشاهدون في رابط البث */
+    var standalone = (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || navigator.standalone === true;
+    var deferred = null, done = false, ready = false, box = null, ar = /^ar/i.test(document.documentElement.lang || navigator.language || '');
+    function tx(a, e) { return ar ? a : e; }
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; paint(); });
+    addEventListener('appinstalled', function () { deferred = null; done = true; paint(); });
+    function paint() {
+      if (!wantInstall || standalone || (!ready && !deferred && !done)) return;
+      if (!box) {
+        box = document.createElement('div'); box.setAttribute('dir', ar ? 'rtl' : 'ltr');
+        box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:2147483000;background:#0d0818f2;color:#fff;border:2px solid #ffd54a;border-radius:16px;padding:14px;font:700 15px/1.6 Tajawal,system-ui,sans-serif;text-align:center;box-shadow:0 8px 30px #000a';
+        (document.body || document.documentElement).appendChild(box);
+      }
+      box.textContent = '';
+      function line(t, css) { var p = document.createElement('div'); p.textContent = t; if (css) p.style.cssText = css; box.appendChild(p); return p; }
+      function btn(t, fn, bg) { var b = document.createElement('button'); b.textContent = t; b.onclick = fn; b.style.cssText = 'margin:8px 4px 0;padding:10px 18px;border:0;border-radius:12px;font:800 15px Tajawal,system-ui,sans-serif;color:#fff;background:' + (bg || 'linear-gradient(135deg,#fe2c55,#7b2cff)'); box.appendChild(b); }
+      if (done) {
+        line(tx('✅ تم التثبيت. أغلق هذه الصفحة وافتح اللعبة من أيقونتها على الشاشة الرئيسية.', '✅ Installed. Close this page and open the game from its home-screen icon.'));
+      } else if (deferred) {
+        line(tx('ثبّت اللعبة لتفتح بملء الشاشة بدون شريط المتصفح.', 'Install the game to open it full screen without the browser bar.'));
+        btn(tx('📲 ثبّت التطبيق', '📲 Install app'), function () { var d = deferred; deferred = null; d.prompt(); d.userChoice.then(function (c) { if (c.outcome !== 'accepted') { deferred = d; paint(); } }); });
+      } else {
+        line(tx('المتصفح لم يعرض نافذة التثبيت. جرّب: قائمة Chrome ⋮ ← «تثبيت التطبيق». آيفون: Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية.', 'The browser has not offered install yet. Try: Chrome menu ⋮ → “Install app”. iPhone: Safari → Share → Add to Home Screen.'));
+        line('sw: ' + swState + ' · manifest: ' + (document.querySelector('link[rel="manifest"]') ? 'linked' : 'missing'), 'font:11px monospace;opacity:.7;margin-top:6px;direction:ltr');
+      }
+      btn(tx('إخفاء', 'Hide'), function () { box.remove(); box = null; wantInstall = false; }, '#2a2142');
+    }
+    if (wantInstall) setTimeout(function () { ready = true; paint(); }, 2500);   // مهلة لوصول beforeinstallprompt قبل عرض التعليمات
   })();
 
   if (params.cam) {
