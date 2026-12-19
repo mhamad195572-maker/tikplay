@@ -54,8 +54,12 @@
     background:radial-gradient(ellipse 14% 46% at 9% 62%,#ff38b8cc,transparent 72%),radial-gradient(ellipse 12% 46% at 86% 62%,#2fc6ffcc,transparent 72%),radial-gradient(ellipse 40% 10% at 50% 30%,#c97bff88,transparent 75%)}
   #stage>#spk{top:-900px;width:1199px;height:900px;pointer-events:none}
   #sweep{mix-blend-mode:screen;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.20) 50%,transparent 58%);background-size:260% 100%;animation:sweep 8s linear infinite}
-  #stage>#cta{left:60px;top:-470px;width:1079px;height:150px;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;
+  #stage>#cta{left:60px;top:-530px;width:1079px;height:150px;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;
     font:800 64px/1.25 Tajawal,system-ui,sans-serif;color:#fff;text-shadow:0 0 26px #ff2aa8,0 0 56px #7b2cff,0 4px 14px #000;transition:opacity .7s,transform .7s}
+  #stage>#tiers{left:90px;top:-370px;width:1019px;display:flex;flex-direction:column;gap:7px;pointer-events:none;direction:rtl}
+  #tiers .tr{display:flex;align-items:center;gap:14px;padding:5px 20px;border-radius:30px;background:rgba(12,6,26,.62);border:2px solid #ffd54a55;font:800 32px/1.3 Tajawal,system-ui,sans-serif;color:#fff;text-shadow:0 2px 8px #000;animation:tglow 5s linear infinite}
+  #tiers .tr .ic{font-size:38px;flex:none;width:52px;text-align:center} #tiers .tr .dm{flex:none;min-width:118px;color:#ffd54a;direction:ltr;text-align:right} #tiers .tr .pk{flex:1;font-size:29px;font-weight:700}
+  @keyframes tglow{0%,70%,100%{box-shadow:none;border-color:#ffd54a55}8%,18%{box-shadow:0 0 26px #ffb300aa;border-color:#ffd54a}}
   #cta.out{opacity:0;transform:translateY(14px)}
   @keyframes breathe{0%,100%{opacity:.18}50%{opacity:.85}}
   @keyframes sweep{from{background-position:150% 0}to{background-position:-60% 0}}
@@ -78,6 +82,7 @@
   <div class="layer" id="glass"></div>
   <div class="layer" id="sweep"></div>
   <div id="cta"></div>
+  <div id="tiers"></div>
 </div>
 <div id="hud"><div id="pill"></div></div>
 <div id="cnt"></div>
@@ -93,7 +98,7 @@
    &follow=0 &share=0 (إيقاف الأنواع)  &chat=1 (طباعة التعليقات الأولى لكل مشاهد) */
 const Q = new URLSearchParams(location.search), EN = TPLang.EN, T = (a, e) => EN ? e : a;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 3.4, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', sfx: 0.6, idle: 25, cta: 1 };
+const DEF = { dur: 3.4, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', sfx: 0.6, idle: 25, cta: 1, tiers: 1 };
 const S = Object.assign({}, DEF);
 if (ADMIN) { try { Object.assign(S, JSON.parse(localStorage.getItem('tp-ps') || '{}')); } catch (e) {} }
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
@@ -143,6 +148,16 @@ const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clam
 
 /* ---------- رسم الورقة والبطاقة ---------- */
 const FONT = 'Tajawal,"Segoe UI",system-ui,sans-serif';
+/* مراحل الهدايا (حسب قيمتها بالماس): كل مرحلة لها نجوم على البطاقة وميزات فعلية بالعرض. نفس الجدول يظهر للمشاهدين فوق المشهد. */
+const TIERS = [
+  { d: 1,   icon: '🌹', stars: 1, ar: 'بطاقة VIP باسمك وصورتك', en: 'VIP card with your name & photo' },
+  { d: 5,   icon: '🫰', stars: 2, ar: '⭐⭐ وتُطبع قبل الهدايا الأصغر', en: '⭐⭐ and printed before smaller gifts' },
+  { d: 10,  icon: '❤️', stars: 3, ar: '⭐⭐⭐ + شرارات ذهبية عند السقوط', en: '⭐⭐⭐ + golden sparks on landing' },
+  { d: 50,  icon: '🫶', stars: 4, ar: '⭐⭐⭐⭐ + احتفال ونغمة تهنئة', en: '⭐⭐⭐⭐ + celebration & chime' },
+  { d: 100, icon: '👑', stars: 5, ar: '⭐⭐⭐⭐⭐ + هالة ملكية واحتفال كبير', en: '⭐⭐⭐⭐⭐ + royal halo & big celebration' }
+];
+const tierOf = d => { let t = TIERS[0]; for (const x of TIERS) if (d >= x.d) t = x; return t; };
+
 function paperCanvas() {
   const c = document.createElement('canvas'); c.width = SW; c.height = SH; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, SW, SH); gr.addColorStop(0, '#f8f6f0'); gr.addColorStop(.5, '#fff'); gr.addColorStop(1, '#ece8de');
@@ -187,7 +202,7 @@ function cardCanvas(j) {
   }
   crown(g, cx, ay - ar - 62, 150);
   g.fillStyle = goldGrad(g, 0, 440, 0, 520); g.font = `800 96px ${FONT}`; g.shadowColor = '#ffb300'; g.shadowBlur = 22; g.fillText(T(...K.t), cx, 515); g.shadowBlur = 0;
-  const n = j.kind === 'gift' ? Math.max(1, Math.min(5, 1 + Math.floor(Math.log10(Math.max(1, j.d)) * 1.6))) : 3;
+  const n = j.kind === 'gift' ? tierOf(j.d).stars : 3;
   for (let i = 0; i < 5; i++) { g.fillStyle = i < n ? '#ffd54a' : '#5a4a22'; star(g, cx + (i - 2) * 56, 556, 20, 8.5); g.fill(); }
   g.fillStyle = '#fff6d6'; g.font = `800 50px ${FONT}`; g.fillText(T(...K.s), cx, 614);
   g.fillStyle = goldGrad(g, 100, 650, 500, 700); g.font = `800 46px ${FONT}`; g.fillText(j.name.length > 20 ? j.name.slice(0, 19) + '…' : j.name, cx, 668, 440);
@@ -234,7 +249,7 @@ function enqueue(j) {
   j.color = hue(j.name);
   const u = j.url; if (u && /^https:\/\//.test(u)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = u; j.img = i; }
   if (queue.length >= 25) { const k = queue.findIndex(x => x.kind !== 'gift'); queue.splice(k < 0 ? 0 : k, 1); }
-  if (j.kind === 'gift') { let i = 0; while (i < queue.length && queue[i].kind === 'gift') i++; queue.splice(i, 0, j); } else queue.push(j);
+  if (j.kind === 'gift') { let i = 0; while (i < queue.length && queue[i].kind === 'gift' && queue[i].d >= j.d) i++; queue.splice(i, 0, j); } else queue.push(j);   // الأكبر قيمةً أولاً، وبالتساوي حسب الوصول
   paintHud(); pump();
 }
 function paintHud() {
@@ -262,7 +277,7 @@ async function pump() {
       raster(sheet, 1); const p = ease((e - PR - HOLD) / SL), arc = Math.sin(p * Math.PI) * -26;
       setQuad(sheet, shiftQ(rotQ(lerpQ(BED, jit, p), rot * p), 0, arc));
       if (!spawned && p > .35) { spawned = true; bedSheet = null; newBlank(true); }
-    } else { sfx.land(); landTray(sheet, jit); printed++; cur = null; paintHud(); setTimeout(pump, 250 * sp); return; }
+    } else { sfx.land(); celebrate(cur); landTray(sheet, jit); printed++; cur = null; paintHud(); setTimeout(pump, 250 * sp); return; }
     requestAnimationFrame(f);
   })(t0);
 }
@@ -296,6 +311,12 @@ setInterval(() => {
     enqueue(r ? { kind: r.kind, name: r.name, url: r.url, d: r.d, sub: T('⭐ داعم مميز', '⭐ Featured supporter'), idle: true } : { kind: 'idle', name: 'TikPlay', d: 1, idle: true });
   }
 }, 1000);
+(function tiersPanel() {
+  const el = $('tiers'); if (!+S.tiers) { el.style.display = 'none'; return; }
+  TIERS.forEach((t, i) => { const r = document.createElement('div'); r.className = 'tr'; r.style.animationDelay = (i * 1) + 's';
+    const a = document.createElement('span'); a.className = 'ic'; a.textContent = t.icon; const b = document.createElement('span'); b.className = 'dm'; b.textContent = '💎 ' + t.d + '+'; const c = document.createElement('span'); c.className = 'pk'; c.textContent = T(t.ar, t.en);
+    r.append(a, b, c); el.appendChild(r); });
+})();
 (function ctaLoop() {
   const el = $('cta'); let i = 0;
   const lines = () => [T('🌹 أرسل وردة لتُطبع بطاقتك VIP', '🌹 Send a Rose to print your VIP card'), T('💎 كل هدية = بطاقة باسمك وصورتك', '💎 Every gift prints a card with your name & photo'),
@@ -305,7 +326,20 @@ setInterval(() => {
 })();
 const spk = $('spk').getContext('2d'), SPC = ['#ff7ad9', '#7fe3ff', '#ffe28a', '#ffffff'];
 const sparks2 = Array.from({ length: 34 }, () => ({ x: Math.random() * 1199, y: -900 + Math.random() * 1380, v: 10 + Math.random() * 22, r: 2 + Math.random() * 4.5, p: Math.random() * 6.28, c: SPC[Math.random() * 4 | 0] }));
+const bursts = [], TC = TRAY.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
+function celebrate(j) {                                         // شرارات/هالة عند سقوط بطاقة هدية حسب مرحلتها
+  if (!j || j.kind !== 'gift' || j.idle) return; const d = j.d || 0; if (d < 10) return;
+  const big = d >= 100, mid = d >= 50, n = big ? 110 : mid ? 60 : 28;
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, v = (big ? 380 : mid ? 300 : 220) * (.35 + Math.random() * .8); bursts.push({ x: TC[0], y: TC[1] - 40, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 140, r: 2.5 + Math.random() * 4.5, life: 1.3 + Math.random() * .7, t: 0, c: ['#ffe27a', '#ffd54a', '#fff4b8', '#ff9bd9'][Math.random() * 4 | 0] }); }
+  if (big) bursts.push({ ring: true, x: TC[0], y: TC[1] - 40, life: 1.6, t: 0 });
+  if (mid) sfx.ding(big ? 2 : 1);
+}
 function ambient(now, dt) {
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const b = bursts[i]; b.t += dt; if (b.t > b.life) { bursts.splice(i, 1); continue; } const k = 1 - b.t / b.life;
+    if (b.ring) { fg.save(); fg.globalAlpha = k * .8; fg.strokeStyle = '#ffd54a'; fg.shadowColor = '#ffb300'; fg.shadowBlur = 30; fg.lineWidth = 10 * k + 2; fg.beginPath(); fg.ellipse(b.x, b.y, 80 + 420 * (1 - k), 34 + 180 * (1 - k), 0, 0, 6.2832); fg.stroke(); fg.restore(); continue; }
+    b.vy += 420 * dt; b.x += b.vx * dt; b.y += b.vy * dt; fg.save(); fg.globalAlpha = Math.min(1, k * 1.4); fg.fillStyle = b.c; fg.shadowColor = b.c; fg.shadowBlur = 12; fg.beginPath(); fg.arc(b.x, b.y, b.r, 0, 6.2832); fg.fill(); fg.restore();
+  }
   spk.clearRect(0, 0, 1199, 900);
   for (const q of sparks2) {
     q.y -= q.v * dt; q.x += Math.sin(now / 1800 + q.p) * 6 * dt; if (q.y < -900) { q.y = 470; q.x = Math.random() * 1199; }
@@ -397,6 +431,10 @@ const sfx = (() => {
       const s = c.createBufferSource(); s.buffer = noise; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(2200, t + d);
       const a = c.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.11 * v, t + d * .35); a.gain.linearRampToValueAtTime(0, t + d);
       s.connect(f); f.connect(a); a.connect(master); s.start(t); s.stop(t + d + .05);
+    },
+    ding(level) {                                                // نغمة تهنئة قصيرة (arpeggio)
+      const c = ensure(), v = vol(); if (!c || !v) return; const t = c.currentTime + .05, f = level > 1 ? [784, 988, 1175, 1568] : [880, 1319];
+      f.forEach((hz, i) => tone(t + i * .09, .5, hz, hz * 1.003, .16 * v));
     },
     land() {                                                     // سقوط البطاقة في الصندوق: نقرة خفيفة
       const c = ensure(), v = vol(); if (!c || !v) return; const t = c.currentTime + .01; tone(t, .14, 150, 55, .2 * v); burst(t, .05, 1400, 1.2, .12 * v);
@@ -547,6 +585,7 @@ function initAdmin() {
   <label>${T('أقل ماسات لبطاقة', 'Min diamonds')}<input type="number" id="sMin" min="1" style="width:70px"></label>
   <label>${T('طباعة تلقائية كل (ث، 0=إيقاف)', 'Auto-print every (s, 0=off)')}<input type="number" id="sIdle" min="0" max="600" style="width:70px"></label>
   <label>${T('نص الدعوة العلوي', 'Top call-to-action text')}<input type="checkbox" id="sCta"></label>
+  <label>${T('جدول مراحل الهدايا', 'Gift tiers list')}<input type="checkbox" id="sTiers"></label>
   <label>${T('طباعة المتابعات', 'Print follows')}<input type="checkbox" id="sFollow"></label>
   <label>${T('طباعة المشاركات', 'Print shares')}<input type="checkbox" id="sShare"></label>
   <label>${T('طباعة أول تعليق', 'Print first comment')}<input type="checkbox" id="sChat"></label>
@@ -560,12 +599,12 @@ function initAdmin() {
   const g$ = id => P.querySelector('#' + id);
   buildMusicUI(g$('musicBox'));
   const sync = () => {
-    g$('sSfx').value = S.sfx; g$('sIdle').value = S.idle; g$('sCta').checked = !!+S.cta; g$('sDur').value = S.dur; g$('vDur').textContent = (+S.dur).toFixed(1) + 's'; g$('sMin').value = S.min; g$('sFollow').checked = !!+S.follow; g$('sShare').checked = !!+S.share; g$('sChat').checked = !!+S.chat; g$('sHud').checked = !!+S.hud;
+    g$('sSfx').value = S.sfx; g$('sIdle').value = S.idle; g$('sCta').checked = !!+S.cta; g$('sTiers').checked = !!+S.tiers; g$('sDur').value = S.dur; g$('vDur').textContent = (+S.dur).toFixed(1) + 's'; g$('sMin').value = S.min; g$('sFollow').checked = !!+S.follow; g$('sShare').checked = !!+S.share; g$('sChat').checked = !!+S.chat; g$('sHud').checked = !!+S.hud;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     g$('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); fit(); paintHud(); };
-  g$('sDur').oninput = e => upd('dur', +e.target.value); g$('sSfx').oninput = e => { upd('sfx', +e.target.value); sfx.unlock(); }; g$('sIdle').onchange = e => upd('idle', Math.max(0, Math.min(600, +e.target.value || 0))); g$('sCta').onchange = e => upd('cta', e.target.checked ? 1 : 0); g$('sLaser').onchange = e => upd('laser', e.target.value); g$('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
+  g$('sDur').oninput = e => upd('dur', +e.target.value); g$('sSfx').oninput = e => { upd('sfx', +e.target.value); sfx.unlock(); }; g$('sIdle').onchange = e => upd('idle', Math.max(0, Math.min(600, +e.target.value || 0))); g$('sCta').onchange = e => upd('cta', e.target.checked ? 1 : 0); g$('sTiers').onchange = e => { upd('tiers', e.target.checked ? 1 : 0); alert(T('أعد تحميل الصفحة ليطبَّق', 'Reload the page to apply')); }; g$('sLaser').onchange = e => upd('laser', e.target.value); g$('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
   g$('sFollow').onchange = e => upd('follow', e.target.checked ? 1 : 0); g$('sShare').onchange = e => upd('share', e.target.checked ? 1 : 0); g$('sChat').onchange = e => upd('chat', e.target.checked ? 1 : 0); g$('sHud').onchange = e => upd('hud', e.target.checked ? 1 : 0); g$('sFit').onchange = e => upd('fit', e.target.value);
   g$('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); if (!paused) pump(); };
   g$('bClear').onclick = () => { queue.length = 0; paintHud(); };
