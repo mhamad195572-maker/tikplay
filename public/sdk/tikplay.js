@@ -165,10 +165,11 @@
     if (params.demo) { demo(dispatch); return; }
     var say = function (t) { if (h.status) h.status(t); };
     if (!params.user) { say('أضف ?u=USERNAME&k=KEY إلى الرابط — أو ?demo=1 للتجربة'); return; }
-    var retry = 0;
+    var retry = 0, curWs = null;
+    sendFn = function (o) { if (curWs && curWs.readyState === 1) { try { curWs.send(JSON.stringify(o)); return true; } catch (_) {} } return false; };
     (function open() {
       var ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/live?g=' + encodeURIComponent((location.pathname.match(/^\/games\/([a-z0-9-]+)\//) || [])[1] || '') + '&u=' + encodeURIComponent(params.user) + (params.key ? '&k=' + encodeURIComponent(params.key) : ''));
-      ws.onopen = function () { retry = 0; };
+      curWs = ws; ws.onopen = function () { retry = 0; };
       ws.onmessage = function (e) { try { dispatch(JSON.parse(e.data)); } catch (_) {} };
       ws.onclose = function (e) {
         if (e.code >= 4400 && e.code < 4500) return;   // رفض نهائي: الرسالة وصلت عبر status
@@ -176,5 +177,6 @@
       };
     })();
   }
-  window.TikPlay = { params: params, sleep: sleep, avatarEl: avatarEl, fit: fit, start: start };
+  var sendFn = function () { return false; };   // يُستبدل عند فتح اتصال البث
+  window.TikPlay = { params: params, sleep: sleep, avatarEl: avatarEl, fit: fit, start: start, send: function (o) { return sendFn(o); } };
 })();

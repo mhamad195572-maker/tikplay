@@ -316,6 +316,20 @@ try {
   const finalDisconnect = await fetch(base + '/api/disconnect?user=ci_demo_room', { method: 'POST', headers });
   assert.equal(finalDisconnect.status, 200, 'restored room should disconnect cleanly');
 
+  /* ريموت المبدع: رسالة creator من جهاز تصل لباقي أجهزة نفس الغرفة فقط، وغير ذلك لا يُرحَّل */
+  {
+    const open = room => new Promise((res, rej) => { const w = new WebSocket('ws://127.0.0.1:' + port + '/live?u=' + room + '&k=' + key); w.once('open', () => res(w)); w.once('error', rej); });
+    const [a, b, other] = await Promise.all([open('ci_remote_room'), open('ci_remote_room'), open('ci_other_room')]);
+    const got = []; b.on('message', d => { const m = JSON.parse(d); if (m.type === 'creator') got.push(m); }); other.on('message', d => { if (JSON.parse(d).type === 'creator') got.push({ leaked: true }); });
+    a.send(JSON.stringify({ type: 'creator', kind: 'cmd', data: { action: 'music.next' } }));
+    a.send(JSON.stringify({ type: 'creator', kind: 'bogus', data: {} }));          // نوع غير مسموح
+    a.send(JSON.stringify({ type: 'chat', comment: 'x' }));                        // ليس رسالة مبدع
+    a.send(JSON.stringify({ type: 'creator', kind: 'state', data: { pad: 'x'.repeat(9000) } })); // أكبر من الحد
+    await new Promise(r => setTimeout(r, 400));
+    assert.equal(got.length, 1, 'only the valid creator message is relayed'); assert.equal(got[0].data.action, 'music.next'); assert.ok(!got.some(x => x.leaked), 'no cross-room leak');
+    a.close(); b.close(); other.close();
+  }
+
   console.log(JSON.stringify({
     result: 'PASS',
     checks: ['health endpoint','public pages','printer and admin routes','config and game catalog APIs','admin key protection','signup/login/logout/password lifecycle','account CSRF protection','TikTok username and overlay-key updates','fake demo endpoint','WebSocket hello handshake','simulated LIVE gift event','pause blocks event processing','resume restores event processing','session disconnect','authenticated game restart broadcast','host announcement broadcast','room active game selection','active game persistence across server restart','room active game WebSocket synchronization','per-room per-game settings save/load','game settings WebSocket synchronization','per-game settings persistence across server restart']
