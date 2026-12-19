@@ -465,9 +465,12 @@ function buildMusicUI(box) {
   };
   paint();
 }
-/* لوحة موسيقى مستقلة للمبدع على رابط البث: لمستان سريعتان على الزاوية العلوية اليمنى (غير ظاهرة للمشاهدين) */
+/* لوحة الموسيقى: لا وجود لها أصلاً على رابط البث (?u=) لأن أي شيء يظهر على شاشة البث يراه المشاهدون.
+   تُجهَّز الأغاني والإعدادات قبل البث من صفحة الإعداد (بلا ?u، أو ?mode=admin)، أو من رابط البث نفسه مع &setup=1 قبل بدء المشاركة.
+   أثناء البث يتحكم المبدع بالموسيقى من تعليقاته (!next !prev !pause !play !vol 40) فلا يظهر شيء على الشاشة. */
 (function () {
   const hot = $('mpHot'), mp = $('mp'); let built = false, last = 0;
+  if (Q.get('u') && Q.get('setup') !== '1') { hot.remove(); mp.remove(); return; }
   hot.addEventListener('pointerup', () => { const n = Date.now(); if (n - last < 450) { if (!built) { buildMusicUI($('mpBody')); built = true; } mp.classList.toggle('open'); last = 0; } else last = n; });
   $('mpClose').onclick = () => mp.classList.remove('open');
 })();
