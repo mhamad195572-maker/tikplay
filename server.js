@@ -256,7 +256,7 @@ const server = http.createServer(async (req, res) => {
       return safeJson(res, 200, { ok: true, room: user, gameId, settings: room.gameSettings });
     }
     if (req.method === 'POST' && url.pathname === '/api/control') {
-      if (!allowRate(req, 'room-control', 12)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' });
+      if (!allowRate(req, 'room-control', 60)) return safeJson(res, 429, { error: 'طلبات كثيرة، حاول بعد قليل' });
       const user = roomParam();
       if (!validUsername(user)) return safeJson(res, 400, { error: 'اسم حساب TikTok غير صالح' });
       if (!canRoom(who, user)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' });
@@ -275,6 +275,14 @@ const server = http.createServer(async (req, res) => {
         if (!message) return safeJson(res, 400, { error: 'اكتب رسالة قبل الإرسال' });
         broadcast({ type: 'rule-action', action: 'announce', message, source: { type: 'host-message' }, room: user, at: Date.now() }, user);
         return safeJson(res, 200, { ok: true, action: 'message', room: user });
+      }
+      if (body.action === 'music') {   // تحكم عن بُعد بموسيقى شاشة البث من جهاز ثانٍ؛ لا يظهر شيء على شاشة البث
+        const cmd = String(body.cmd || '').toLowerCase();
+        if (!['next', 'prev', 'pause', 'play', 'vol', 'vol+', 'vol-', 'shuffle', 'album'].includes(cmd)) return safeJson(res, 400, { error: 'أمر موسيقى غير مدعوم' });
+        const arg = String(body.arg ?? '').slice(0, 60); let delivered = 0;
+        for (const ws of clients) if (ws.readyState === 1 && ws.room === user) delivered++;
+        broadcast({ type: 'game-control', action: 'music', cmd, arg, room: user, at: Date.now() }, user);
+        return safeJson(res, 200, { ok: true, action: 'music', cmd, delivered, room: user });
       }
       return safeJson(res, 400, { error: 'أمر غير مدعوم' });
     }

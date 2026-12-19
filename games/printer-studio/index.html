@@ -267,6 +267,7 @@ TikPlay.start({
     if (lastChat[k]) return; lastChat[k] = now;
     enqueue({ kind: 'chat', name: nm(e), url: e.profilePictureUrl, d: 0, sub: String(e.comment).slice(0, 28) });
   },
+  control: m => { if (m && m.action === 'music') runMusic(String(m.cmd || '').toLowerCase(), String(m.arg || '')); },   // جهاز التحكم عن بُعد (/remote)
   status: t => { lastStatus = t; if (!cur) paintHud(); }
 });
 
@@ -409,9 +410,9 @@ const music = (() => {
    !next !prev !pause !play !vol 40 !vol+ !vol- !shuffle !album اسم   (أو بالعربية: !التالي !السابق !ايقاف !تشغيل !صوت 40) */
 const OWNER = (Q.get('u') || '').replace(/^@/, '').toLowerCase();
 function parseCmd(c) { const m = /^!\s*([a-z\u0600-\u06ff+-]+)\s*(.*)$/i.exec(String(c || '').trim()); return m ? { cmd: m[1].toLowerCase(), arg: m[2].trim() } : null; }
-function ownerCommand(e) {
-  const p = parseCmd(e && e.comment); if (!p || !OWNER || String(e.uniqueId || '').toLowerCase() !== OWNER) return false;
-  const { cmd, arg } = p, vol = v => { music.volume = v; };
+/* تنفيذ أمر موسيقى (من تعليق المبدع أو من جهاز التحكم عن بُعد) */
+function runMusic(cmd, arg) {
+  const vol = v => { music.volume = v; };
   if (['next', 'التالي', 'التالية'].includes(cmd)) music.next();
   else if (['prev', 'previous', 'back', 'السابق', 'السابقة'].includes(cmd)) music.prev();
   else if (['pause', 'stop', 'ايقاف', 'إيقاف', 'وقف'].includes(cmd)) { if (music.playing) music.toggle(); }
@@ -423,6 +424,10 @@ function ownerCommand(e) {
   else if (['album', 'ألبوم', 'البوم'].includes(cmd)) { const l = [...new Set(music.tracks().map(x => x.album))]; music.album = (!arg || /^(all|الكل)$/i.test(arg)) ? '' : (l.find(x => x.toLowerCase() === arg.toLowerCase()) || music.album); }
   else return false;   // أمر غير معروف: يُعامل كتعليق عادي
   return true;
+}
+function ownerCommand(e) {
+  const p = parseCmd(e && e.comment); if (!p || !OWNER || String(e.uniqueId || '').toLowerCase() !== OWNER) return false;
+  return runMusic(p.cmd, p.arg);
 }
 
 function buildMusicUI(box) {

@@ -158,7 +158,7 @@
       if (m && m.type === 'game-settings') applySettings(m.settings);
       if (h.any) h.any(m);
       var fn = ({ hello: h.hello, status: h.status && function (x) { h.status(x.message); }, chat: h.chat, gift: h.gift, follow: h.follow, share: h.share,
-        like: h.like, viewers: h.viewers, leaderboard: h.leaderboard && function (x) { h.leaderboard(x.leaderboard); }, 'rule-action': h.action,
+        like: h.like, viewers: h.viewers, leaderboard: h.leaderboard && function (x) { h.leaderboard(x.leaderboard); }, 'rule-action': h.action, 'game-control': h.control,
         'stream-end': h.end })[m.type];
       if (fn) try { fn(m); } catch (e) { console.error(e); }
     }
