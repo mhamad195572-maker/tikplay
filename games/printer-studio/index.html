@@ -37,6 +37,22 @@
   #panel button.alt{background:#2a2142;border:1px solid #ffffff33}
   #panel .stat{display:flex;justify-content:space-between;color:#cbb;margin:4px 0}
   #panel textarea{width:100%;height:70px;background:#1c1330;color:#9fe;border:1px solid #ffffff33;border-radius:8px;font:12px monospace;direction:ltr}
+
+  #mp{position:fixed;z-index:29;right:0;top:0;bottom:0;width:min(360px,100vw);background:#0d0818f2;border-inline-start:2px solid #ffd54a66;color:#fff;font:700 14px Tajawal,system-ui,sans-serif;padding:64px 14px 20px;overflow:auto;display:none;backdrop-filter:blur(6px)}
+  #mp.open{display:block}
+  #mp h3{margin:16px 0 8px;font-size:15px;color:#ffd54a;border-bottom:1px solid #ffffff22;padding-bottom:4px}
+  #mp label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+  #mp input[type=text],#mp input[type=number],#mp select{background:#1c1330;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:6px 8px;font:inherit;max-width:150px}
+  #mp input[type=range]{width:150px}
+  #mp .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  #mp button{flex:1;min-width:90px;background:linear-gradient(135deg,#fe2c55,#7b2cff);color:#fff;border:0;border-radius:10px;padding:9px 8px;font:800 13px Tajawal,system-ui,sans-serif;cursor:pointer}
+  #mp button.alt{background:#2a2142;border:1px solid #ffffff33}
+  #mp .stat{display:flex;justify-content:space-between;color:#cbb;margin:4px 0}
+  #mp textarea{width:100%;height:70px;background:#1c1330;color:#9fe;border:1px solid #ffffff33;border-radius:8px;font:12px monospace;direction:ltr}
+  #mp{z-index:31}
+  #mpHot{position:fixed;right:0;top:0;width:64px;height:64px;z-index:28;background:transparent;-webkit-tap-highlight-color:transparent}
+  .admin #mpHot{display:none}
+  #mpClose{position:absolute;top:12px;left:12px;width:40px;height:40px;border-radius:50%!important;flex:none!important;min-width:0!important;padding:0!important}
 </style>
 </head>
 <body>
@@ -52,6 +68,8 @@
 <div id="cnt"></div>
 <button id="gear" title="Admin">⚙</button>
 <div id="panel"></div>
+<div id="mpHot"></div>
+<div id="mp"><button class="alt" id="mpClose">✕</button><div id="mpBody"></div></div>
 <script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
@@ -60,7 +78,7 @@
    &follow=0 &share=0 (إيقاف الأنواع)  &chat=1 (طباعة التعليقات الأولى لكل مشاهد) */
 const Q = new URLSearchParams(location.search), EN = TPLang.EN, T = (a, e) => EN ? e : a;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 3.4, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto' };
+const DEF = { dur: 3.4, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', sfx: 0.6 };
 const S = Object.assign({}, DEF);
 if (ADMIN) { try { Object.assign(S, JSON.parse(localStorage.getItem('tp-ps') || '{}')); } catch (e) {} }
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
@@ -216,6 +234,7 @@ async function pump() {
   if (!bedSheet) newBlank(false);
   const sheet = bedSheet, card = cardCanvas(j); sheet.card = card; sheet.insertBefore(card, sheet.scan); reveal(sheet, 0);
   const PR = S.dur * 1000 * sp, HOLD = 350 * sp, SL = 900 * sp, t0 = performance.now(); let spawned = false;
+  sfx.print(PR); setTimeout(() => sfx.slide(SL), PR + HOLD);
   const jit = jitter(), rot = (Math.random() - .5) * 2;
   (function f(n) {
     const e = n - t0;
@@ -225,7 +244,7 @@ async function pump() {
       raster(sheet, 1); const p = ease((e - PR - HOLD) / SL), arc = Math.sin(p * Math.PI) * -26;
       setQuad(sheet, shiftQ(rotQ(lerpQ(BED, jit, p), rot * p), 0, arc));
       if (!spawned && p > .35) { spawned = true; bedSheet = null; newBlank(true); }
-    } else { landTray(sheet, jit); printed++; cur = null; paintHud(); setTimeout(pump, 250 * sp); return; }
+    } else { sfx.land(); landTray(sheet, jit); printed++; cur = null; paintHud(); setTimeout(pump, 250 * sp); return; }
     requestAnimationFrame(f);
   })(t0);
 }
@@ -296,6 +315,140 @@ function fxFrame(now) {
 }
 requestAnimationFrame(fxFrame);
 
+/* ---------- صوت الطابعة (مولَّد بالكود، بلا ملفات): تك تك ناعمة لرأس الطباعة + انزلاق الورقة + سقوطها ---------- */
+const sfx = (() => {
+  let ctx = null, master = null, noise = null;
+  const vol = () => document.documentElement.dataset.tpSound === 'off' ? 0 : Math.max(0, Math.min(1, +S.sfx || 0));
+  function ensure() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { if (!ctx || ctx.state !== 'running') ensure(); }, { passive: true }));
+  const burst = (t, dur, freq, q, g) => {                      // نقرة قصيرة: ضجيج مصفّى بغلاف سريع الاضمحلال
+    const s = ctx.createBufferSource(); s.buffer = noise; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const a = ctx.createGain(); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f); f.connect(a); a.connect(master); s.start(t, Math.random() * .5, dur + .02);
+  };
+  const tone = (t, dur, f0, f1, g) => {
+    const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(a); a.connect(master); o.start(t); o.stop(t + dur + .02);
+  };
+  return {
+    unlock: ensure,
+    print(ms) {                                                  // تك تك تك طوال الطباعة + طنين محرك خفيف
+      const c = ensure(), v = vol(); if (!c || !v) return; const t0 = c.currentTime + .03, n = Math.floor(ms / 1000 * 14);
+      for (let i = 0; i < n; i++) { const t = t0 + i * .0714 + Math.random() * .006, g = (i % 4 === 0 ? .34 : .22) * v; burst(t, .028, 2600 + Math.random() * 500, 5, g); tone(t, .02, 1900, 1000, g * .35); }
+      const o = c.createOscillator(), lp = c.createBiquadFilter(), a = c.createGain(); o.type = 'triangle'; o.frequency.value = 64; lp.type = 'lowpass'; lp.frequency.value = 220;
+      a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(.05 * v, t0 + .25); a.gain.setValueAtTime(.05 * v, t0 + ms / 1000 - .25); a.gain.linearRampToValueAtTime(0, t0 + ms / 1000);
+      o.connect(lp); lp.connect(a); a.connect(master); o.start(t0); o.stop(t0 + ms / 1000 + .05);
+    },
+    slide(ms) {                                                  // انزلاق الورقة: «شششف» ناعمة
+      const c = ensure(), v = vol(); if (!c || !v) return; const t = c.currentTime + .02, d = ms / 1000;
+      const s = c.createBufferSource(); s.buffer = noise; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(2200, t + d);
+      const a = c.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.11 * v, t + d * .35); a.gain.linearRampToValueAtTime(0, t + d);
+      s.connect(f); f.connect(a); a.connect(master); s.start(t); s.stop(t + d + .05);
+    },
+    land() {                                                     // سقوط البطاقة في الصندوق: نقرة خفيفة
+      const c = ensure(), v = vol(); if (!c || !v) return; const t = c.currentTime + .01; tone(t, .14, 150, 55, .2 * v); burst(t, .05, 1400, 1.2, .12 * v);
+    }
+  };
+})();
+
+/* ---------- موسيقى المبدع: مكتبة محلية على جهازه (IndexedDB) بألبومات، لا تُرفع لأي خادم ---------- */
+const music = (() => {
+  const ST = 'tracks'; let db = null, tracks = [], cur = null, url = '', shuffle = false, album = '', listeners = [];
+  const a = new Audio(); a.preload = 'auto';
+  const load = () => { try { return JSON.parse(localStorage.getItem('tp-music') || '{}'); } catch (e) { return {}; } };
+  const keep = () => { try { localStorage.setItem('tp-music', JSON.stringify({ vol: a.volume, shuffle, album })); } catch (e) {} };
+  const st = load(); a.volume = typeof st.vol === 'number' ? Math.max(0, Math.min(1, st.vol)) : .5; shuffle = !!st.shuffle; album = st.album || '';
+  const open = () => new Promise((res, rej) => {
+    if (db) return res(db); if (!window.indexedDB) return rej(new Error('IndexedDB unsupported'));
+    const r = indexedDB.open('tikplay-music', 1); r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'id', autoIncrement: true });
+    r.onsuccess = () => { db = r.result; res(db); }; r.onerror = () => rej(r.error);
+  });
+  const tx = (mode, fn) => open().then(d => new Promise((res, rej) => { const t = d.transaction(ST, mode), rq = fn(t.objectStore(ST)); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }));
+  const emit = () => listeners.forEach(f => { try { f(); } catch (e) {} });
+  const visible = () => tracks.filter(x => !album || x.album === album);
+  async function refresh() { tracks = (await tx('readonly', s => s.getAll()).catch(() => [])) || []; tracks.sort((x, y) => x.id - y.id); emit(); }
+  async function add(files, albumName) {
+    const name = (albumName || '').trim().slice(0, 40) || T('عام', 'General'); let n = 0;
+    for (const f of files) { if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(f.name)) continue; await tx('readwrite', s => s.add({ name: f.name.replace(/\.[^.]+$/, '').slice(0, 80), album: name, blob: f, size: f.size, added: Date.now() })); n++; }
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+    if (!album) album = ''; await refresh(); return n;
+  }
+  async function remove(id) { if (cur === id) { a.pause(); cur = null; } await tx('readwrite', s => s.delete(id)); await refresh(); }
+  function play(id) {
+    const t = tracks.find(x => x.id === id); if (!t) return Promise.resolve(); if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(t.blob); a.src = url; cur = id; emit(); return a.play().catch(() => { emit(); });
+  }
+  function step(dir) {
+    const l = visible(); if (!l.length) return; let i = l.findIndex(x => x.id === cur);
+    if (shuffle && l.length > 1) { let k; do { k = Math.random() * l.length | 0; } while (k === i); i = k; } else i = i < 0 ? 0 : (i + dir + l.length) % l.length;
+    return play(l[i].id);
+  }
+  a.addEventListener('ended', () => step(1)); a.addEventListener('play', emit); a.addEventListener('pause', emit); a.addEventListener('error', () => { if (cur !== null) setTimeout(() => step(1), 400); });
+  refresh();
+  return {
+    tracks: () => tracks, visible, add, remove, play, next: () => step(1), prev: () => step(-1), refresh,
+    toggle() { if (a.paused) { if (cur === null || !a.src) return step(1); return a.play().catch(() => {}); } a.pause(); },
+    get playing() { return !a.paused && cur !== null; }, get current() { return tracks.find(x => x.id === cur) || null; },
+    get volume() { return a.volume; }, set volume(v) { a.volume = Math.max(0, Math.min(1, v)); keep(); },
+    get shuffle() { return shuffle; }, set shuffle(v) { shuffle = !!v; keep(); }, get album() { return album; }, set album(v) { album = v || ''; keep(); emit(); },
+    onChange(f) { listeners.push(f); }
+  };
+})();
+
+function buildMusicUI(box) {
+  box.innerHTML = `<h3>🎵 ${T('الموسيقى', 'Music')}</h3>
+  <div class="stat"><span id="mNow" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</span></div>
+  <div class="row"><button class="alt" id="mPrev">⏮</button><button id="mPlay">▶</button><button class="alt" id="mNext">⏭</button></div>
+  <label>${T('الصوت', 'Volume')}<input type="range" id="mVol" min="0" max="1" step=".02"></label>
+  <label>${T('عشوائي', 'Shuffle')}<input type="checkbox" id="mShuf"></label>
+  <label>${T('الألبوم', 'Album')}<select id="mAlb"></select></label>
+  <label>${T('ألبوم للإضافة', 'Add to album')}<input type="text" id="mNew" maxlength="40" placeholder="${T('عام', 'General')}"></label>
+  <div class="row"><button id="mAdd">➕ ${T('إضافة أغاني من الجهاز', 'Add songs from device')}</button></div>
+  <input type="file" id="mFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" multiple hidden>
+  <div id="mMsg" style="color:#9fe;font-size:12px;min-height:16px"></div>
+  <div id="mList" style="max-height:220px;overflow:auto"></div>
+  <p style="color:#a99;font-size:12px">${T('الأغاني تُحفظ على جهازك فقط. اضغط ▶ بعد فتح التطبيق. ملاحظة: الموسيقى المحمية بحقوق قد يكتمها تيك توك.', 'Songs stay on your device only. Tap ▶ after opening the app. Note: copyrighted music may be muted by TikTok.')}</p>`;
+  const q = id => box.querySelector('#' + id), msg = (t, bad) => { q('mMsg').textContent = t; q('mMsg').style.color = bad ? '#f99' : '#9fe'; };
+  function paint() {
+    const all = music.tracks(), albs = [...new Set(all.map(x => x.album))];
+    q('mAlb').innerHTML = `<option value="">${T('كل الألبومات', 'All albums')}</option>` + albs.map(x => `<option></option>`).join('');
+    [...q('mAlb').options].slice(1).forEach((o, i) => { o.value = o.textContent = albs[i]; }); q('mAlb').value = music.album;
+    const cur = music.current; q('mNow').textContent = cur ? (music.playing ? '▶ ' : '⏸ ') + cur.name : (all.length ? T('اختر أغنية', 'Pick a song') : T('لا أغاني بعد — أضف من جهازك', 'No songs yet — add from your device'));
+    q('mPlay').textContent = music.playing ? '⏸' : '▶'; q('mVol').value = music.volume; q('mShuf').checked = music.shuffle;
+    const L = q('mList'); L.textContent = '';
+    music.visible().forEach(t => {
+      const r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #ffffff14';
+      const p = document.createElement('button'); p.className = 'alt'; p.style.cssText = 'flex:0 0 40px;min-width:40px;padding:6px'; p.textContent = cur && cur.id === t.id && music.playing ? '⏸' : '▶'; p.onclick = () => (cur && cur.id === t.id) ? music.toggle() : music.play(t.id);
+      const n = document.createElement('span'); n.style.cssText = 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; n.textContent = t.name + ' · ' + t.album;
+      const d = document.createElement('button'); d.className = 'alt'; d.style.cssText = 'flex:0 0 40px;min-width:40px;padding:6px'; d.textContent = '🗑'; d.onclick = () => { if (confirm(T('حذف هذه الأغنية من جهازك؟', 'Delete this song from your device?'))) music.remove(t.id); };
+      r.append(p, n, d); L.appendChild(r);
+    });
+  }
+  music.onChange(paint);
+  q('mPlay').onclick = () => music.toggle(); q('mNext').onclick = () => music.next(); q('mPrev').onclick = () => music.prev();
+  q('mVol').oninput = e => { music.volume = +e.target.value; }; q('mShuf').onchange = e => { music.shuffle = e.target.checked; }; q('mAlb').onchange = e => { music.album = e.target.value; };
+  q('mAdd').onclick = () => q('mFile').click();
+  q('mFile').onchange = async e => {
+    const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; msg(T('جارٍ الإضافة…', 'Adding…'));
+    try { const n = await music.add(files, q('mNew').value || music.album); msg(n ? T('تمت إضافة ' + n + ' أغنية ✓', n + ' song(s) added ✓') : T('لا ملفات صوت مدعومة.', 'No supported audio files.'), !n); } catch (x) { msg(T('تعذّر الحفظ (المساحة ممتلئة؟): ', 'Could not save (storage full?): ') + (x && x.message || x), true); }
+  };
+  paint();
+}
+/* لوحة موسيقى مستقلة للمبدع على رابط البث: لمستان سريعتان على الزاوية العلوية اليمنى (غير ظاهرة للمشاهدين) */
+(function () {
+  const hot = $('mpHot'), mp = $('mp'); let built = false, last = 0;
+  hot.addEventListener('pointerup', () => { const n = Date.now(); if (n - last < 450) { if (!built) { buildMusicUI($('mpBody')); built = true; } mp.classList.toggle('open'); last = 0; } else last = n; });
+  $('mpClose').onclick = () => mp.classList.remove('open');
+})();
+
 /* ---------- لوحة الإدارة (للمشرف فقط: ?mode=admin، أو تلقائياً لحساب المشرف المسجّل خارج روابط البث) ---------- */
 function initAdmin() {
   const P = $('panel'), NAMES = ['Mohammad', 'Rania_22', 'Nour', 'Omar', 'Lina', 'Yazan', 'Sara', 'Khaled'], GIFTS = [['Rose', 1], ['Heart', 5], ['Finger Heart', 5], ['Galaxy', 1000], ['Lion', 29999], ['TikTok Universe', 34999]];
@@ -318,17 +471,20 @@ function initAdmin() {
   <label>${T('طباعة أول تعليق', 'Print first comment')}<input type="checkbox" id="sChat"></label>
   <label>${T('شريط الاسم السفلي', 'Name bar')}<input type="checkbox" id="sHud"></label>
   <label>${T('العرض', 'Layout')}<select id="sFit">${opt('auto', 'Auto')}${opt('cover', T('طولي (موبايل)', 'Portrait fill'), S.fit)}${opt('contain', T('كامل المشهد', 'Whole scene'), S.fit)}</select></label>
+  <label>${T('صوت الطابعة', 'Printer sound')} <input type="range" id="sSfx" min="0" max="1" step=".05"></label>
+  <div id="musicBox"></div>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>
   <p style="color:#a99;font-size:12px">${T('هذا الرابط يضعه المبدع في تيك توك. أي تغيير هنا يُحدَّث في الرابط تلقائياً.', 'Put this link in TikTok. Any change here updates the link automatically.')}</p>`;
   const g$ = id => P.querySelector('#' + id);
+  buildMusicUI(g$('musicBox'));
   const sync = () => {
-    g$('sDur').value = S.dur; g$('vDur').textContent = (+S.dur).toFixed(1) + 's'; g$('sMin').value = S.min; g$('sFollow').checked = !!+S.follow; g$('sShare').checked = !!+S.share; g$('sChat').checked = !!+S.chat; g$('sHud').checked = !!+S.hud;
+    g$('sSfx').value = S.sfx; g$('sDur').value = S.dur; g$('vDur').textContent = (+S.dur).toFixed(1) + 's'; g$('sMin').value = S.min; g$('sFollow').checked = !!+S.follow; g$('sShare').checked = !!+S.share; g$('sChat').checked = !!+S.chat; g$('sHud').checked = !!+S.hud;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     g$('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); fit(); paintHud(); };
-  g$('sDur').oninput = e => upd('dur', +e.target.value); g$('sLaser').onchange = e => upd('laser', e.target.value); g$('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
+  g$('sDur').oninput = e => upd('dur', +e.target.value); g$('sSfx').oninput = e => { upd('sfx', +e.target.value); sfx.unlock(); }; g$('sLaser').onchange = e => upd('laser', e.target.value); g$('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
   g$('sFollow').onchange = e => upd('follow', e.target.checked ? 1 : 0); g$('sShare').onchange = e => upd('share', e.target.checked ? 1 : 0); g$('sChat').onchange = e => upd('chat', e.target.checked ? 1 : 0); g$('sHud').onchange = e => upd('hud', e.target.checked ? 1 : 0); g$('sFit').onchange = e => upd('fit', e.target.value);
   g$('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); if (!paused) pump(); };
   g$('bClear').onclick = () => { queue.length = 0; paintHud(); };
