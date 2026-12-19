@@ -262,6 +262,7 @@ TikPlay.start({
   follow: e => { if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), url: e.profilePictureUrl, d: 0, sub: T('متابعة جديدة ❤', 'New follower ❤') }); },
   share: e => { if (WANT.share) enqueue({ kind: 'share', name: nm(e), url: e.profilePictureUrl, d: 0, sub: T('شارك البث', 'Shared the live') }); },
   chat: e => {
+    if (ownerCommand(e)) return;
     if (!WANT.chat || !e.comment) return; const k = e.uniqueId || e.nickname, now = Date.now();
     if (lastChat[k]) return; lastChat[k] = now;
     enqueue({ kind: 'chat', name: nm(e), url: e.profilePictureUrl, d: 0, sub: String(e.comment).slice(0, 28) });
@@ -403,6 +404,27 @@ const music = (() => {
   };
 })();
 
+/* ---------- أوامر المبدع من تعليقاته على البث: لا يظهر شيء على الشاشة ----------
+   تُنفَّذ فقط إذا كان صاحب التعليق هو حساب الغرفة نفسه (?u=)، فلا يقدر أي مشاهد على التحكم.
+   !next !prev !pause !play !vol 40 !vol+ !vol- !shuffle !album اسم   (أو بالعربية: !التالي !السابق !ايقاف !تشغيل !صوت 40) */
+const OWNER = (Q.get('u') || '').replace(/^@/, '').toLowerCase();
+function parseCmd(c) { const m = /^!\s*([a-z\u0600-\u06ff+-]+)\s*(.*)$/i.exec(String(c || '').trim()); return m ? { cmd: m[1].toLowerCase(), arg: m[2].trim() } : null; }
+function ownerCommand(e) {
+  const p = parseCmd(e && e.comment); if (!p || !OWNER || String(e.uniqueId || '').toLowerCase() !== OWNER) return false;
+  const { cmd, arg } = p, vol = v => { music.volume = v; };
+  if (['next', 'التالي', 'التالية'].includes(cmd)) music.next();
+  else if (['prev', 'previous', 'back', 'السابق', 'السابقة'].includes(cmd)) music.prev();
+  else if (['pause', 'stop', 'ايقاف', 'إيقاف', 'وقف'].includes(cmd)) { if (music.playing) music.toggle(); }
+  else if (['play', 'start', 'تشغيل', 'شغل'].includes(cmd)) { if (!music.playing) music.toggle(); }
+  else if (['vol', 'volume', 'صوت'].includes(cmd)) { const n = parseFloat(arg); if (isFinite(n)) vol(Math.max(0, Math.min(100, n)) / 100); }
+  else if (cmd === 'vol+') vol(music.volume + .1);
+  else if (cmd === 'vol-') vol(music.volume - .1);
+  else if (['shuffle', 'عشوائي'].includes(cmd)) music.shuffle = !music.shuffle;
+  else if (['album', 'ألبوم', 'البوم'].includes(cmd)) { const l = [...new Set(music.tracks().map(x => x.album))]; music.album = (!arg || /^(all|الكل)$/i.test(arg)) ? '' : (l.find(x => x.toLowerCase() === arg.toLowerCase()) || music.album); }
+  else return false;   // أمر غير معروف: يُعامل كتعليق عادي
+  return true;
+}
+
 function buildMusicUI(box) {
   box.innerHTML = `<h3>🎵 ${T('الموسيقى', 'Music')}</h3>
   <div class="stat"><span id="mNow" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</span></div>
@@ -415,7 +437,8 @@ function buildMusicUI(box) {
   <input type="file" id="mFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" multiple hidden>
   <div id="mMsg" style="color:#9fe;font-size:12px;min-height:16px"></div>
   <div id="mList" style="max-height:220px;overflow:auto"></div>
-  <p style="color:#a99;font-size:12px">${T('الأغاني تُحفظ على جهازك فقط. اضغط ▶ بعد فتح التطبيق. ملاحظة: الموسيقى المحمية بحقوق قد يكتمها تيك توك.', 'Songs stay on your device only. Tap ▶ after opening the app. Note: copyrighted music may be muted by TikTok.')}</p>`;
+  <p style="color:#a99;font-size:12px">${T('الأغاني تُحفظ على جهازك فقط. اضغط ▶ بعد فتح التطبيق. ملاحظة: الموسيقى المحمية بحقوق قد يكتمها تيك توك.', 'Songs stay on your device only. Tap ▶ after opening the app. Note: copyrighted music may be muted by TikTok.')}</p>
+  <p style="color:#9ad;font-size:12px">${T('أوامر من تعليقاتك على بثك: !next !prev !pause !play !vol 40 !vol+ !vol- !shuffle', 'Commands from your own live chat: !next !prev !pause !play !vol 40 !vol+ !vol- !shuffle')}</p>`;
   const q = id => box.querySelector('#' + id), msg = (t, bad) => { q('mMsg').textContent = t; q('mMsg').style.color = bad ? '#f99' : '#9fe'; };
   function paint() {
     const all = music.tracks(), albs = [...new Set(all.map(x => x.album))];
