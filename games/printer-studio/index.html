@@ -50,6 +50,7 @@
   #mp .stat{display:flex;justify-content:space-between;color:#cbb;margin:4px 0}
   #mp textarea{width:100%;height:70px;background:#1c1330;color:#9fe;border:1px solid #ffffff33;border-radius:8px;font:12px monospace;direction:ltr}
   #stage>#topx{top:-900px;left:0;width:1199px;height:926px;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
+  #stage>#botx{top:1286px;left:0;width:1199px;height:926px;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 26px);mask-image:linear-gradient(to bottom,transparent,#000 26px)}
   #stage>#topglow{top:-900px;width:1199px;height:900px;pointer-events:none;mix-blend-mode:screen;animation:breathe 5.5s ease-in-out infinite;
     background:radial-gradient(ellipse 14% 46% at 9% 62%,#ff38b8cc,transparent 72%),radial-gradient(ellipse 12% 46% at 86% 62%,#2fc6ffcc,transparent 72%),radial-gradient(ellipse 40% 10% at 50% 30%,#c97bff88,transparent 75%)}
   #stage>#spk{top:-900px;width:1199px;height:900px;pointer-events:none}
@@ -74,6 +75,7 @@
 <div id="stage">
   <img id="base" alt="" src="scene.jpg">
   <img id="topx" alt="" src="top.jpg">
+  <img id="botx" alt="" src="bottom.jpg">
   <div id="topglow"></div>
   <canvas id="spk" width="1199" height="900"></canvas>
   <div class="layer" id="trayL"></div>
