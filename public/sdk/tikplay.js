@@ -17,6 +17,23 @@
     demo: q.get('demo') === '1', bg: q.get('bg') === '1' || q.get('demo') === '1',
     cam: q.get('cam') === '1', mirror: q.get('mirror') === '1'
   };
+  /* قابلية التثبيت: «أضف للشاشة الرئيسية» تفتح اللعبة بملء الشاشة بلا شريط المتصفح وبنفس الرابط (u و k).
+   * الـ manifest يُولَّد من الخادم لكل لعبة ولكل رابط، وservice worker بلا تخزين (لا نسخ قديمة أثناء البث). */
+  (function () {
+    var m = /^\/games\/([a-z0-9][a-z0-9-]{1,40})\//.exec(location.pathname);
+    if (!m) return;
+    var head = document.head || document.documentElement;
+    function add(tag, attrs) { var el = document.createElement(tag); for (var k in attrs) el.setAttribute(k, attrs[k]); head.appendChild(el); }
+    if (!document.querySelector('link[rel="manifest"]')) add('link', { rel: 'manifest', href: '/games/' + m[1] + '/manifest.webmanifest' + location.search });
+    if (!document.querySelector('link[rel="apple-touch-icon"]')) add('link', { rel: 'apple-touch-icon', href: '/assets/icons/apple-touch-icon.png' });
+    if (!document.querySelector('meta[name="theme-color"]')) add('meta', { name: 'theme-color', content: '#0a0e1a' });
+    add('meta', { name: 'mobile-web-app-capable', content: 'yes' });
+    add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
+    add('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' });
+    add('meta', { name: 'apple-mobile-web-app-title', content: 'TikPlay' });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/games/sw.js', { scope: '/games/' }).catch(function () {});
+  })();
+
   if (params.cam) {
     /* ?cam=1: كاميرا التليفون الأمامية خلف اللعبة، فتشاركها مع مشاهديك بمشاركة الشاشة (Mobile gaming) */
     document.documentElement.classList.add('cam');
