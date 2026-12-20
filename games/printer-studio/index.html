@@ -11,7 +11,7 @@
   #stage{position:fixed;left:0;top:0;width:941px;height:1672px;transform-origin:0 0;background:#000}
   #stage>*{position:absolute;left:0;top:0}
   #base{width:941px;height:1672px;display:block}
-  #stage>#roll{left:307px;top:289px;width:393px;height:153px;pointer-events:none;border-radius:10px/14px;mix-blend-mode:multiply}
+  #stage>#roll{left:307px;top:289px;width:393px;height:153px;pointer-events:none;border-radius:10px/14px}
   #stage>#cut{left:300px;top:533px;width:60px;height:10px;margin-left:0;pointer-events:none;opacity:0;border-radius:5px;background:linear-gradient(90deg,transparent,#fff 45%,#bff 70%,transparent);box-shadow:0 0 18px 6px #6ff9,0 0 46px 12px #8af5}
   .layer{width:941px;height:1672px;pointer-events:none}
   #bedL{clip-path:polygon(0 540px,100% 540px,100% 100%,0 100%)}
@@ -187,12 +187,44 @@ const KIND = {
   chat: { t: ['ضيف', 'GUEST'], s: ['مرحباً بك!', 'Hello!'] },
   idle: { t: ['VIP', 'VIP'], s: ['بطاقتك هنا', 'Your card here'] }
 };
+/* ---------- الإطار: يُرسم بحركة رأس الطابعة على المحيط الخارجي ثم الداخلي ---------- */
+const FR = { x0: 40, y0: 36, w: 520, h: 728 };
+function drawFrame(g) {
+  const { x0, y0, w, h } = FR, CORAL = '#fe2c55';
+  g.strokeStyle = goldGrad(g, x0, y0, x0 + w, y0 + h); g.lineWidth = 12; g.strokeRect(x0 + 6, y0 + 6, w - 12, h - 12);
+  g.lineWidth = 2.5; g.strokeRect(x0 + 22, y0 + 22, w - 44, h - 44);
+  [[x0 + 22, y0 + 22], [x0 + w - 22, y0 + 22], [x0 + 22, y0 + h - 22], [x0 + w - 22, y0 + h - 22]].forEach(p => { g.fillStyle = CORAL; star(g, p[0], p[1], 10, 4.5); g.fill(); });
+}
+const FRAME_SRC = (() => { const c = document.createElement('canvas'); c.width = SW; c.height = SH; drawFrame(c.getContext('2d')); return c; })();
+const FR_PATHS = (() => {   // مسار الرأس: المستطيل الخارجي ثم الداخلي، باتجاه عقارب الساعة من أعلى اليسار
+  const { x0, y0, w, h } = FR, mk = i => ({ x: x0 + i, y: y0 + i, w: w - 2 * i, h: h - 2 * i }), o = mk(6), n = mk(22);
+  const len = r => 2 * (r.w + r.h);
+  return { o, n, lo: len(o), ln: len(n) };
+})();
+function pathPoint(r, d) {   // نقطة على محيط المستطيل بعد مسافة d
+  d = Math.max(0, d); const { x, y, w, h } = r;
+  if (d <= w) return { x: x + d, y, dir: 1 };
+  if ((d -= w) <= h) return { x: x + w, y: y + d, dir: 0 };
+  if ((d -= h) <= w) return { x: x + w - d, y: y + h, dir: -1 };
+  d -= w; return { x, y: y + h - Math.min(d, h), dir: 0 };
+}
+let frMask = null;
+function traceFrame(sh, p) {
+  if (!sh.fr) return; const g = sh.fr.getContext('2d'), P = FR_PATHS, L = P.lo + P.ln, d = Math.min(1, p) * L;
+  if (!frMask) { frMask = document.createElement('canvas'); frMask.width = SW; frMask.height = SH; }
+  const m = frMask.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, SW, SH);
+  m.strokeStyle = '#fff'; m.lineWidth = 40; m.lineCap = 'butt';
+  const segs = [[P.o, Math.min(d, P.lo)], [P.n, Math.max(0, d - P.lo)]];
+  for (const [r, len] of segs) { if (len <= 0) continue; m.setLineDash([len, 1e6]); m.beginPath(); m.rect(r.x, r.y, r.w, r.h); m.stroke(); }
+  m.setLineDash([]); m.globalCompositeOperation = 'source-in'; m.drawImage(FRAME_SRC, 0, 0);
+  g.clearRect(0, 0, SW, SH); g.drawImage(frMask, 0, 0);
+  const pt = d <= P.lo ? pathPoint(P.o, d) : pathPoint(P.n, d - P.lo);
+  FX.on = p < 1; FX.tx = pt.x; FX.ty = pt.y; FX.rtl = pt.dir < 0 ? 1 : 0;
+}
 function cardCanvas(j) {   // بطاقة بهوية TikPlay: حبر ذهبي ومرجاني مطبوع مباشرة على الورق الكريمي (خلفية شفافة)
   const c = document.createElement('canvas'); c.width = SW; c.height = SH; const g = c.getContext('2d'), K = KIND[j.kind] || KIND.gift;
   const x0 = 40, y0 = 36, w = 520, h = 728, cx = 300, CORAL = '#fe2c55', CYAN = '#25f4ee', INK = '#2a1b00'; g.textAlign = 'center';
-  g.strokeStyle = goldGrad(g, x0, y0, x0 + w, y0 + h); g.lineWidth = 12; g.strokeRect(x0 + 6, y0 + 6, w - 12, h - 12);          // حدود حبرية ذهبية
-  g.lineWidth = 2.5; g.strokeRect(x0 + 22, y0 + 22, w - 44, h - 44);
-  [[x0 + 22, y0 + 22], [x0 + w - 22, y0 + 22], [x0 + 22, y0 + h - 22], [x0 + w - 22, y0 + h - 22]].forEach(p => { g.fillStyle = CORAL; star(g, p[0], p[1], 10, 4.5); g.fill(); });
+  drawFrame(g);                                                                                                  // الإطار الذهبي (يُرسم أولاً برأس الطابعة)
   const ay = 285, ar = 112;                                                                                                         // الصورة
   g.fillStyle = j.color; g.beginPath(); g.arc(cx, ay, ar, 0, 7); g.fill();
   if (j.img && j.img.complete && j.img.naturalWidth) { g.save(); g.beginPath(); g.arc(cx, ay, ar, 0, 7); g.clip(); const m = Math.min(j.img.naturalWidth, j.img.naturalHeight); g.drawImage(j.img, (j.img.naturalWidth - m) / 2, (j.img.naturalHeight - m) / 2, m, m, cx - ar, ay - ar, ar * 2, ar * 2); g.restore(); }
@@ -228,7 +260,7 @@ const NR = 18, FX = { x: 0, y: -70, tx: 0, ty: 0, on: false, rtl: 0 };
 function reveal(sh, p) { if (sh.card) sh.card.style.clipPath = 'inset(0 0 100% 0)'; }
 function raster(sh, p) {                       // كشف الطباعة صفاً صفاً مع رأس ليزر يمسح كل صف
   if (!sh.card) return;
-  if (p >= 1) { sh.card.style.clipPath = 'none'; FX.on = false; return; }
+  if (p >= 1) { sh.card.style.clipPath = 'none'; FX.on = false; if (sh.fr) { sh.fr.remove(); sh.fr = null; } return; }
   const rh = SH / NR, f = p * NR, r = Math.min(NR - 1, Math.floor(f)), fr = f - r, rtl = r & 1, yr = r * rh, xh = rtl ? 600 - fr * 600 : fr * 600, xa = rtl ? xh : 0, xb = rtl ? 600 : xh;
   sh.card.style.clipPath = `polygon(0 0,600px 0,600px ${yr}px,${xb}px ${yr}px,${xb}px ${yr + rh}px,${xa}px ${yr + rh}px,${xa}px ${yr}px,0 ${yr}px)`;
   FX.on = true; FX.rtl = rtl; FX.tx = rtl ? 630 - fr * 660 : -30 + fr * 660; FX.ty = yr + rh / 2;
@@ -248,18 +280,19 @@ function jitter() { const r = Math.random; return rotQ(shiftQ(TRAY, (r() - .5) *
 let paused = false; const queue = []; let cur = null, bedSheet = null, printed = 0, lastStatus = '';
 /* ---------- رول الورق: يلتف مع التغذية ويبطئ أثناء الطباعة، وشفرة القص تمسح حافة الورقة قبل أن تنزلق ---------- */
 const rollC = $('roll'), rg = rollC.getContext('2d'); let rollTh = 0, rollW = 0, rollTarget = 0, rollRaf = 0, rollLast = 0;
-function drawRoll() {
-  const w = 393, h = 153, R = h / 2 - 3; rg.clearRect(0, 0, w, h); rg.fillStyle = '#F4EDDD'; rg.fillRect(0, 0, w, h);
-  const sh = rg.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(70,40,120,.20)'); sh.addColorStop(.22, 'rgba(70,40,120,0)'); sh.addColorStop(.78, 'rgba(70,40,120,0)'); sh.addColorStop(1, 'rgba(70,40,120,.24)'); rg.fillStyle = sh; rg.fillRect(0, 0, w, h);
-  const N = 12;
+function drawRoll() {   // رول بنفس لون الورق (#F4EDDD)، يتدرّج كأسطوانة، وخطوط لفّه تتحرك عند الدوران
+  const w = 393, h = 153, R = h / 2 - 3; rg.clearRect(0, 0, w, h);
+  const pg = rg.createLinearGradient(0, 0, w, h); pg.addColorStop(0, '#f9f3e5'); pg.addColorStop(.5, '#F4EDDD'); pg.addColorStop(1, '#e6dcc4'); rg.fillStyle = pg; rg.fillRect(0, 0, w, h);
+  const sh = rg.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(110,84,40,.26)'); sh.addColorStop(.2, 'rgba(110,84,40,0)'); sh.addColorStop(.8, 'rgba(110,84,40,0)'); sh.addColorStop(1, 'rgba(110,84,40,.30)'); rg.fillStyle = sh; rg.fillRect(0, 0, w, h);
+  const N = 14;
   for (let k = 0; k < N; k++) {
     const th = rollTh + k * (Math.PI * 2 / N), c = Math.cos(th); if (c <= 0) continue;
-    const y = h / 2 + R * Math.sin(th), a = .12 * c;
-    rg.fillStyle = `rgba(95,60,160,${a})`; rg.fillRect(0, y - 1.5, w, 3 + c * 2);
-    rg.fillStyle = `rgba(255,255,255,${a * 1.5})`; rg.fillRect(0, y + 2 + c * 2, w, 2);
+    const y = h / 2 + R * Math.sin(th), a = .30 * c;
+    rg.fillStyle = `rgba(120,92,48,${a})`; rg.fillRect(0, y - 1.5, w, 3 + c * 2);
+    rg.fillStyle = `rgba(255,252,240,${a * 1.6})`; rg.fillRect(0, y + 2 + c * 2, w, 2.5);
   }
-  const sm = Math.cos(rollTh * 1.0 + 1.1);                                           // حافة نهاية اللفة: خط أغمق أعرض يمرّ بين الحين والآخر
-  if (sm > 0) { rg.fillStyle = `rgba(60,30,110,${.28 * sm})`; rg.fillRect(0, h / 2 + R * Math.sin(rollTh + 1.1) - 3, w, 5); }
+  const sm = Math.cos(rollTh + 1.1);                                                  // حافة نهاية اللفة: خط أغمق يمرّ بين الحين والآخر
+  if (sm > 0) { rg.fillStyle = `rgba(110,84,40,${.42 * sm})`; rg.fillRect(0, h / 2 + R * Math.sin(rollTh + 1.1) - 3, w, 6); }
 }
 function rollTick(n) {
   const dt = Math.min(.05, (n - rollLast) / 1000 || .016); rollLast = n;
@@ -325,14 +358,15 @@ async function pump() {
   const j = cur, sp = queue.length > 8 ? .35 : queue.length > 3 ? .5 : queue.length > 0 ? .75 : 1;
   await wait(j.img, 600);
   if (!bedSheet) newBlank(false);
-  const sheet = bedSheet, card = cardCanvas(j); sheet.card = card; sheet.insertBefore(card, sheet.scan); reveal(sheet, 0);
-  const PR = S.dur * 1000 * sp, HOLD = 420 * sp, SL = 650 * sp, t0 = performance.now(); let spawned = false, cutDone = false;
-  rollSpin(1.3);
+  const sheet = bedSheet, card = cardCanvas(j); sheet.card = card; sheet.fr = document.createElement('canvas'); sheet.fr.width = SW; sheet.fr.height = SH; sheet.insertBefore(sheet.fr, sheet.scan); sheet.insertBefore(card, sheet.scan); reveal(sheet, 0);
+  const PR0 = S.dur * 1000 * sp, PRF = PR0 * .75, PR = PRF + PR0, HOLD = 420 * sp, SL = 650 * sp, t0 = performance.now(); let spawned = false, cutDone = false;   // PRF: رسم الإطار، ثم PR0: طباعة المحتوى
+  rollSpin(2.8);
   sfx.print(PR); setTimeout(() => sfx.slide(SL), PR + HOLD);
   const jit = jitter(), rot = (Math.random() - .5) * 2;
   (function f(n) {
     const e = n - t0;
-    if (e < PR) { raster(sheet, e / PR); }
+    if (e < PRF) { traceFrame(sheet, e / PRF); }
+    else if (e < PR) { if (sheet.fr && !sheet.frDone) { sheet.frDone = true; traceFrame(sheet, 1); } raster(sheet, (e - PRF) / PR0); }
     else if (e < PR + HOLD) { raster(sheet, 1); if (!cutDone) { cutDone = true; rollSpin(0); cutSweep(Math.max(250, HOLD - 120)); } }
     else if (e < PR + HOLD + SL) {
       raster(sheet, 1); const p = ease((e - PR - HOLD) / SL), arc = Math.sin(p * Math.PI) * -26;
