@@ -28,7 +28,7 @@
   #pill b{color:#ffd54a}
   #cnt{position:fixed;left:12px;top:max(10px,env(safe-area-inset-top));font:800 clamp(14px,2.4vw,22px) Tajawal,system-ui,sans-serif;color:#ffd54a;text-shadow:0 0 10px #000;z-index:5}
   #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
-  .admin #gear{display:block}
+  .admin #gear{display:block}.admin.bc #gear{transition:opacity .5s}.admin.bc #gear.dim{opacity:.2}
   #panel{position:fixed;z-index:29;right:0;top:0;bottom:0;width:min(360px,100vw);background:#0d0818f2;border-inline-start:2px solid #ffd54a66;color:#fff;font:700 14px Tajawal,system-ui,sans-serif;padding:64px 14px 20px;overflow:auto;display:none;backdrop-filter:blur(6px)}
   #panel.open{display:block}
   #panel h3{margin:16px 0 8px;font-size:15px;color:#ffd54a;border-bottom:1px solid #ffffff22;padding-bottom:4px}
@@ -790,10 +790,11 @@ function initAdmin() {
   $('gear').onclick = () => P.classList.toggle('open'); sync();
 }
 if (ADMIN) initAdmin();
-else if (!Q.get('u')) {   // صفحة تجربة/معاينة: إن كان الزائر مشرفاً مسجّلاً يُفتح له الزر ⚙ تلقائياً (روابط البث ?u= تبقى نظيفة)
+else {   // المشرف المسجّل يظهر له الزر ⚙ تلقائياً، حتى على رابط البث ?u= من التليفون (يخفت بعد 6 ثوانٍ ويرجع بلمسة)
   fetch('/auth/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => {
     if (j && j.user && j.user.isAdmin) {
       ADMIN = true; document.body.classList.add('admin');
+      if (Q.get('u')) { const gr = $('gear'); let tm; const wake = () => { gr.classList.remove('dim'); clearTimeout(tm); tm = setTimeout(() => gr.classList.add('dim'), 6000); }; document.body.classList.add('bc'); wake(); addEventListener('pointerdown', wake, true); }
       try { Object.assign(S, JSON.parse(localStorage.getItem('tp-ps') || '{}')); } catch (e) {}
       for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
       fit(); initAdmin();
