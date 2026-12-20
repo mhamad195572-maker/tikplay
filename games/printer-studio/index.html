@@ -106,7 +106,7 @@
    &follow=0 &share=0 (إيقاف الأنواع)  &chat=1 (طباعة التعليقات الأولى لكل مشاهد) */
 const Q = new URLSearchParams(location.search), EN = TPLang.EN, T = (a, e) => EN ? e : a;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 3.4, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', sfx: 0.6, idle: 25, cta: 1, tiers: 1, ticker: 1, tickpos: 'top' };
+const DEF = { dur: 1.8, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', sfx: 0.6, idle: 25, cta: 1, tiers: 1, ticker: 1, tickpos: 'top' };
 const S = Object.assign({}, DEF);
 if (ADMIN) { try { Object.assign(S, JSON.parse(localStorage.getItem('tp-ps') || '{}')); } catch (e) {} }
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
@@ -322,11 +322,11 @@ function paintHud() {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function pump() {
   if (paused || cur || !queue.length) return; cur = queue.shift(); paintHud();
-  const j = cur, sp = queue.length > 8 ? .4 : queue.length > 3 ? .65 : 1;
-  await wait(j.img, 1500);
+  const j = cur, sp = queue.length > 8 ? .35 : queue.length > 3 ? .5 : queue.length > 0 ? .75 : 1;
+  await wait(j.img, 600);
   if (!bedSheet) newBlank(false);
   const sheet = bedSheet, card = cardCanvas(j); sheet.card = card; sheet.insertBefore(card, sheet.scan); reveal(sheet, 0);
-  const PR = S.dur * 1000 * sp, HOLD = 650 * sp, SL = 900 * sp, t0 = performance.now(); let spawned = false, cutDone = false;
+  const PR = S.dur * 1000 * sp, HOLD = 420 * sp, SL = 650 * sp, t0 = performance.now(); let spawned = false, cutDone = false;
   rollSpin(1.3);
   sfx.print(PR); setTimeout(() => sfx.slide(SL), PR + HOLD);
   const jit = jitter(), rot = (Math.random() - .5) * 2;
@@ -718,7 +718,7 @@ function initAdmin() {
   <label>${T('الهدية', 'Gift')}<select id="tGift">${GIFTS.map((g, i) => opt(i, g[0] + ' · 💎' + g[1])).join('')}</select></label>
   <div class="row"><button id="bTest">${T('اطبع بطاقة', 'Print card')}</button><button class="alt" id="bRand">${T('٥ عشوائية', '5 random')}</button></div>
   <h3>⚙ ${T('إعدادات الطابعة', 'Printer settings')}</h3>
-  <label>${T('مدة الطباعة', 'Print time')} <span id="vDur"></span><input type="range" id="sDur" min="1.5" max="7" step=".1"></label>
+  <label>${T('مدة الطباعة', 'Print time')} <span id="vDur"></span><input type="range" id="sDur" min="1" max="7" step=".1"></label>
   <label>${T('لون الليزر', 'Laser colour')}<select id="sLaser">${Object.keys(LASER).map(k => opt(k, k, S.laser)).join('')}</select></label>
   <label>${T('أقل ماسات لبطاقة', 'Min diamonds')}<input type="number" id="sMin" min="1" style="width:70px"></label>
   <label>${T('طباعة تلقائية كل (ث، 0=إيقاف)', 'Auto-print every (s, 0=off)')}<input type="number" id="sIdle" min="0" max="600" style="width:70px"></label>
