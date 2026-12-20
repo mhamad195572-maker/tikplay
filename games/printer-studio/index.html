@@ -8,18 +8,19 @@
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05030a}
   #blur{position:fixed;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(28px) brightness(.55) saturate(1.2)}
-  #stage{position:fixed;left:0;top:0;width:1199px;height:1312px;transform-origin:0 0;background:#000}
+  #stage{position:fixed;left:0;top:0;width:941px;height:1672px;transform-origin:0 0;background:#000}
   #stage>*{position:absolute;left:0;top:0}
-  #base{width:1199px;height:1312px;display:block}
-  .layer{width:1199px;height:1312px;pointer-events:none}
-  #bedL{clip-path:polygon(0 522px,100% 522px,100% 100%,0 100%)}
+  #base{width:941px;height:1672px;display:block}
+  .layer{width:941px;height:1672px;pointer-events:none}
+  #bedL{clip-path:polygon(0 540px,100% 540px,100% 100%,0 100%)}
   .sheet{position:absolute;left:0;top:0;width:600px;height:800px;transform-origin:0 0;will-change:transform}
   .sheet canvas{position:absolute;left:0;top:0;width:600px;height:800px}
   .sheet .scan{display:none;position:absolute;left:30px;right:30px;height:6px;margin-top:-3px;border-radius:3px;background:linear-gradient(90deg,transparent,#7ff,#fff,#7ff,transparent);box-shadow:0 0 22px 8px #4ff9,0 0 60px 14px #6af5;opacity:0}
   .sheet.shadow{filter:drop-shadow(0 18px 18px #0009)}
-  #glass{left:285px;top:890px;width:610px;height:320px;clip-path:polygon(115px 15px,550px 25px,585px 305px,25px 280px);
+  #glass{left:215px;top:855px;width:520px;height:260px;clip-path:polygon(105px 10px,450px 12px,495px 248px,25px 237px);
     background:linear-gradient(115deg,rgba(255,255,255,0) 18%,rgba(255,255,255,.28) 30%,rgba(255,255,255,.05) 38%,rgba(255,255,255,0) 55%,rgba(150,220,255,.16) 70%,rgba(255,255,255,0) 82%);mix-blend-mode:screen}
-  #fx{width:1199px;height:1312px;pointer-events:none}
+  #fx{width:941px;height:1672px;pointer-events:none}
+  #stage>#fire{top:1185px;left:0;width:941px;height:487px;pointer-events:none}
   #hud{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;z-index:5}
   #pill{font:800 clamp(15px,2.6vw,26px) Tajawal,system-ui,sans-serif;color:#fff;padding:.4em 1.2em;border-radius:40px;background:rgba(10,6,20,.72);border:2px solid #ffd54a88;box-shadow:0 0 24px #ffb30055;max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #pill b{color:#ffd54a}
@@ -49,19 +50,14 @@
   #mp button.alt{background:#2a2142;border:1px solid #ffffff33}
   #mp .stat{display:flex;justify-content:space-between;color:#cbb;margin:4px 0}
   #mp textarea{width:100%;height:70px;background:#1c1330;color:#9fe;border:1px solid #ffffff33;border-radius:8px;font:12px monospace;direction:ltr}
-  #stage>#topx{top:-900px;left:0;width:1199px;height:926px;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
-  #stage>#botx{top:1286px;left:0;width:1199px;height:926px;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 26px);mask-image:linear-gradient(to bottom,transparent,#000 26px)}
   #stage>#tablet{left:0;top:0;width:600px;height:800px;transform-origin:0 0;pointer-events:none;will-change:transform}
   #tabC{position:absolute;left:0;top:0;width:600px;height:800px;opacity:0;transition:opacity .35s}
-  #stage>#topglow{top:-900px;width:1199px;height:900px;pointer-events:none;mix-blend-mode:screen;animation:breathe 5.5s ease-in-out infinite;
-    background:radial-gradient(ellipse 14% 46% at 9% 62%,#ff38b8cc,transparent 72%),radial-gradient(ellipse 12% 46% at 86% 62%,#2fc6ffcc,transparent 72%),radial-gradient(ellipse 40% 10% at 50% 30%,#c97bff88,transparent 75%)}
-  #stage>#spk{top:-900px;width:1199px;height:900px;pointer-events:none}
   #sweep{mix-blend-mode:screen;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.20) 50%,transparent 58%);background-size:260% 100%;animation:sweep 8s linear infinite}
-  #stage>#cta{left:60px;top:-530px;width:1079px;height:150px;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;
-    font:800 64px/1.25 Tajawal,system-ui,sans-serif;color:#fff;text-shadow:0 0 26px #ff2aa8,0 0 56px #7b2cff,0 4px 14px #000;transition:opacity .7s,transform .7s}
-  #stage>#tiers{left:90px;top:-370px;width:1019px;display:flex;flex-direction:column;gap:7px;pointer-events:none;direction:rtl}
-  #tiers .tr{display:flex;align-items:center;gap:14px;padding:5px 20px;border-radius:30px;background:rgba(12,6,26,.62);border:2px solid #ffd54a55;font:800 32px/1.3 Tajawal,system-ui,sans-serif;color:#fff;text-shadow:0 2px 8px #000;animation:tglow 5s linear infinite}
-  #tiers .tr .ic{font-size:38px;flex:none;width:52px;text-align:center} #tiers .tr .dm{flex:none;min-width:118px;color:#ffd54a;direction:ltr;text-align:right} #tiers .tr .pk{flex:1;font-size:29px;font-weight:700}
+  #stage>#cta{left:30px;top:1196px;width:881px;height:64px;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;
+    font:800 38px/1.2 Tajawal,system-ui,sans-serif;color:#fff;text-shadow:0 0 26px #ff2aa8,0 0 56px #7b2cff,0 4px 14px #000;transition:opacity .7s,transform .7s}
+  #stage>#tiers{left:16px;top:1268px;width:909px;display:flex;flex-direction:row;gap:6px;justify-content:center;pointer-events:none;direction:rtl}
+  #tiers .tr{display:flex;align-items:center;gap:14px;padding:4px 10px;border-radius:24px;background:rgba(12,6,26,.55);border:2px solid #ffd54a55;font:800 24px/1.3 Tajawal,system-ui,sans-serif;color:#fff;text-shadow:0 2px 8px #000;animation:tglow 5s linear infinite}
+  #tiers .tr{flex:1;justify-content:center;gap:6px} #tiers .tr .ic{font-size:26px;flex:none} #tiers .tr .dm{flex:none;color:#ffd54a;direction:ltr;white-space:nowrap} #tiers .tr .pk{display:none}
   @keyframes tglow{0%,70%,100%{box-shadow:none;border-color:#ffd54a55}8%,18%{box-shadow:0 0 26px #ffb300aa;border-color:#ffd54a}}
   #cta.out{opacity:0;transform:translateY(14px)}
   @keyframes breathe{0%,100%{opacity:.18}50%{opacity:.85}}
@@ -76,14 +72,11 @@
 <img id="blur" alt="" src="scene.jpg">
 <div id="stage">
   <img id="base" alt="" src="scene.jpg">
-  <img id="topx" alt="" src="top.jpg">
-  <img id="botx" alt="" src="bottom.jpg">
-  <div id="topglow"></div>
-  <canvas id="spk" width="1199" height="900"></canvas>
   <div id="tablet"><canvas id="tabC" width="600" height="800"></canvas></div>
   <div class="layer" id="trayL"></div>
   <div class="layer" id="bedL"></div>
-  <canvas class="layer" id="fx" width="1199" height="1312"></canvas>
+  <canvas class="layer" id="fx" width="941" height="1672"></canvas>
+  <canvas id="fire" width="941" height="487"></canvas>
   <div class="layer" id="glass"></div>
   <div class="layer" id="sweep"></div>
   <div id="cta"></div>
@@ -118,17 +111,17 @@ const $ = id => document.getElementById(id), stage = $('stage'), trayL = $('tray
 function fit() {
   const W = innerWidth, H = innerHeight, mode = S.fit === 'auto' ? 'contain' : S.fit;
   let sc, tx, ty;
-  if (mode === 'cover') { sc = Math.max(W / 1199, H / 1312); tx = Math.min(0, Math.max(W - 1199 * sc, W / 2 - 600 * sc)); ty = Math.min(0, (H - 1312 * sc) / 2); }
-  else if (mode === 'wide') { sc = Math.max(W / 860, Math.min(W / 1199, H / 1312)); tx = W / 2 - 600 * sc; ty = Math.max(0, (H - 1312 * sc) / 2); }
-  else { sc = Math.min(W / 1199, H / 1312); tx = (W - 1199 * sc) / 2; ty = (H - 1312 * sc) / 2; }
+  if (mode === 'cover') { sc = Math.max(W / 941, H / 1672); tx = Math.min(0, Math.max(W - 941 * sc, W / 2 - 470 * sc)); ty = Math.min(0, (H - 1672 * sc) / 2); }
+  else if (mode === 'wide') { sc = Math.max(W / 700, Math.min(W / 941, H / 1672)); tx = W / 2 - 470 * sc; ty = Math.max(0, (H - 1672 * sc) / 2); }
+  else { sc = Math.min(W / 941, H / 1672); tx = (W - 941 * sc) / 2; ty = (H - 1672 * sc) / 2; }
   stage.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; $('blur').style.display = mode === 'cover' ? 'none' : '';
 }
 addEventListener('resize', fit); fit();
 
 /* ---------- هندسة: تحويل منظوري (مستطيل الورقة → رباعي في الصورة) ---------- */
 const grow = (q, k) => { const cx = q.reduce((a, p) => a + p[0], 0) / 4, cy = q.reduce((a, p) => a + p[1], 0) / 4; return q.map(p => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]); };
-const BED = grow([[465, 520], [830, 522], [890, 825], [355, 812]], 1.025);
-const TRAY = grow([[400, 905], [835, 915], [870, 1195], [310, 1170]], 1.02);
+const BED = grow([[368, 540], [668, 540], [712, 812], [276, 790]], 1.012);
+const TRAY = grow([[322, 862], [662, 865], [708, 1100], [236, 1092]], 1.01);
 const SW = 600, SH = 800;
 function homography(q) {                       // يحلّ 8 معادلات: (0,0),(W,0),(W,H),(0,H) → q
   const src = [[0, 0], [SW, 0], [SW, SH], [0, SH]], A = [], b = [];
@@ -258,7 +251,7 @@ function enqueue(j) {
   paintHud(); pump();
 }
 /* ---------- شاشة التابلت الصغيرة على الطابعة: الداعم الحالي (صورته واسمه) والداعم التالي ---------- */
-const tabEl = $('tablet'), tabC = $('tabC'), tg = tabC.getContext('2d'), TABQ = grow([[170, 411], [329, 413], [293, 544], [119, 539]], .985);
+const tabEl = $('tablet'), tabC = $('tabC'), tg = tabC.getContext('2d'), TABQ = grow([[125, 447], [253, 448], [232, 560], [82, 558]], 1.02);
 setQuad(tabEl, TABQ); let tabPulse = 0;
 function tabAvatar(g, j, cx, cy, r) {
   g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip();
@@ -356,8 +349,6 @@ setInterval(() => {
   const show = () => { if (!+S.cta) { el.style.display = 'none'; return; } el.style.display = ''; const l = lines(); el.classList.add('out'); setTimeout(() => { el.textContent = l[i++ % l.length]; el.classList.remove('out'); }, 700); };
   show(); setInterval(show, 6500);
 })();
-const spk = $('spk').getContext('2d'), SPC = ['#ff7ad9', '#7fe3ff', '#ffe28a', '#ffffff'];
-const sparks2 = Array.from({ length: 34 }, () => ({ x: Math.random() * 1199, y: -900 + Math.random() * 1380, v: 10 + Math.random() * 22, r: 2 + Math.random() * 4.5, p: Math.random() * 6.28, c: SPC[Math.random() * 4 | 0] }));
 const bursts = [], TC = TRAY.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
 function celebrate(j) {                                         // شرارات/هالة عند سقوط بطاقة هدية حسب مرحلتها
   if (!j || j.kind !== 'gift' || j.idle) return; const d = j.d || 0; if (d < 10) return;
@@ -372,12 +363,55 @@ function ambient(now, dt) {
     if (b.ring) { fg.save(); fg.globalAlpha = k * .8; fg.strokeStyle = '#ffd54a'; fg.shadowColor = '#ffb300'; fg.shadowBlur = 30; fg.lineWidth = 10 * k + 2; fg.beginPath(); fg.ellipse(b.x, b.y, 80 + 420 * (1 - k), 34 + 180 * (1 - k), 0, 0, 6.2832); fg.stroke(); fg.restore(); continue; }
     b.vy += 420 * dt; b.x += b.vx * dt; b.y += b.vy * dt; fg.save(); fg.globalAlpha = Math.min(1, k * 1.4); fg.fillStyle = b.c; fg.shadowColor = b.c; fg.shadowBlur = 12; fg.beginPath(); fg.arc(b.x, b.y, b.r, 0, 6.2832); fg.fill(); fg.restore();
   }
-  spk.clearRect(0, 0, 1199, 900);
-  for (const q of sparks2) {
-    q.y -= q.v * dt; q.x += Math.sin(now / 1800 + q.p) * 6 * dt; if (q.y < -900) { q.y = 470; q.x = Math.random() * 1199; }
-    const a = .25 + .75 * Math.abs(Math.sin(now / 650 + q.p)), g = q.y < 0 ? spk : fg, y = q.y < 0 ? q.y + 900 : q.y;
-    g.save(); g.globalAlpha = a; g.fillStyle = q.c; g.shadowColor = q.c; g.shadowBlur = 14; g.beginPath(); g.arc(q.x, y, q.r, 0, 6.2832); g.fill(); g.restore();
+  fireFrame(now, dt);
+}
+
+/* ---------- جمر ودخان حيّ أسفل المشهد (فوق صورة الجمر الحقيقية) ---------- */
+const FY = 1185, FH = 487, fcv = $('fire'), fcx = fcv.getContext('2d'), baseImg = $('base');
+const FL_BASES = [[135, 28], [235, 18], [415, 55], [520, 28], [640, 36], [805, 36]];   // مراكز ألسنة اللهب (x, نصف العرض)
+const flames = [], smokes = [], embers = [];
+let fAcc = 0, sAcc = 0, eAcc = 0;
+function fireFrame(now, dt) {
+  const t = now / 1000, g = fcx; if (!baseImg.complete || !baseImg.naturalWidth) return;
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 941, FH);
+  // 1) تموّج حراري: نعيد رسم شرائح من الصورة نفسها بإزاحة أفقية تزداد نحو أعلى اللهب
+  const y0 = 1300 - FY;
+  for (let y = y0; y < FH; y += 3) {
+    const k = 1 - (y - y0) / (FH - y0), amp = 7 * k * k + 1.2 * k;
+    const dx = Math.sin(t * 2.3 + y * .045) * amp + Math.sin(t * 5.1 + y * .11) * amp * .35;
+    g.drawImage(baseImg, 0, y + FY, 941, 3, dx, y, 941, 3);
   }
+  // 2) توهّج الجمر النابض (إضافي)
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < FL_BASES.length; i++) {
+    const [x, w] = FL_BASES[i], p = .5 + .5 * Math.sin(t * (1.3 + i * .37) + i * 2.1), r = 90 + w * 2 + p * 40, cy = 430 + Math.sin(t * .9 + i) * 6;
+    const gr = g.createRadialGradient(x, cy, 4, x, cy, r); gr.addColorStop(0, `rgba(255,150,40,${.22 + p * .18})`); gr.addColorStop(.5, `rgba(255,70,10,${.08 + p * .06})`); gr.addColorStop(1, 'rgba(255,40,0,0)');
+    g.fillStyle = gr; g.fillRect(x - r, cy - r, r * 2, r * 2);
+  }
+  // 3) ألسنة لهب متصاعدة
+  fAcc += dt * 46; while (fAcc > 1) { fAcc--; const b = FL_BASES[Math.random() * FL_BASES.length | 0]; flames.push({ x: b[0] + (Math.random() - .5) * b[1] * 2, y: 380 + Math.random() * 90, vx: (Math.random() - .5) * 14, vy: -(70 + Math.random() * 90), r: 14 + Math.random() * 20, life: .8 + Math.random() * .9, t: 0, p: Math.random() * 6.28 }); }
+  for (let i = flames.length - 1; i >= 0; i--) {
+    const f = flames[i]; f.t += dt; if (f.t > f.life) { flames.splice(i, 1); continue; } const k = f.t / f.life;
+    f.y += f.vy * dt; f.x += (f.vx + Math.sin(t * 4 + f.p) * 22) * dt; const r = f.r * (1 - k * .75), a = (1 - k) * .30;
+    const gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, r); gr.addColorStop(0, `rgba(255,${200 - k * 90 | 0},${90 - k * 70 | 0},${a})`); gr.addColorStop(.55, `rgba(255,${110 - k * 60 | 0},20,${a * .55})`); gr.addColorStop(1, 'rgba(255,50,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(f.x, f.y, r * .8, r * 1.5, 0, 0, 6.2832); g.fill();
+  }
+  // 4) شرارات صغيرة
+  eAcc += dt * 9; while (eAcc > 1) { eAcc--; const b = FL_BASES[Math.random() * FL_BASES.length | 0]; embers.push({ x: b[0] + (Math.random() - .5) * b[1] * 3, y: 400 + Math.random() * 60, vy: -(50 + Math.random() * 110), r: 1 + Math.random() * 2.2, life: 1.6 + Math.random() * 1.8, t: 0, p: Math.random() * 6.28 }); }
+  for (let i = embers.length - 1; i >= 0; i--) {
+    const e = embers[i]; e.t += dt; if (e.t > e.life || e.y < -10) { embers.splice(i, 1); continue; } const k = e.t / e.life;
+    e.y += e.vy * dt; e.x += Math.sin(t * 3 + e.p) * 18 * dt; g.globalAlpha = (1 - k) * (.6 + .4 * Math.sin(t * 20 + e.p)); g.fillStyle = '#ffc060'; g.shadowColor = '#ff7a1a'; g.shadowBlur = 8; g.beginPath(); g.arc(e.x, e.y, e.r, 0, 6.2832); g.fill(); g.shadowBlur = 0; g.globalAlpha = 1;
+  }
+  // 5) دخان رمادي-بنفسجي يتصاعد ويتلاشى قبل حافة الطاولة
+  g.globalCompositeOperation = 'screen';
+  sAcc += dt * 3.2; while (sAcc > 1) { sAcc--; const b = FL_BASES[Math.random() * FL_BASES.length | 0]; smokes.push({ x: b[0] + (Math.random() - .5) * 90, y: 150 + Math.random() * 40, vx: (Math.random() - .5) * 10, vy: -(22 + Math.random() * 22), r: 30 + Math.random() * 26, life: 4.5 + Math.random() * 2.5, t: 0, p: Math.random() * 6.28 }); }
+  for (let i = smokes.length - 1; i >= 0; i--) {
+    const m = smokes[i]; m.t += dt; if (m.t > m.life) { smokes.splice(i, 1); continue; } const k = m.t / m.life;
+    m.y += m.vy * dt; m.x += (m.vx + Math.sin(t * .8 + m.p) * 12) * dt; const r = m.r * (1 + k * 1.8), a = Math.sin(Math.min(1, k * 1.25) * Math.PI) * .13 * (m.y > 20 ? 1 : Math.max(0, m.y / 20));
+    if (a <= .002) continue; const gr = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, r); gr.addColorStop(0, `rgba(190,170,205,${a})`); gr.addColorStop(1, 'rgba(150,130,170,0)');
+    g.fillStyle = gr; g.fillRect(m.x - r, m.y - r, r * 2, r * 2);
+  }
+  g.globalCompositeOperation = 'source-over';
 }
 
 /* ---------- رأس الطباعة الليزري ---------- */
@@ -386,11 +420,11 @@ const mapPt = (x, y) => { const w = HB[6] * x + HB[7] * y + 1; return [(HB[0] * 
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 let lastT = performance.now();
 function fxFrame(now) {
-  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; fg.clearRect(0, 0, 1199, 1312); ambient(now, dt);
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; fg.clearRect(0, 0, 941, 1672); ambient(now, dt);
   FX.y += ((FX.on ? FX.ty : -70) - FX.y) * Math.min(1, dt * 10); if (FX.on) { if (!FX.was) FX.x = FX.tx; else FX.x += (FX.tx - FX.x) * Math.min(1, dt * 16); } FX.was = FX.on;
   if (FX.y > -34) {
     const g = fg, col = LASER[S.laser] || LASER.red, y = FX.y, P = mapPt, a0 = P(0, y), a1 = P(600, y), sc = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 600, lift = 22 * sc, th = 18 * sc;
-    g.save(); g.beginPath(); g.rect(0, 522, 1199, 800); g.clip();
+    g.save(); g.beginPath(); g.rect(0, 540, 941, 600); g.clip();
     const L = P(-75, y), R = P(675, y);
     // ظل الجسر على الورقة
     const s0 = P(-20, y + 10), s1 = P(620, y + 10), s2 = P(620, y + 46), s3 = P(-20, y + 46);
