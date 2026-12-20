@@ -11,7 +11,7 @@
   #stage{position:fixed;left:0;top:0;width:941px;height:1672px;transform-origin:0 0;background:#000}
   #stage>*{position:absolute;left:0;top:0}
   #base{width:941px;height:1672px;display:block}
-  #stage>#roll{left:307px;top:289px;width:393px;height:153px;pointer-events:none;border-radius:10px/14px}
+  #stage>#roll{left:307px;top:289px;width:393px;height:153px;pointer-events:none;border-radius:10px/14px;mix-blend-mode:multiply}
   #stage>#cut{left:300px;top:533px;width:60px;height:10px;margin-left:0;pointer-events:none;opacity:0;border-radius:5px;background:linear-gradient(90deg,transparent,#fff 45%,#bff 70%,transparent);box-shadow:0 0 18px 6px #6ff9,0 0 46px 12px #8af5}
   .layer{width:941px;height:1672px;pointer-events:none}
   #bedL{clip-path:polygon(0 540px,100% 540px,100% 100%,0 100%)}
@@ -168,7 +168,7 @@ const tierOf = d => { let t = TIERS[0]; for (const x of TIERS) if (d >= x.d) t =
 
 function paperCanvas() {
   const c = document.createElement('canvas'); c.width = SW; c.height = SH; const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, SW, SH); gr.addColorStop(0, '#f8f6f0'); gr.addColorStop(.5, '#fff'); gr.addColorStop(1, '#ece8de');
+  const gr = g.createLinearGradient(0, 0, SW, SH); gr.addColorStop(0, '#f9f3e5'); gr.addColorStop(.5, '#F4EDDD'); gr.addColorStop(1, '#e6dcc4');
   g.fillStyle = gr; g.beginPath(); g.roundRect(0, 0, SW, SH, 10); g.fill();
   g.strokeStyle = '#0001'; g.lineWidth = 2; g.stroke(); return c;
 }
@@ -187,34 +187,34 @@ const KIND = {
   chat: { t: ['ضيف', 'GUEST'], s: ['مرحباً بك!', 'Hello!'] },
   idle: { t: ['VIP', 'VIP'], s: ['بطاقتك هنا', 'Your card here'] }
 };
-function cardCanvas(j) {
+function cardCanvas(j) {   // بطاقة بهوية TikPlay: حبر ذهبي ومرجاني مطبوع مباشرة على الورق الكريمي (خلفية شفافة)
   const c = document.createElement('canvas'); c.width = SW; c.height = SH; const g = c.getContext('2d'), K = KIND[j.kind] || KIND.gift;
-  const x0 = 40, y0 = 36, w = 520, h = 728, cx = 300; g.textAlign = 'center';
-  const bg = g.createRadialGradient(cx, 300, 20, cx, 380, 520); bg.addColorStop(0, '#3a2a08'); bg.addColorStop(.45, '#120d03'); bg.addColorStop(1, '#030303');
-  g.fillStyle = bg; g.fillRect(x0, y0, w, h);
-  g.save(); g.globalCompositeOperation = 'lighter';                         // أشعة ضوء خلف الصورة
-  for (let i = 0; i < 14; i++) { g.save(); g.translate(cx, 300); g.rotate(i * Math.PI / 7); const rg = g.createLinearGradient(0, 0, 0, -300); rg.addColorStop(0, 'rgba(255,200,60,.16)'); rg.addColorStop(1, 'rgba(255,200,60,0)'); g.fillStyle = rg; g.beginPath(); g.moveTo(-14, 0); g.lineTo(14, 0); g.lineTo(52, -300); g.lineTo(-52, -300); g.fill(); g.restore(); }
-  g.restore();
-  g.strokeStyle = goldGrad(g, x0, y0, x0 + w, y0 + h); g.lineWidth = 14; g.strokeRect(x0 + 7, y0 + 7, w - 14, h - 14);
-  g.lineWidth = 2.5; g.strokeRect(x0 + 24, y0 + 24, w - 48, h - 48);
-  [[x0 + 24, y0 + 24], [x0 + w - 24, y0 + 24], [x0 + 24, y0 + h - 24], [x0 + w - 24, y0 + h - 24]].forEach(p => { g.fillStyle = '#ffd54a'; star(g, p[0], p[1], 9, 4); g.fill(); });
-  const ay = 285, ar = 112;                                                // الصورة
-  g.save(); g.shadowColor = '#ffc53d'; g.shadowBlur = 40; g.fillStyle = j.color; g.beginPath(); g.arc(cx, ay, ar, 0, 7); g.fill(); g.restore();
+  const x0 = 40, y0 = 36, w = 520, h = 728, cx = 300, CORAL = '#fe2c55', CYAN = '#25f4ee', INK = '#2a1b00'; g.textAlign = 'center';
+  g.strokeStyle = goldGrad(g, x0, y0, x0 + w, y0 + h); g.lineWidth = 12; g.strokeRect(x0 + 6, y0 + 6, w - 12, h - 12);          // حدود حبرية ذهبية
+  g.lineWidth = 2.5; g.strokeRect(x0 + 22, y0 + 22, w - 44, h - 44);
+  [[x0 + 22, y0 + 22], [x0 + w - 22, y0 + 22], [x0 + 22, y0 + h - 22], [x0 + w - 22, y0 + h - 22]].forEach(p => { g.fillStyle = CORAL; star(g, p[0], p[1], 10, 4.5); g.fill(); });
+  const ay = 285, ar = 112;                                                                                                         // الصورة
+  g.fillStyle = j.color; g.beginPath(); g.arc(cx, ay, ar, 0, 7); g.fill();
   if (j.img && j.img.complete && j.img.naturalWidth) { g.save(); g.beginPath(); g.arc(cx, ay, ar, 0, 7); g.clip(); const m = Math.min(j.img.naturalWidth, j.img.naturalHeight); g.drawImage(j.img, (j.img.naturalWidth - m) / 2, (j.img.naturalHeight - m) / 2, m, m, cx - ar, ay - ar, ar * 2, ar * 2); g.restore(); }
   else { g.fillStyle = '#fff'; g.font = `800 ${ar}px ${FONT}`; g.textBaseline = 'middle'; g.fillText(Array.from(j.name)[0] || '?', cx, ay + 6); g.textBaseline = 'alphabetic'; }
-  g.lineWidth = 9; g.strokeStyle = goldGrad(g, cx - ar, ay - ar, cx + ar, ay + ar); g.beginPath(); g.arc(cx, ay, ar, 0, 7); g.stroke();
-  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) {                       // إكليل الغار
-    const ang = Math.PI / 2 + s * (.35 + i * .26), R = ar + 28, X = cx + Math.cos(ang) * R, Y = ay + Math.sin(ang) * R;
-    g.save(); g.translate(X, Y); g.rotate(ang + (s > 0 ? Math.PI : 0) + s * .15);
-    g.fillStyle = goldGrad(g, -10, -22, 10, 22); g.strokeStyle = '#6b4400'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(0, 0, 8, 21, 0, 0, 7); g.fill(); g.stroke(); g.restore();
-  }
-  crown(g, cx, ay - ar - 62, 150);
-  g.fillStyle = goldGrad(g, 0, 440, 0, 520); g.font = `800 96px ${FONT}`; g.shadowColor = '#ffb300'; g.shadowBlur = 22; g.fillText(T(...K.t), cx, 515); g.shadowBlur = 0;
+  g.lineWidth = 10; g.strokeStyle = goldGrad(g, cx - ar, ay - ar, cx + ar, ay + ar); g.beginPath(); g.arc(cx, ay, ar + 2, 0, 7); g.stroke();    // طوق ذهبي
+  g.lineWidth = 3; g.strokeStyle = CORAL; g.beginPath(); g.arc(cx, ay, ar + 14, 0, 7); g.stroke();                                    // لمسة مرجانية
+  for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; g.fillStyle = i % 2 ? CYAN : CORAL; g.beginPath(); g.arc(cx + Math.cos(a) * (ar + 14), ay + Math.sin(a) * (ar + 14), 4.2, 0, 7); g.fill(); }
+  crown(g, cx, ay - ar - 66, 150);
+  g.font = `800 96px ${FONT}`; const vt = T(...K.t);                                                                                  // عنوان VIP مرجاني
+  g.fillStyle = CYAN; g.fillText(vt, cx - 3, 518); g.fillStyle = CORAL; g.fillText(vt, cx, 515);
   const n = j.kind === 'gift' ? tierOf(j.d).stars : 3;
-  for (let i = 0; i < 5; i++) { g.fillStyle = i < n ? '#ffd54a' : '#5a4a22'; star(g, cx + (i - 2) * 56, 556, 20, 8.5); g.fill(); }
-  g.fillStyle = '#fff6d6'; g.font = `800 50px ${FONT}`; g.fillText(T(...K.s), cx, 614);
-  g.fillStyle = goldGrad(g, 100, 650, 500, 700); g.font = `800 46px ${FONT}`; g.fillText(j.name.length > 20 ? j.name.slice(0, 19) + '…' : j.name, cx, 668, 440);
-  if (j.sub) { g.fillStyle = '#e6c46a'; g.font = `700 26px ${FONT}`; g.fillText(j.sub, cx, 712, 440); }
+  for (let i = 0; i < 5; i++) { g.fillStyle = i < n ? goldGrad(g, 0, 536, 0, 576) : '#d9cdb0'; star(g, cx + (i - 2) * 56, 556, 20, 8.5); g.fill(); }
+  g.fillStyle = INK; g.font = `800 48px ${FONT}`; g.fillText(T(...K.s), cx, 612);
+  const rb = { x: 80, y: 630, w: 440, h: 66 };                                                                                      // الاسم على شريط ذهبي
+  g.fillStyle = goldGrad(g, rb.x, rb.y, rb.x + rb.w, rb.y + rb.h); g.beginPath(); g.roundRect(rb.x, rb.y, rb.w, rb.h, 14); g.fill();
+  g.strokeStyle = '#8a5a05'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = INK; g.font = `800 44px ${FONT}`; g.textBaseline = 'middle'; g.fillText(j.name.length > 20 ? j.name.slice(0, 19) + '…' : j.name, cx, rb.y + rb.h / 2 + 2, 410); g.textBaseline = 'alphabetic';
+  if (j.sub) {                                                                                                                      // الهدية في كبسولة سميكة
+    g.font = `800 26px ${FONT}`; const tw = Math.min(440, g.measureText(j.sub).width + 44);
+    g.fillStyle = CORAL; g.beginPath(); g.roundRect(cx - tw / 2, 704, tw, 40, 20); g.fill();
+    g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(j.sub, cx, 725, 420); g.textBaseline = 'alphabetic';
+  }
   return c;
 }
 
@@ -249,7 +249,7 @@ let paused = false; const queue = []; let cur = null, bedSheet = null, printed =
 /* ---------- رول الورق: يلتف مع التغذية ويبطئ أثناء الطباعة، وشفرة القص تمسح حافة الورقة قبل أن تنزلق ---------- */
 const rollC = $('roll'), rg = rollC.getContext('2d'); let rollTh = 0, rollW = 0, rollTarget = 0, rollRaf = 0, rollLast = 0;
 function drawRoll() {
-  const w = 393, h = 153, R = h / 2 - 3; rg.clearRect(0, 0, w, h);
+  const w = 393, h = 153, R = h / 2 - 3; rg.clearRect(0, 0, w, h); rg.fillStyle = '#F4EDDD'; rg.fillRect(0, 0, w, h);
   const sh = rg.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(70,40,120,.20)'); sh.addColorStop(.22, 'rgba(70,40,120,0)'); sh.addColorStop(.78, 'rgba(70,40,120,0)'); sh.addColorStop(1, 'rgba(70,40,120,.24)'); rg.fillStyle = sh; rg.fillRect(0, 0, w, h);
   const N = 12;
   for (let k = 0; k < N; k++) {
