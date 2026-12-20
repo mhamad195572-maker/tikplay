@@ -55,11 +55,10 @@
   #stage>#tablet{left:0;top:0;width:600px;height:800px;transform-origin:0 0;pointer-events:none;will-change:transform}
   #tabC{position:absolute;left:0;top:0;width:600px;height:800px;opacity:0;transition:opacity .35s}
   #sweep{mix-blend-mode:screen;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.20) 50%,transparent 58%);background-size:260% 100%;animation:sweep 8s linear infinite}
-  #stage>#cta{left:var(--cl,30px);top:1196px;width:var(--cw,881px);height:64px;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;
+  #stage>#cta{left:30px;top:1196px;width:881px;height:64px;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;
     font:800 38px/1.2 Tajawal,system-ui,sans-serif;color:#fff;text-shadow:0 0 26px #ff2aa8,0 0 56px #7b2cff,0 4px 14px #000;transition:opacity .7s,transform .7s}
-  #stage>#tiers{left:var(--cl,16px);top:1268px;width:var(--cw,909px);display:flex;flex-direction:row;gap:6px;justify-content:center;pointer-events:none;direction:rtl}
+  #stage>#tiers{left:16px;top:1268px;width:909px;display:flex;flex-direction:row;gap:6px;justify-content:center;pointer-events:none;direction:rtl}
   #tiers .tr{display:flex;align-items:center;gap:14px;padding:4px 10px;border-radius:24px;background:rgba(12,6,26,.55);border:2px solid #ffd54a55;font:800 24px/1.3 Tajawal,system-ui,sans-serif;color:#fff;text-shadow:0 2px 8px #000;animation:tglow 5s linear infinite}
-  #stage.narrow #tiers .tr{font-size:21px;padding:4px 6px} #stage.narrow #tiers .tr .ic{font-size:22px}
   #tiers .tr{flex:1;justify-content:center;gap:6px} #tiers .tr .ic{font-size:26px;flex:none} #tiers .tr .dm{flex:none;color:#ffd54a;direction:ltr;white-space:nowrap} #tiers .tr .pk{display:none}
   @keyframes tglow{0%,70%,100%{box-shadow:none;border-color:#ffd54a55}8%,18%{box-shadow:0 0 26px #ffb300aa;border-color:#ffd54a}}
   #stage>#ticker{left:0;top:3px;width:941px;height:42px;overflow:hidden;pointer-events:none;direction:ltr;background:linear-gradient(90deg,#0b0620d8,#1c0a3ad8,#0b0620d8);border-top:1.5px solid #ffd54a66;border-bottom:1.5px solid #ffd54a66}
@@ -124,10 +123,8 @@ function fit() {
   let sc, tx, ty;
   if (mode === 'cover') { sc = Math.max(W / 941, H / 1672); tx = Math.min(0, Math.max(W - 941 * sc, W / 2 - 470 * sc)); ty = Math.min(0, (H - 1672 * sc) / 2); }
   else if (mode === 'wide') { sc = Math.max(W / 700, Math.min(W / 941, H / 1672)); tx = W / 2 - 470 * sc; ty = Math.max(0, (H - 1672 * sc) / 2); }
-  else if (H / (W / 941) >= 1672) { sc = H / 1672; const vis = W / sc, x0 = Math.min(55, 941 - vis); tx = -x0 * sc; ty = 0;      // هاتف طويل: الصورة الحقيقية تملأ الشاشة بقصّ الجوانب فقط (بلا غباش ولا تمطيط)
-    stage.style.setProperty('--cl', (x0 + 8) + 'px'); stage.style.setProperty('--cw', (vis - 16) + 'px'); stage.classList.add('narrow'); }
-  else { sc = Math.min(W / 941, H / 1672); tx = (W - 941 * sc) / 2; ty = (H - 1672 * sc) / 2; stage.style.removeProperty('--cl'); stage.style.removeProperty('--cw'); stage.classList.remove('narrow'); }
-  stage.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; $('blur').style.display = (mode === 'cover' || (mode === 'contain' && tx === 0)) ? 'none' : '';
+  else { sc = Math.min(W / 941, H / 1672); tx = (W - 941 * sc) / 2; ty = (H - 1672 * sc) / 2 }
+  stage.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; $('blur').style.display = mode === 'cover' ? 'none' : '';
 }
 addEventListener('resize', fit); fit();
 
