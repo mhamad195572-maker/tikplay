@@ -98,6 +98,16 @@ td.c{text-align:center}
   </section>
 
   <section class="wide">
+    <h2>النسخ الاحتياطي</h2>
+    <p style="color:#bbb;margin:0 0 10px;font-size:14px">نزّل نسخة من كل بيانات الموقع (الحسابات والاشتراكات والإعدادات) واحفظها عندك. إذا انحذفت القاعدة أو نقلت الموقع لقاعدة جديدة، ارفع الملف بزر الاسترجاع. الملف يحوي بيانات العملاء وكلمات سرهم مشفّرة، فلا تشاركه مع أحد.</p>
+    <div class="row">
+      <button id="bkDl">⬇️ تنزيل نسخة احتياطية</button>
+      <button class="sec" id="bkUp">⬆️ استرجاع من ملف</button>
+      <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    </div>
+  </section>
+
+  <section class="wide">
     <h2>العملاء</h2>
     <div class="row" style="margin-bottom:8px">
       <input id="gem" placeholder="بريد العميل لمنحه وصولاً مجانياً" dir="ltr">
@@ -133,6 +143,28 @@ async function api(path, opt = {}) {
 function say(t, err) { const m = $('msg'); m.textContent = t || ''; m.className = err ? 'err' : ''; }
 const validUser = u => /^[A-Za-z0-9._]{2,40}$/.test(u);
 const keyQ = () => K ? '&k=' + encodeURIComponent(K) : '';
+/* ---- نسخ احتياطي واسترجاع ---- */
+$('bkDl').onclick = async () => {
+  try {
+    const r = await fetch('/api/admin/backup', { credentials: 'same-origin', headers: HDR });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || ('HTTP ' + r.status));
+    const blob = await r.blob(), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'tikplay-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    say('تم تنزيل النسخة الاحتياطية ✓ احفظها في مكان آمن');
+  } catch (e) { say(e.message, true); }
+};
+$('bkUp').onclick = () => $('bkFile').click();
+$('bkFile').onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try {
+    const backup = JSON.parse(await f.text());
+    const n = backup?.counts?.users ?? '?';
+    if (!confirm('سيتم استبدال كل بيانات الموقع الحالية ببيانات هذا الملف (' + n + ' حساب، بتاريخ ' + String(backup?.createdAt || '').slice(0, 10) + ').\nالنسخة الحالية تُحفظ تلقائياً قبل الاستبدال.\nيُعاد تشغيل الموقع بعدها لحوالي دقيقة. متابعة؟')) return;
+    const r = await api('/api/admin/restore', { method: 'POST', body: JSON.stringify({ backup, confirm: 'RESTORE' }) });
+    say('تم الاسترجاع ✓ (' + r.users + ' حساب). الموقع يعيد التشغيل، حدّث الصفحة بعد دقيقة.');
+  } catch (e) { say('تعذّر الاسترجاع: ' + e.message, true); }
+};
 
 async function connect() {
   const u = $('user').value.trim().replace(/^@/, '');
