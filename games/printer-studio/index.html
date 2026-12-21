@@ -127,6 +127,9 @@ function fit() {
   stage.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; $('blur').style.display = mode === 'cover' ? 'none' : '';
 }
 addEventListener('resize', fit); fit();
+/* تعويض لون البث: مشاركة الشاشة على تيك توك قد تظهر الألوان باهتة عند المشاهدين. ?boost=1|2|3 يرفع التباين والإشباع قليلاً (الافتراضي: بدون تغيير) */
+(function () { const k = Math.max(0, Math.min(3, +Q.get('boost') || 0)); if (!k) return; const F = [[1.05, 1.12], [1.10, 1.25], [1.15, 1.40]][k - 1];
+  stage.style.filter = `contrast(${F[0]}) saturate(${F[1]})`; })();
 
 /* ---------- هندسة: تحويل منظوري (مستطيل الورقة → رباعي في الصورة) ---------- */
 const grow = (q, k) => { const cx = q.reduce((a, p) => a + p[0], 0) / 4, cy = q.reduce((a, p) => a + p[1], 0) / 4; return q.map(p => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]); };
