@@ -193,7 +193,7 @@ html[dir="rtl"] .glink{direction:rtl}
 html[dir="rtl"] .keybox{direction:rtl}
 html[dir="rtl"] input,html[dir="rtl"] textarea{ text-align:start }
 
-/* ===== TikPlay brand v2 — نفس هوية الألعاب: ملصقات بحدود حبرية وظل صلب (tp-brand.css) ===== */
+/* ===== GutPlay brand v2 — نفس هوية الألعاب: ملصقات بحدود حبرية وظل صلب (tp-brand.css) ===== */
 :root{--bg:#140a24;--s1:#2a1448;--s2:#341a5a;--bd:#4a2a7a;--tx:#fff4e0;--mu:#c3b2dd;--a1:#ff4d6d;--a2:#22d3ee;--a3:#ffc53d;--ink:#0d0618;--grad:linear-gradient(135deg,#ff4d6d,#ffc53d)}
 body{background-image:radial-gradient(900px 520px at 85% -10%,#22d3ee22,transparent 60%),radial-gradient(800px 500px at 0% 0%,#ff4d6d26,transparent 60%)}
 .nav{background:#140a24ee;border-bottom:3px solid var(--ink)}

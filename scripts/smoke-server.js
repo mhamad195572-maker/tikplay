@@ -94,7 +94,7 @@ try {
   }
 
   const config = await fetch(base + '/api/config').then(r => r.json());
-  assert.equal(config.brand, 'TikPlay');
+  assert.equal(config.brand, 'GutPlay');
   const games = await fetch(base + '/api/games').then(r => r.json());
   assert.ok(Array.isArray(games.games), 'game catalog should respond');
 
@@ -286,7 +286,7 @@ try {
   assert.ok(sawResumedGift, 'gift event should reach clients again after resume');
 
   const disconnected = await fetch(base + '/api/disconnect?user=ci_demo_room', { method: 'POST', headers });
-  assert.equal(disconnected.status, 200, 'authorized room disconnect should end TikPlay session');
+  assert.equal(disconnected.status, 200, 'authorized room disconnect should end GutPlay session');
   let sawEnd = false;
   const endDeadline = Date.now() + 3000;
   while (!sawEnd && Date.now() < endDeadline) {

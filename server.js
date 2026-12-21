@@ -351,5 +351,5 @@ wss.on('connection', (ws, req) => {
 });
 setInterval(() => { for (const ws of clients) { if (ws.uid && !entitledById(ws.uid)) { ws.close(4402, 'subscription ended'); continue; } if (!ws.isAlive) { ws.terminate(); continue; } ws.isAlive = false; ws.ping(); } }, 25000).unref();
 if (!process.env.PUBLIC_URL) console.log('ℹ️  PUBLIC_URL غير مضبوط: روابط Stripe وsitemap تستخدم عنوان الطلب.');
-server.listen(PORT, () => console.log(`TikPlay على http://localhost:${PORT} ${FAKE ? '(DEMO)' : ''}`));
+server.listen(PORT, () => console.log(`GutPlay على http://localhost:${PORT} ${FAKE ? '(DEMO)' : ''}`));
 process.on('unhandledRejection', e => { stats.errors++; console.error('Unhandled rejection:', e); });

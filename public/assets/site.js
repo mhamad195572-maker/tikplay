@@ -68,7 +68,7 @@
       const link = (href, ar, en) => { const a = el('a', path === href ? 'on' : '', t(ar, en)); a.href = href; return a; };
       nav.textContent = '';
       const wrap = el('div', 'wrap');
-      const brand = el('a', 'brand'); brand.href = '/'; const i = el('img'); i.src = '/assets/logo.svg'; i.alt = ''; const bw = el('b', '', 'Tik'); bw.appendChild(el('span', '', 'Play')); brand.append(i, bw);
+      const brand = el('a', 'brand'); brand.href = '/'; const i = el('img'); i.src = '/assets/logo.svg'; i.alt = ''; const bw = el('b', '', 'Gut'); bw.appendChild(el('span', '', 'Play')); brand.append(i, bw);
       const links = el('nav'); links.append(link('/games', 'الألعاب', 'Games'), link('/#pricing', 'الأسعار', 'Pricing'), link('/#faq', 'الأسئلة', 'FAQ'));
       const acts = el('div', 'acts');
       const languageMenu = el('div', 'lang-menu');
@@ -105,11 +105,11 @@
     }
     const foot = $('#foot'); if (foot) {
       foot.textContent = '';
-      const w = el('div', 'wrap'), b = el('div'); b.append(el('b', '', 'TikPlay'), el('div', '', t('العب مع جمهورك، مباشرة.', 'Play with your audience, live.')));
+      const w = el('div', 'wrap'), b = el('div'); b.append(el('b', '', 'GutPlay'), el('div', '', t('العب مع جمهورك، مباشرة.', 'Play with your audience, live.')));
       const n = el('nav');
       [['/games', 'الألعاب', 'Games'], ['/#pricing', 'الأسعار', 'Pricing'], ['/legal#terms', 'الشروط', 'Terms'], ['/legal#privacy', 'الخصوصية', 'Privacy'], ['/legal#refunds', 'الاسترجاع', 'Refunds']]
         .forEach(([h, a, e]) => { const x = el('a', '', t(a, e)); x.href = h; n.appendChild(x); });
-      const lg = el('div', 'legal', t('TikPlay مشروع مستقل وغير تابع لـ TikTok أو مدعوم منها. TikTok علامة تجارية لأصحابها.', 'TikPlay is an independent product and is not affiliated with or endorsed by TikTok. TikTok is a trademark of its owners.'));
+      const lg = el('div', 'legal', t('GutPlay مشروع مستقل وغير تابع لـ TikTok أو مدعوم منها. TikTok علامة تجارية لأصحابها.', 'GutPlay is an independent product and is not affiliated with or endorsed by TikTok. TikTok is a trademark of its owners.'));
       w.append(b, n, lg); foot.appendChild(w);
     }
   }

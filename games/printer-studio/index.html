@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Printer Studio — TikPlay</title>
+<title>Printer Studio — GutPlay</title>
 <link rel="stylesheet" href="/sdk/tp-brand.css">
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05030a}
@@ -224,7 +224,7 @@ function traceFrame(sh, p) {
   const pt = d <= P.lo ? pathPoint(P.o, d) : pathPoint(P.n, d - P.lo);
   FX.on = p < 1; FX.tx = pt.x; FX.ty = pt.y; FX.rtl = pt.dir < 0 ? 1 : 0;
 }
-function cardCanvas(j) {   // بطاقة بهوية TikPlay: حبر ذهبي ومرجاني مطبوع مباشرة على الورق الكريمي (خلفية شفافة)
+function cardCanvas(j) {   // بطاقة بهوية GutPlay: حبر ذهبي ومرجاني مطبوع مباشرة على الورق الكريمي (خلفية شفافة)
   const c = document.createElement('canvas'); c.width = SW; c.height = SH; const g = c.getContext('2d'), K = KIND[j.kind] || KIND.gift;
   const x0 = 40, y0 = 36, w = 520, h = 728, cx = 300, CORAL = '#fe2c55', CYAN = '#25f4ee', INK = '#2a1b00'; g.textAlign = 'center';
   drawFrame(g);                                                                                                  // الإطار الذهبي (يُرسم أولاً برأس الطابعة)
@@ -277,7 +277,7 @@ const wait = (img, ms) => new Promise(r => { if (!img || img.complete) return r(
 const trayStack = [];
 function landTray(sheet, jit) { sheet.classList.remove('shadow'); setQuad(sheet, jit); trayL.appendChild(sheet); trayStack.push(sheet); while (trayStack.length > 5) trayStack.shift().remove(); }
 function jitter() { const r = Math.random; return rotQ(shiftQ(TRAY, (r() - .5) * 16, (r() - .5) * 12 - 4), (r() - .5) * 3.2); }
-(function initTray() { const j = { kind: 'idle', name: 'TikPlay', color: '#fe2c55', d: 1 }, s = makeSheet(cardCanvas(j)); landTray(s, TRAY); })();
+(function initTray() { const j = { kind: 'idle', name: 'GutPlay', color: '#fe2c55', d: 1 }, s = makeSheet(cardCanvas(j)); landTray(s, TRAY); })();
 
 /* ---------- الطابور والتشغيل ---------- */
 let paused = false; const queue = []; let cur = null, bedSheet = null, printed = 0, lastStatus = '';
@@ -407,7 +407,7 @@ TikPlay.start({
 setInterval(() => {
   if (+S.idle > 0 && !paused && !cur && !queue.length && Date.now() - lastAct > S.idle * 1000) {
     lastAct = Date.now(); const r = recent.length ? recent[idleI++ % recent.length] : null;
-    enqueue(r ? { kind: r.kind, name: r.name, url: r.url, d: r.d, sub: T('⭐ داعم مميز', '⭐ Featured supporter'), idle: true } : { kind: 'idle', name: 'TikPlay', d: 1, idle: true });
+    enqueue(r ? { kind: r.kind, name: r.name, url: r.url, d: r.d, sub: T('⭐ داعم مميز', '⭐ Featured supporter'), idle: true } : { kind: 'idle', name: 'GutPlay', d: 1, idle: true });
   }
 }, 1000);
 /* شريط لغات متحرك: «أرسل وردة لتُطبع صورتك» بـ 15 لغة، يمرّ باستمرار فيجد كل مشاهد لغته */
@@ -733,7 +733,7 @@ function creatorCmd(c) {
     case 'sfx.volume': S.sfx = num(c.value, 0, 1); save(); break;
     case 'printer.pause': paused = !paused; if (!paused) pump(); break;
     case 'printer.clear': queue.length = 0; paintHud(); break;
-    case 'printer.test': enqueue({ kind: 'gift', name: String(c.name || 'TikPlay').slice(0, 24), d: 1, sub: 'Rose · 💎 1' }); break;
+    case 'printer.test': enqueue({ kind: 'gift', name: String(c.name || 'GutPlay').slice(0, 24), d: 1, sub: 'Rose · 💎 1' }); break;
     default: return;
   }
   pushState();
@@ -785,9 +785,9 @@ function initAdmin() {
   g$('sFollow').onchange = e => upd('follow', e.target.checked ? 1 : 0); g$('sShare').onchange = e => upd('share', e.target.checked ? 1 : 0); g$('sChat').onchange = e => upd('chat', e.target.checked ? 1 : 0); g$('sHud').onchange = e => upd('hud', e.target.checked ? 1 : 0); g$('sFit').onchange = e => upd('fit', e.target.value);
   g$('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); if (!paused) pump(); };
   g$('bClear').onclick = () => { queue.length = 0; paintHud(); };
-  g$('bTray').onclick = () => { while (trayStack.length) trayStack.shift().remove(); const s2 = makeSheet(cardCanvas({ kind: 'idle', name: 'TikPlay', color: '#fe2c55', d: 1 })); landTray(s2, TRAY); };
+  g$('bTray').onclick = () => { while (trayStack.length) trayStack.shift().remove(); const s2 = makeSheet(cardCanvas({ kind: 'idle', name: 'GutPlay', color: '#fe2c55', d: 1 })); landTray(s2, TRAY); };
   const fake = (name, kind, gi) => { const g = GIFTS[gi] || GIFTS[0], d = g[1]; enqueue(kind === 'gift' ? { kind, name, d, sub: g[0] + ' · 💎 ' + d } : { kind, name, d: 0, sub: kind === 'follow' ? T('متابعة جديدة ❤', 'New follower ❤') : kind === 'share' ? T('شارك البث', 'Shared the live') : T('مرحباً!', 'Hello!') }); };
-  g$('bTest').onclick = () => fake(g$('tName').value.trim() || 'TikPlay', g$('tKind').value, +g$('tGift').value);
+  g$('bTest').onclick = () => fake(g$('tName').value.trim() || 'GutPlay', g$('tKind').value, +g$('tGift').value);
   g$('bRand').onclick = () => { for (let i = 0; i < 5; i++) fake(NAMES[Math.random() * NAMES.length | 0], ['gift', 'gift', 'follow', 'share'][Math.random() * 4 | 0], Math.random() * GIFTS.length | 0); };
   g$('bCopy').onclick = e => { g$('lnk').select(); try { navigator.clipboard.writeText(g$('lnk').value); } catch (x) { document.execCommand('copy'); } e.target.textContent = T('تم النسخ ✓', 'Copied ✓'); setTimeout(() => e.target.textContent = T('نسخ الرابط', 'Copy link'), 1500); };
   $('gear').onclick = () => P.classList.toggle('open'); sync();
