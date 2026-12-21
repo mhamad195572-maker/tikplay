@@ -12,7 +12,7 @@ services:
       - key: NODE_VERSION
         value: 20
       - key: PUBLIC_URL
-        value: https://tikplay-cloud-f730.onrender.com
+        value: https://gutplay.com
       - key: COOKIE_SECURE
         value: "1"
       - key: TRUST_PROXY
