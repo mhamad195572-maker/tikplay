@@ -1,4 +1,4 @@
-/* TikPlay Game SDK — يربط أي لعبة بأحداث البث.
+/* GutPlay Game SDK — يربط أي لعبة بأحداث البث.
  *
  *   TikPlay.start({
  *     chat(e){}, gift(e){}, follow(e){}, share(e){}, like(e){}, viewers(e){},
@@ -33,7 +33,7 @@
     add('meta', { name: 'mobile-web-app-capable', content: 'yes' });
     add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
     add('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' });
-    add('meta', { name: 'apple-mobile-web-app-title', content: 'TikPlay' });
+    add('meta', { name: 'apple-mobile-web-app-title', content: 'GutPlay' });
     var swState = 'unsupported';
     if ('serviceWorker' in navigator) { swState = 'pending'; navigator.serviceWorker.register('/games/sw.js', { scope: '/games/' }).then(function () { swState = 'ok'; paint(); }, function (e) { swState = 'failed: ' + (e && e.message || e); paint(); }); }
 

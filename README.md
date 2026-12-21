@@ -1,4 +1,4 @@
-# TikPlay
+# GutPlay
 
 العب مع جمهورك، مباشرة. متجر وخدمة ألعاب تفاعلية لبثوث TikTok LIVE: صفحة بيع، كتالوج ألعاب بتجربة حية، حسابات واشتراكات (Stripe)، روابط ألعاب خاصة بكل عميل، قواعد تفاعل لكل عميل، ولوحة إدارة. الألعاب تُضاف لاحقاً بمجلد واحد لكل لعبة.
 
@@ -64,7 +64,7 @@ npm run new-game -- my-game "اسم اللعبة" "Game name"
 - أحداث SDK: `chat gift follow share like viewers leaderboard action hello status end any`.
 
 ## الهوية البصرية
-- الاسم: **TikPlay** · الشعار: `public/assets/logo.svg` (مثلث تشغيل + شرارة) · favicon: `favicon.svg` · صورة المشاركة: `og.png`.
+- الاسم: **GutPlay** · الشعار: `public/assets/logo.svg` (مثلث تشغيل + شرارة) · favicon: `favicon.svg` · صورة المشاركة: `og.png`.
 - الألوان: حبر `#0a0e1a`، نعناعي `#2ee6a6` → أزرق `#4aa8ff`، عنبري `#ffb020` للتمييز. الخط: Tajawal (محلي، رخصة OFL).
 - كل الألوان متغيرات في أول `public/assets/site.css`، وتغيير الاسم/النصوص من `data-ar` / `data-en` في صفحات `public/`.
 
@@ -93,4 +93,4 @@ render.yaml      نشر Render
 - ربط اسم TikTok بالحساب لا يتحقق من ملكية الحساب على TikTok.
 - لا تأكيد بريد إلكتروني ولا إعادة تعيين كلمة مرور تلقائية (تحتاج خدمة بريد).
 - `tiktok-live-connector` مكتبة طرف ثالث قد تتعطل مع تحديثات المنصة؛ راقب `/health`.
-- TikPlay مستقل وغير تابع لـ TikTok. صفحة `/legal` نص أساسي؛ راجعه مع مختص قانوني قبل الإطلاق التجاري.
+- GutPlay مستقل وغير تابع لـ TikTok. صفحة `/legal` نص أساسي؛ راجعه مع مختص قانوني قبل الإطلاق التجاري.

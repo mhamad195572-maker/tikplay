@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-ar-title="الشروط والخصوصية — TikPlay" data-en-title="Terms & Privacy — TikPlay">
+<html lang="ar" dir="rtl" data-ar-title="الشروط والخصوصية — GutPlay" data-en-title="Terms & Privacy — GutPlay">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>الشروط والخصوصية — TikPlay</title>
+<title>الشروط والخصوصية — GutPlay</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0a0e1a">
 <link rel="stylesheet" href="/assets/site.css">
@@ -15,7 +15,7 @@
   <h1 style="font-size:34px" data-ar="الشروط والخصوصية" data-en="Terms & Privacy">الشروط والخصوصية</h1>
 
   <h2 id="terms" data-ar="شروط الاستخدام" data-en="Terms of use">شروط الاستخدام</h2>
-  <p data-ar="تقدّم TikPlay ألعاباً تفاعلية تتصل بأحداث البث العامة. باستخدامك الخدمة توافق على عدم إساءة استخدامها، وعدم مشاركة مفتاح الوصول الخاص بك مع آخرين، وعلى الالتزام بقواعد TikTok وقوانين بلدك." data-en="TikPlay provides interactive games connected to public stream events. By using the service you agree not to abuse it, not to share your private access key, and to follow TikTok's rules and your local laws.">تقدّم TikPlay ألعاباً تفاعلية تتصل بأحداث البث العامة. باستخدامك الخدمة توافق على عدم إساءة استخدامها، وعدم مشاركة مفتاح الوصول الخاص بك مع آخرين، وعلى الالتزام بقواعد TikTok وقوانين بلدك.</p>
+  <p data-ar="تقدّم GutPlay ألعاباً تفاعلية تتصل بأحداث البث العامة. باستخدامك الخدمة توافق على عدم إساءة استخدامها، وعدم مشاركة مفتاح الوصول الخاص بك مع آخرين، وعلى الالتزام بقواعد TikTok وقوانين بلدك." data-en="GutPlay provides interactive games connected to public stream events. By using the service you agree not to abuse it, not to share your private access key, and to follow TikTok's rules and your local laws.">تقدّم GutPlay ألعاباً تفاعلية تتصل بأحداث البث العامة. باستخدامك الخدمة توافق على عدم إساءة استخدامها، وعدم مشاركة مفتاح الوصول الخاص بك مع آخرين، وعلى الالتزام بقواعد TikTok وقوانين بلدك.</p>
   <p data-ar="الخدمة مستقلة وغير تابعة لـ TikTok. تعتمد على مكتبة طرف ثالث قد تتغير أو تتعطل، ولا نضمن استمرارية أو دقة كل أنواع الأحداث." data-en="The service is independent and not affiliated with TikTok. It relies on a third-party library that may change or break; we do not guarantee continuity or accuracy of every event type.">الخدمة مستقلة وغير تابعة لـ TikTok. تعتمد على مكتبة طرف ثالث قد تتغير أو تتعطل، ولا نضمن استمرارية أو دقة كل أنواع الأحداث.</p>
   <p data-ar="يجوز لنا إيقاف الحسابات التي تخالف هذه الشروط." data-en="We may suspend accounts that violate these terms.">يجوز لنا إيقاف الحسابات التي تخالف هذه الشروط.</p>
 
@@ -36,7 +36,7 @@
   const S = TPSite, cfg = await S.api('/api/config').catch(() => ({}));
   const paint = () => {
     const c = S.$('#contact'); c.textContent = '';
-    c.append(document.createTextNode((cfg.company || 'TikPlay') + ' · '));
+    c.append(document.createTextNode((cfg.company || 'GutPlay') + ' · '));
     if (cfg.support) { const a = S.el('a', '', cfg.support); a.href = 'mailto:' + cfg.support; a.style.color = 'var(--a1)'; c.appendChild(a); }
     else c.append(document.createTextNode(S.t('تواصل عبر صفحة حسابك.', 'Contact us through your account page.')));
   };

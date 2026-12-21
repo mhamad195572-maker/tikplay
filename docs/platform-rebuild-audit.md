@@ -1,4 +1,4 @@
-# TikPlay Platform Rebuild — Reference Audit
+# GutPlay Platform Rebuild — Reference Audit
 
 Date: 2026-12-18
 Status: Discovery baseline; no production behavior changed by this document.
@@ -13,7 +13,7 @@ The 21.9-second recording was reviewed sequentially across the full timeline, no
 - A persistent mobile workspace navigation with Controls, Game, and Pad areas.
 - A Controls view with a LIVE simulator, start/pause/restart/end session actions, send-message action, stream settings, toggles for comment reader and alerts, and event/action trigger configuration.
 - Trigger configuration visibly includes event sources such as follow, comment, gifts, and selectable actions/values. Additional lower settings include game options and effects.
-TikPlay must implement equivalent *capabilities and workflow categories*, not copy Livecade branding, assets, text, or exact visual identity.
+GutPlay must implement equivalent *capabilities and workflow categories*, not copy Livecade branding, assets, text, or exact visual identity.
 
 ### Reference B — TikTok LIVE horse-racing game (uploaded video 1000266940.mp4)
 The 18.8-second recording was reviewed sequentially across the full timeline. It shows:
@@ -22,7 +22,7 @@ The 18.8-second recording was reviewed sequentially across the full timeline. It
 - A compact race scoreboard/header.
 - TikTok LIVE chat and gift controls remain visible around the game overlay.
 - Gift-driven support appears as highlighted supporter activity and multipliers/boost indicators on the race lanes.
-This is a game to add to TikPlay's game catalog after the platform foundation. It is not the reference for the main platform dashboard.
+This is a game to add to GutPlay's game catalog after the platform foundation. It is not the reference for the main platform dashboard.
 
 ## Current repository baseline (main)
 
@@ -41,7 +41,7 @@ This is a game to add to TikPlay's game catalog after the platform foundation. I
 1. **Platform shell and navigation**
    - Build a responsive, mobile-first workspace with persistent navigation for Controls, Game/Preview, and Pad/Tools.
    - Add distinct product areas: Overview, Game Library, selected Game Workspace, Live Controls, Event Triggers, Stream Settings, Effects, Account/Plan, Documentation/Help.
-   - Preserve TikPlay's own visual language and assets.
+   - Preserve GutPlay's own visual language and assets.
 
 2. **Game workspace contract**
    - Define a versioned game manifest and settings schema.

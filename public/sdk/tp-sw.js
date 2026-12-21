@@ -1,4 +1,4 @@
-/* TikPlay service worker — شرط تثبيت اللعبة كتطبيق (أيقونة على الشاشة الرئيسية بملء الشاشة).
+/* GutPlay service worker — شرط تثبيت اللعبة كتطبيق (أيقونة على الشاشة الرئيسية بملء الشاشة).
  * عمداً لا يخزّن شيئاً: كل الطلبات تذهب للشبكة كما هي، حتى لا تظهر نسخة قديمة من اللعبة أثناء البث. */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
