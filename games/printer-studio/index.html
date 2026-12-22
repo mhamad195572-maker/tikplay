@@ -106,7 +106,7 @@
    &follow=0 &share=0 (إيقاف الأنواع)  &chat=1 (طباعة التعليقات الأولى لكل مشاهد) */
 const Q = new URLSearchParams(location.search), EN = TPLang.EN, T = (a, e) => EN ? e : a;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 1.8, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', sfx: 0.6, idle: 25, cta: 1, tiers: 1, ticker: 1, tickpos: 'top' };
+const DEF = { dur: 1.8, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', boost: 0, sfx: 0.6, idle: 25, cta: 1, tiers: 1, ticker: 1, tickpos: 'top' };
 const S = Object.assign({}, DEF);
 if (ADMIN) { try { Object.assign(S, JSON.parse(localStorage.getItem('tp-ps') || '{}')); } catch (e) {} }
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
@@ -128,8 +128,9 @@ function fit() {
 }
 addEventListener('resize', fit); fit();
 /* تعويض لون البث: مشاركة الشاشة على تيك توك قد تظهر الألوان باهتة عند المشاهدين. ?boost=1|2|3 يرفع التباين والإشباع قليلاً (الافتراضي: بدون تغيير) */
-(function () { const k = Math.max(0, Math.min(3, +Q.get('boost') || 0)); if (!k) return; const F = [[1.05, 1.12], [1.10, 1.25], [1.15, 1.40]][k - 1];
-  stage.style.filter = `contrast(${F[0]}) saturate(${F[1]})`; })();
+function applyBoost() { const k = Math.max(0, Math.min(3, +S.boost || 0)); const F = [[1, 1, 1], [1.06, 1.15, 1.02], [1.12, 1.30, 1.04], [1.18, 1.45, 1.06]][k];
+  stage.style.filter = k ? `contrast(${F[0]}) saturate(${F[1]}) brightness(${F[2]})` : ''; }
+applyBoost();
 
 /* ---------- هندسة: تحويل منظوري (مستطيل الورقة → رباعي في الصورة) ---------- */
 const grow = (q, k) => { const cx = q.reduce((a, p) => a + p[0], 0) / 4, cy = q.reduce((a, p) => a + p[1], 0) / 4; return q.map(p => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]); };
@@ -784,6 +785,7 @@ function initAdmin() {
   <label>${T('طباعة المشاركات', 'Print shares')}<input type="checkbox" id="sShare"></label>
   <label>${T('طباعة أول تعليق', 'Print first comment')}<input type="checkbox" id="sChat"></label>
   <label>${T('شريط الاسم السفلي', 'Name bar')}<input type="checkbox" id="sHud"></label>
+  <label>${T('تحسين الألوان للمشاهدين', 'Viewer colour boost')}<select id="sBoost">${opt(0, T('بدون', 'Off'), S.boost)}${opt(1, T('خفيف', 'Low'), S.boost)}${opt(2, T('متوسط', 'Medium'), S.boost)}${opt(3, T('قوي', 'High'), S.boost)}</select></label>
   <label>${T('العرض', 'Layout')}<select id="sFit">${opt('auto', 'Auto')}${opt('cover', T('طولي (موبايل)', 'Portrait fill'), S.fit)}${opt('contain', T('كامل المشهد', 'Whole scene'), S.fit)}</select></label>
   <label>${T('صوت الطابعة', 'Printer sound')} <input type="range" id="sSfx" min="0" max="1" step=".05"></label>
   <div id="musicBox"></div>
@@ -799,7 +801,7 @@ function initAdmin() {
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); fit(); paintHud(); };
   g$('sDur').oninput = e => upd('dur', +e.target.value); g$('sSfx').oninput = e => { upd('sfx', +e.target.value); sfx.unlock(); }; g$('sIdle').onchange = e => upd('idle', Math.max(0, Math.min(600, +e.target.value || 0))); g$('sCta').onchange = e => upd('cta', e.target.checked ? 1 : 0); g$('sTick').onchange = e => { upd('ticker', e.target.checked ? 1 : 0); alert(T('أعد تحميل الصفحة ليطبَّق', 'Reload the page to apply')); }; g$('sTickPos').onchange = e => { upd('tickpos', e.target.value); alert(T('أعد تحميل الصفحة ليطبَّق', 'Reload the page to apply')); }; g$('sTiers').onchange = e => { upd('tiers', e.target.checked ? 1 : 0); alert(T('أعد تحميل الصفحة ليطبَّق', 'Reload the page to apply')); }; g$('sLaser').onchange = e => upd('laser', e.target.value); g$('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
-  g$('sFollow').onchange = e => upd('follow', e.target.checked ? 1 : 0); g$('sShare').onchange = e => upd('share', e.target.checked ? 1 : 0); g$('sChat').onchange = e => upd('chat', e.target.checked ? 1 : 0); g$('sHud').onchange = e => upd('hud', e.target.checked ? 1 : 0); g$('sFit').onchange = e => upd('fit', e.target.value);
+  g$('sFollow').onchange = e => upd('follow', e.target.checked ? 1 : 0); g$('sShare').onchange = e => upd('share', e.target.checked ? 1 : 0); g$('sChat').onchange = e => upd('chat', e.target.checked ? 1 : 0); g$('sHud').onchange = e => upd('hud', e.target.checked ? 1 : 0); g$('sBoost').onchange = e => { upd('boost', +e.target.value); applyBoost(); }; g$('sFit').onchange = e => upd('fit', e.target.value);
   g$('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); if (!paused) pump(); };
   g$('bClear').onclick = () => { queue.length = 0; paintHud(); };
   g$('bTray').onclick = () => { while (trayStack.length) trayStack.shift().remove(); const s2 = makeSheet(cardCanvas({ kind: 'idle', name: 'GutPlay', color: '#fe2c55', d: 1 })); landTray(s2, TRAY); };
