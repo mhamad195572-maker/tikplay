@@ -554,13 +554,22 @@ const sfx = (() => {
   function ensure() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-      ctx = new AC(); master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 1;
+      /* سلسلة ماستر: قصّ الترددات الخفيضة التي لا تُسمع على سماعة التليفون، رفع «الحضور» 2–4kHz ليصمد الصوت بعد ضغط البث، ضاغط ثم محدّد قمم وتعويض مستوى */
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110;
+      const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 3000; pk.Q.value = .9; pk.gain.value = 4;
+      const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -22; cp.knee.value = 12; cp.ratio.value = 5; cp.attack.value = .003; cp.release.value = .16;
+      const mk = ctx.createGain(); mk.gain.value = 2.1;
+      const lm = ctx.createDynamicsCompressor(); lm.threshold.value = -3; lm.knee.value = 0; lm.ratio.value = 20; lm.attack.value = .001; lm.release.value = .08;
+      master.connect(hp); hp.connect(pk); pk.connect(cp); cp.connect(mk); mk.connect(lm); lm.connect(ctx.destination);
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
   }
   ['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { if (!ctx || ctx.state !== 'running') ensure(); }, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
+  setInterval(() => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, 4000);
   const burst = (t, dur, freq, q, g) => {                      // نقرة قصيرة: ضجيج مصفّى بغلاف سريع الاضمحلال
     const s = ctx.createBufferSource(); s.buffer = noise; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
     const a = ctx.createGain(); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + dur);
@@ -573,10 +582,10 @@ const sfx = (() => {
   return {
     unlock: ensure,
     print(ms) {                                                  // تك تك تك طوال الطباعة + طنين محرك خفيف
-      const c = ensure(), v = vol(); if (!c || !v) return; const t0 = c.currentTime + .03, n = Math.floor(ms / 1000 * 14);
+      const c = ensure(), v = vol(); if (!c || !v) return; try { music.duck(ms + 300); } catch (e) {} const t0 = c.currentTime + .03, n = Math.floor(ms / 1000 * 14);
       for (let i = 0; i < n; i++) { const t = t0 + i * .0714 + Math.random() * .006, g = (i % 4 === 0 ? .34 : .22) * v; burst(t, .028, 2600 + Math.random() * 500, 5, g); tone(t, .02, 1900, 1000, g * .35); }
-      const o = c.createOscillator(), lp = c.createBiquadFilter(), a = c.createGain(); o.type = 'triangle'; o.frequency.value = 64; lp.type = 'lowpass'; lp.frequency.value = 220;
-      a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(.05 * v, t0 + .25); a.gain.setValueAtTime(.05 * v, t0 + ms / 1000 - .25); a.gain.linearRampToValueAtTime(0, t0 + ms / 1000);
+      const o = c.createOscillator(), lp = c.createBiquadFilter(), a = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 150; lp.type = 'lowpass'; lp.frequency.value = 520;
+      a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(.06 * v, t0 + .25); a.gain.setValueAtTime(.06 * v, t0 + ms / 1000 - .25); a.gain.linearRampToValueAtTime(0, t0 + ms / 1000);
       o.connect(lp); lp.connect(a); a.connect(master); o.start(t0); o.stop(t0 + ms / 1000 + .05);
     },
     slide(ms) {                                                  // انزلاق الورقة: «شششف» ناعمة
@@ -586,9 +595,10 @@ const sfx = (() => {
       s.connect(f); f.connect(a); a.connect(master); s.start(t); s.stop(t + d + .05);
     },
     ding(level) {                                                // نغمة تهنئة قصيرة (arpeggio)
-      const c = ensure(), v = vol(); if (!c || !v) return; const t = c.currentTime + .05, f = level > 1 ? [784, 988, 1175, 1568] : [880, 1319];
+      const c = ensure(), v = vol(); if (!c || !v) return; try { music.duck(900); } catch (e) {} const t = c.currentTime + .05, f = level > 1 ? [784, 988, 1175, 1568] : [880, 1319];
       f.forEach((hz, i) => tone(t + i * .09, .5, hz, hz * 1.003, .16 * v));
     },
+    test() { this.print(1400); setTimeout(() => this.slide(500), 1500); setTimeout(() => this.ding(2), 2100); setTimeout(() => this.land(), 2700); },   // اختبار صوتي من لوحة الموسيقى
     land() {                                                     // سقوط البطاقة في الصندوق: نقرة خفيفة
       const c = ensure(), v = vol(); if (!c || !v) return; const t = c.currentTime + .01; tone(t, .14, 150, 55, .2 * v); burst(t, .05, 1400, 1.2, .12 * v);
     }
@@ -600,8 +610,8 @@ const music = (() => {
   const ST = 'tracks'; let db = null, tracks = [], cur = null, url = '', shuffle = false, album = '', listeners = [];
   const a = new Audio(); a.preload = 'auto';
   const load = () => { try { return JSON.parse(localStorage.getItem('tp-music') || '{}'); } catch (e) { return {}; } };
-  const keep = () => { try { localStorage.setItem('tp-music', JSON.stringify({ vol: a.volume, shuffle, album })); } catch (e) {} };
-  const st = load(); a.volume = typeof st.vol === 'number' ? Math.max(0, Math.min(1, st.vol)) : .5; shuffle = !!st.shuffle; album = st.album || '';
+  const keep = () => { try { localStorage.setItem('tp-music', JSON.stringify({ vol: baseVol, shuffle, album })); } catch (e) {} };
+  const st = load(); let duckT = 0; a.volume = typeof st.vol === 'number' ? Math.max(0, Math.min(1, st.vol)) : .5; let baseVol = a.volume; shuffle = !!st.shuffle; album = st.album || '';
   const open = () => new Promise((res, rej) => {
     if (db) return res(db); if (!window.indexedDB) return rej(new Error('IndexedDB unsupported'));
     const r = indexedDB.open('tikplay-music', 1); r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'id', autoIncrement: true });
@@ -633,7 +643,8 @@ const music = (() => {
     tracks: () => tracks, visible, add, remove, play, next: () => step(1), prev: () => step(-1), refresh,
     toggle() { if (a.paused) { if (cur === null || !a.src) return step(1); return a.play().catch(() => {}); } a.pause(); },
     get playing() { return !a.paused && cur !== null; }, get current() { return tracks.find(x => x.id === cur) || null; },
-    get volume() { return a.volume; }, set volume(v) { a.volume = Math.max(0, Math.min(1, v)); keep(); },
+    get volume() { return baseVol; }, set volume(v) { baseVol = Math.max(0, Math.min(1, v)); a.volume = baseVol; keep(); },
+    duck(ms) { if (a.paused) return; a.volume = Math.max(.04, baseVol * .4); clearTimeout(duckT); duckT = setTimeout(() => { a.volume = baseVol; }, ms); },   // يخفض الموسيقى مؤقتاً لتبقى أصوات الطابعة واضحة
     get shuffle() { return shuffle; }, set shuffle(v) { shuffle = !!v; keep(); }, get album() { return album; }, set album(v) { album = v || ''; keep(); emit(); },
     onChange(f) { listeners.push(f); }
   };
@@ -694,6 +705,8 @@ function buildMusicUI(box) {
   q('mPlay').onclick = () => music.toggle(); q('mNext').onclick = () => music.next(); q('mPrev').onclick = () => music.prev();
   q('mVol').oninput = e => { music.volume = +e.target.value; }; q('mShuf').onchange = e => { music.shuffle = e.target.checked; }; q('mAlb').onchange = e => { music.album = e.target.value; };
   q('mAdd').onclick = () => q('mFile').click();
+  box.insertAdjacentHTML('beforeend', `<div class="row" style="margin-top:10px"><button class="alt" id="mTest">🔊 ${T('اختبار الصوت', 'Sound test')}</button></div><p style="font-size:12px;opacity:.8;margin:6px 0 0">${T('الصوت يصل للمشاهدين فقط إذا التقطته مشاركة الشاشة في تيك توك. اختبره من تليفون ثانٍ قبل البث.', 'Viewers only hear this if TikTok screen sharing captures device audio. Test it from a second phone before going live.')}</p>`);
+  q('mTest').onclick = () => { sfx.unlock(); sfx.test(); };
   q('mFile').onchange = async e => {
     const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; msg(T('جارٍ الإضافة…', 'Adding…'));
     try { const n = await music.add(files, q('mNew').value || music.album); msg(n ? T('تمت إضافة ' + n + ' أغنية ✓', n + ' song(s) added ✓') : T('لا ملفات صوت مدعومة.', 'No supported audio files.'), !n); } catch (x) { msg(T('تعذّر الحفظ (المساحة ممتلئة؟): ', 'Could not save (storage full?): ') + (x && x.message || x), true); }
