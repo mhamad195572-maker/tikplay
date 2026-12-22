@@ -237,11 +237,11 @@ function cardCanvas(j) {   // بطاقة بهوية GutPlay: حبر ذهبي و�
   g.lineWidth = 3; g.strokeStyle = CORAL; g.beginPath(); g.arc(cx, ay, ar + 14, 0, 7); g.stroke();                                    // لمسة مرجانية
   for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; g.fillStyle = i % 2 ? CYAN : CORAL; g.beginPath(); g.arc(cx + Math.cos(a) * (ar + 14), ay + Math.sin(a) * (ar + 14), 4.2, 0, 7); g.fill(); }
   crown(g, cx, ay - ar - 66, 150);
-  g.font = `800 96px ${FONT}`; const vt = T(...K.t);                                                                                  // عنوان VIP مرجاني
+  g.font = `800 96px ${FONT}`; const vt = K.t[1];                                                                                  // عنوان VIP مرجاني
   g.fillStyle = CYAN; g.fillText(vt, cx - 3, 518); g.fillStyle = CORAL; g.fillText(vt, cx, 515);
   const n = j.kind === 'gift' ? tierOf(j.d).stars : 3;
   for (let i = 0; i < 5; i++) { g.fillStyle = i < n ? goldGrad(g, 0, 536, 0, 576) : '#d9cdb0'; star(g, cx + (i - 2) * 56, 556, 20, 8.5); g.fill(); }
-  g.fillStyle = INK; g.font = `800 48px ${FONT}`; g.fillText(T(...K.s), cx, 612);
+  g.fillStyle = INK; g.font = `800 48px ${FONT}`; g.fillText(K.s[1], cx, 612);
   const rb = { x: 80, y: 630, w: 440, h: 66 };                                                                                      // الاسم على شريط ذهبي
   g.fillStyle = goldGrad(g, rb.x, rb.y, rb.x + rb.w, rb.y + rb.h); g.beginPath(); g.roundRect(rb.x, rb.y, rb.w, rb.h, 14); g.fill();
   g.strokeStyle = '#8a5a05'; g.lineWidth = 2; g.stroke();
@@ -395,8 +395,8 @@ TikPlay.start({
     const q = Number(e.repeatCount) > 1 ? ' ×' + e.repeatCount : '';
     enqueue({ kind: 'gift', name: nm(e), url: e.profilePictureUrl, d, sub: (e.giftName || '') + q + ' · 💎 ' + d });
   },
-  follow: e => { if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), url: e.profilePictureUrl, d: 0, sub: T('متابعة جديدة ❤', 'New follower ❤') }); },
-  share: e => { if (WANT.share) enqueue({ kind: 'share', name: nm(e), url: e.profilePictureUrl, d: 0, sub: T('شارك البث', 'Shared the live') }); },
+  follow: e => { if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), url: e.profilePictureUrl, d: 0, sub: 'New follower ❤' }); },
+  share: e => { if (WANT.share) enqueue({ kind: 'share', name: nm(e), url: e.profilePictureUrl, d: 0, sub: 'Shared the live' }); },
   chat: e => {
     if (ownerCommand(e)) return;
     if (!WANT.chat || !e.comment) return; const k = e.uniqueId || e.nickname, now = Date.now();
@@ -412,7 +412,7 @@ TikPlay.start({
 setInterval(() => {
   if (+S.idle > 0 && !paused && !cur && !queue.length && Date.now() - lastAct > S.idle * 1000) {
     lastAct = Date.now(); const r = recent.length ? recent[idleI++ % recent.length] : null;
-    enqueue(r ? { kind: r.kind, name: r.name, url: r.url, d: r.d, sub: T('⭐ داعم مميز', '⭐ Featured supporter'), idle: true } : { kind: 'idle', name: 'GutPlay', d: 1, idle: true });
+    enqueue(r ? { kind: r.kind, name: r.name, url: r.url, d: r.d, sub: '⭐ Featured supporter', idle: true } : { kind: 'idle', name: 'GutPlay', d: 1, idle: true });
   }
 }, 1000);
 /* شريط لغات متحرك: «أرسل وردة لتُطبع صورتك» بـ 15 لغة، يمرّ باستمرار فيجد كل مشاهد لغته */
@@ -805,7 +805,7 @@ function initAdmin() {
   g$('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); if (!paused) pump(); };
   g$('bClear').onclick = () => { queue.length = 0; paintHud(); };
   g$('bTray').onclick = () => { while (trayStack.length) trayStack.shift().remove(); const s2 = makeSheet(cardCanvas({ kind: 'idle', name: 'GutPlay', color: '#fe2c55', d: 1 })); landTray(s2, TRAY); };
-  const fake = (name, kind, gi) => { const g = GIFTS[gi] || GIFTS[0], d = g[1]; enqueue(kind === 'gift' ? { kind, name, d, sub: g[0] + ' · 💎 ' + d } : { kind, name, d: 0, sub: kind === 'follow' ? T('متابعة جديدة ❤', 'New follower ❤') : kind === 'share' ? T('شارك البث', 'Shared the live') : T('مرحباً!', 'Hello!') }); };
+  const fake = (name, kind, gi) => { const g = GIFTS[gi] || GIFTS[0], d = g[1]; enqueue(kind === 'gift' ? { kind, name, d, sub: g[0] + ' · 💎 ' + d } : { kind, name, d: 0, sub: kind === 'follow' ? 'New follower ❤' : kind === 'share' ? 'Shared the live' : 'Hello!' }); };
   g$('bTest').onclick = () => fake(g$('tName').value.trim() || 'GutPlay', g$('tKind').value, +g$('tGift').value);
   g$('bRand').onclick = () => { for (let i = 0; i < 5; i++) fake(NAMES[Math.random() * NAMES.length | 0], ['gift', 'gift', 'follow', 'share'][Math.random() * 4 | 0], Math.random() * GIFTS.length | 0); };
   g$('bCopy').onclick = e => { g$('lnk').select(); try { navigator.clipboard.writeText(g$('lnk').value); } catch (x) { document.execCommand('copy'); } e.target.textContent = T('تم النسخ ✓', 'Copied ✓'); setTimeout(() => e.target.textContent = T('نسخ الرابط', 'Copy link'), 1500); };
