@@ -271,7 +271,7 @@ function raster(sh, p) {                       // كشف الطباعة صفاً
 
 const COLORS = ['#ff4d6d', '#22d3ee', '#a78bfa', '#34d399', '#fb923c', '#60a5fa', '#f472b6'];
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return COLORS[Math.abs(h) % COLORS.length]; };
-const wait = (img, ms) => new Promise(r => { if (!img || img.complete) return r(); img.onload = img.onerror = () => r(); setTimeout(r, ms); });
+const wait = (img, ms) => new Promise(r => { if (!img || img.complete) return r(); img.addEventListener('load', () => r()); img.addEventListener('error', () => setTimeout(r, 400)); setTimeout(r, ms); });
 
 /* بطاقة جاهزة في الصندوق عند الفتح (قبل وصول أي داعم) */
 const trayStack = [];
@@ -313,11 +313,15 @@ function newBlank(feed) {
   bedSheet = s; if (!feed) { setQuad(s, BED); return; }
   const t0 = performance.now(), D = 700; s.style.opacity = 1; rollSpin(9); setTimeout(() => rollSpin(0), D); (function f(n) { const p = ease(clamp((n - t0) / D)); setQuad(s, lerpQ(shiftQ(BED, 0, -150), BED, p)); if (p < 1 && bedSheet === s) requestAnimationFrame(f); })(t0);
 }
-const recent = []; let lastAct = Date.now(), idleI = 0;     // آخر الداعمين: تُعاد طباعة بطاقاتهم أثناء الهدوء حتى لا يبقى المشهد ساكناً
+let imgFails = 0; const recent = []; let lastAct = Date.now(), idleI = 0;     // آخر الداعمين: تُعاد طباعة بطاقاتهم أثناء الهدوء حتى لا يبقى المشهد ساكناً
 function enqueue(j) {
   if (!j.idle) { lastAct = Date.now(); if (j.kind === 'gift' || j.kind === 'follow' || j.kind === 'share') { recent.unshift({ kind: j.kind, name: j.name, url: j.url, d: j.d }); recent.length = Math.min(recent.length, 8); } }
   j.color = hue(j.name);
-  const u = j.url; if (u && /^https:\/\//.test(u)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.onload = () => paintTablet(); i.src = u; j.img = i; }
+  const u = j.url; if (u && (/^https:\/\//.test(u) || u.startsWith('/api/avatar'))) {          // الصورة عبر سيرفرنا أولاً (أسرع وأضمن)، ثم الرابط المباشر إن فشل
+    const i = new Image(); i.referrerPolicy = 'no-referrer'; let tried = 0;
+    i.onload = () => { paintTablet(); if (j.cardRedraw) j.cardRedraw(); };
+    i.onerror = () => { if (!tried++ && /^https:\/\//.test(u)) i.src = u; else { j.imgFail = true; imgFails++; } };
+    i.src = /^https:\/\//.test(u) ? '/api/avatar?u=' + encodeURIComponent(u) : u; j.img = i; }
   if (queue.length >= 25) { const k = queue.findIndex(x => x.kind !== 'gift'); queue.splice(k < 0 ? 0 : k, 1); }
   if (j.kind === 'gift') { let i = 0; while (i < queue.length && queue[i].kind === 'gift' && queue[i].d >= j.d) i++; queue.splice(i, 0, j); } else queue.push(j);   // الأكبر قيمةً أولاً، وبالتساوي حسب الوصول
   paintHud(); pump();
@@ -350,7 +354,7 @@ setInterval(() => { tabPulse ^= 1; if (cur || queue.length) paintTablet(); }, 70
 function paintHud() {
   paintTablet();
   $('hud').style.display = +S.hud ? '' : 'none';
-  if (ADMIN) { const q = $('stQ'); if (q) { q.textContent = queue.length; $('stP').textContent = printed; } }
+  if (ADMIN) { const q = $('stQ'); if (q) { q.textContent = queue.length; $('stP').textContent = printed; const si = $('stI'); if (si) si.textContent = imgFails; } }
   const show = cur ? cur : null;
   pill.innerHTML = show ? `${show.kind === 'gift' ? '💎 ' : ''}<b>${esc(show.name)}</b>${show.sub ? ' · ' + esc(show.sub) : ''}` : esc(lastStatus || T('أرسل هدية لتُطبع بطاقتك VIP', 'Send a gift to get your VIP card'));
   cnt.textContent = queue.length ? '⏳ ' + queue.length : (printed ? '🖨 ' + printed : '');
@@ -359,9 +363,9 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 async function pump() {
   if (paused || cur || !queue.length) return; cur = queue.shift(); paintHud();
   const j = cur, sp = queue.length > 8 ? .35 : queue.length > 3 ? .5 : queue.length > 0 ? .75 : 1;
-  await wait(j.img, 600);
+  await wait(j.img, 4000);
   if (!bedSheet) newBlank(false);
-  const sheet = bedSheet, card = cardCanvas(j); sheet.card = card; sheet.fr = document.createElement('canvas'); sheet.fr.width = SW; sheet.fr.height = SH; sheet.insertBefore(sheet.fr, sheet.scan); sheet.insertBefore(card, sheet.scan); reveal(sheet, 0);
+  const sheet = bedSheet, card = cardCanvas(j); j.cardRedraw = () => { try { const nc = cardCanvas(j), cg = card.getContext('2d'); cg.clearRect(0, 0, card.width, card.height); cg.drawImage(nc, 0, 0); } catch (e) {} }; sheet.card = card; sheet.fr = document.createElement('canvas'); sheet.fr.width = SW; sheet.fr.height = SH; sheet.insertBefore(sheet.fr, sheet.scan); sheet.insertBefore(card, sheet.scan); reveal(sheet, 0);
   const PR0 = S.dur * 1000 * sp, PRF = PR0 * .75, PR = PRF + PR0, HOLD = 420 * sp, SL = 650 * sp, t0 = performance.now(); let spawned = false, cutDone = false;   // PRF: رسم الإطار، ثم PR0: طباعة المحتوى
   rollSpin(2.8);
   sfx.print(PR); setTimeout(() => sfx.slide(SL), PR + HOLD);
@@ -760,7 +764,7 @@ function initAdmin() {
   const opt = (v, t, cur) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`;
   P.innerHTML = `
   <h3>🖨 ${T('التحكم', 'Control')}</h3>
-  <div class="stat"><span>${T('في الطابور', 'Queued')}</span><b id="stQ">0</b></div><div class="stat"><span>${T('طُبعت', 'Printed')}</span><b id="stP">0</b></div>
+  <div class="stat"><span>${T('في الطابور', 'Queued')}</span><b id="stQ">0</b></div><div class="stat"><span>${T('طُبعت', 'Printed')}</span><b id="stP">0</b></div><div class="stat"><span>${T('صور داعمين فشل تحميلها', 'Supporter photos failed')}</span><b id="stI">0</b></div>
   <div class="row"><button id="bPause">${T('إيقاف مؤقت', 'Pause')}</button><button class="alt" id="bClear">${T('مسح الطابور', 'Clear queue')}</button><button class="alt" id="bTray">${T('تفريغ الصندوق', 'Empty tray')}</button></div>
   <h3>🧪 ${T('تجربة وإرسال هدية', 'Test & send gift')}</h3>
   <label>${T('الاسم', 'Name')}<input type="text" id="tName" value="Mohammad"></label>
