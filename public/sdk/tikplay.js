@@ -114,7 +114,7 @@
     var gifts = [['Rose', 1, 1], ['Heart', 5, 1], ['Finger Heart', 5, 3], ['Gold', 100, 1], ['Lion', 29999, 1]];
     var pts = {}, n = 0, likes = 0, viewers = 88;
     dispatch({ type: 'hello', room: 'demo', fake: true, connected: true, viewers: viewers, likes: 0, followers: 1200 });
-    function ev(extra, name) { return Object.assign({ nickname: name, uniqueId: name, userId: name, profilePictureUrl: '' }, extra); }
+    function ev(extra, name) { return Object.assign({ nickname: name, uniqueId: name, userId: name, profilePictureUrl: '/api/avatar?demo=' + encodeURIComponent(name) }, extra); }
     function award(name, amount) {
       pts[name] = (pts[name] || 0) + amount;
       dispatch({ type: 'leaderboard', leaderboard: Object.keys(pts).map(function (k) { return { nickname: k, points: pts[k] }; }).sort(function (a, b) { return b.points - a.points; }).slice(0, 10) });

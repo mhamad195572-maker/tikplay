@@ -157,8 +157,8 @@ function startFake(room) {
     emit(room, { type: 'chat', nickname: name, uniqueId: name, comment: ['مرحبا بالجميع', 'يلا نبدأ اللعبة!', 'من سيفوز؟'][i % 3] });
     emit(room, { type: 'like', likeCount: 4, totalLikeCount: i * 4 });
     room.state.viewers = 83 + (i % 31); emit(room, { type: 'viewers', viewerCount: room.state.viewers });
-    if (i % 3 === 0) { const g = [['Rose', 1], ['Heart', 5], ['Finger Heart', 5], ['Gold', 100], ['Lion', 29999]][(i / 3 - 1) % 5]; emit(room, { type: 'gift', nickname: name, uniqueId: name, giftName: g[0], diamondCount: g[1], repeatCount: 1 }); }
-    if (i % 8 === 0) emit(room, { type: 'follow', nickname: name, uniqueId: name });
+    if (i % 3 === 0) { const g = [['Rose', 1], ['Heart', 5], ['Finger Heart', 5], ['Gold', 100], ['Lion', 29999]][(i / 3 - 1) % 5]; emit(room, { type: 'gift', nickname: name, uniqueId: name, profilePictureUrl: '/api/avatar?demo=' + encodeURIComponent(name), giftName: g[0], diamondCount: g[1], repeatCount: 1 }); }
+    if (i % 8 === 0) emit(room, { type: 'follow', nickname: name, uniqueId: name, profilePictureUrl: '/api/avatar?demo=' + encodeURIComponent(name) });
   }, 2200);
 }
 function stopRoom(room) { room.closed = true; clearTimeout(room.timer); clearInterval(room.fakeTimer); try { room.conn?.disconnect(); } catch {} rooms.delete(room.user); }
@@ -180,9 +180,37 @@ function allowRate(req, key, limit = 30, windowMs = 60000) {
   return bucket.count <= limit;
 }
 
+
+/* ---------- بروكسي صور الداعمين: يجلب الصورة من سيرفرنا بدل المتصفح (لا حجب ولا انتهاء رابط ولا تأخير)، ومعه صور تجريبية ---------- */
+const AV_HOST = /(^|\.)(tiktokcdn(-us|-eu)?\.com|tiktokv\.(com|us|eu)|byteimg\.com|ibyteimg\.com|ibytedtos\.com|muscdn\.com|tiktok\.com)$/i;
+const avCache = new Map();
+function demoAvatarSvg(name) {
+  let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) | 0; const a = Math.abs(h) % 360, b = (a + 60) % 360, skin = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'][Math.abs(h >> 3) % 5], hair = ['#2b1d14', '#5a3825', '#111', '#a0522d', '#d8b45a'][Math.abs(h >> 5) % 5];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a},80%,55%)"/><stop offset="1" stop-color="hsl(${b},85%,38%)"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><ellipse cx="100" cy="205" rx="78" ry="62" fill="hsl(${b},30%,18%)"/><rect x="86" y="120" width="28" height="30" rx="10" fill="${skin}"/><ellipse cx="100" cy="92" rx="38" ry="44" fill="${skin}"/><path d="M60 88c-2-40 22-56 42-56s42 14 38 54c-10-22-24-30-40-30s-30 8-40 32z" fill="${hair}"/><circle cx="86" cy="96" r="4" fill="#222"/><circle cx="114" cy="96" r="4" fill="#222"/><path d="M86 116q14 12 28 0" stroke="#7a3b2e" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+}
+async function avatarProxy(req, res, url, allowRate) {
+  const demo = url.searchParams.get('demo');
+  if (demo) { res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' }); return res.end(demoAvatarSvg(demo.slice(0, 40))); }
+  let target; try { target = new URL(url.searchParams.get('u') || ''); } catch { res.writeHead(400); return res.end(); }
+  if (target.protocol !== 'https:' || !AV_HOST.test(target.hostname)) { res.writeHead(403); return res.end(); }
+  if (!allowRate(req, 'avatar', 240)) { res.writeHead(429); return res.end(); }
+  const key = target.href; let hit = avCache.get(key);
+  if (!hit) {
+    try {
+      const r = await fetch(key, { signal: AbortSignal.timeout(6000), headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36', accept: 'image/*' } });
+      const type = r.headers.get('content-type') || '';
+      if (!r.ok || !/^image\//i.test(type)) { res.writeHead(502); return res.end(); }
+      const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 1_500_000) { res.writeHead(502); return res.end(); }
+      hit = { buf, type }; avCache.set(key, hit); if (avCache.size > 300) avCache.delete(avCache.keys().next().value);
+    } catch { res.writeHead(504); return res.end(); }
+  }
+  res.writeHead(200, { 'content-type': hit.type, 'cache-control': 'public, max-age=86400' }); res.end(hit.buf);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   if (url.pathname === '/health') return safeJson(res, 200, { ok: true, fake: FAKE, rooms: rooms.size, clients: clients.size, uptime: Math.round((Date.now() - stats.startedAt) / 1000), events: stats.events, errors: stats.errors });
+  if (req.method === 'GET' && url.pathname === '/api/avatar') return avatarProxy(req, res, url, allowRate);
   try { if (await handleSite(req, res, url, { readBody, allowRate })) return; }
   catch (e) { stats.errors++; console.error('site', e); return safeJson(res, 500, { error: 'خطأ في الخادم' }); }
   const who = identify(req, url);
