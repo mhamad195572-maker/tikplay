@@ -9,10 +9,10 @@
   "scripts": {
     "start": "node server.js",
     "dev": "FAKE=1 node server.js",
-    "check": "node --check server.js && node --check lib/users.js && node --check lib/billing.js && node --check lib/games.js && node --check lib/site.js && node scripts/check-i18n.js && node scripts/check-live-settings.js && node scripts/check-printer-scene.js",
+    "check": "node --check server.js && node --check lib/users.js && node --check lib/billing.js && node --check lib/games.js && node --check lib/site.js && node --check lib/mail.js && node --check lib/totp.js && node scripts/check-i18n.js && node scripts/check-live-settings.js && node scripts/check-printer-scene.js",
     "new-game": "node scripts/new-game.js",
     "check:i18n": "node scripts/check-i18n.js",
-    "smoke": "node scripts/smoke-server.js"
+    "smoke": "node scripts/smoke-server.js && node scripts/smoke-verify.js"
   },
   "dependencies": {
     "dotenv": "^16.4.7",

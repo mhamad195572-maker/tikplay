@@ -25,6 +25,7 @@
       <div class="msg" id="msg"></div>
       <p class="mu" id="forgot" style="font-size:13px;margin-top:14px"></p>
     </form>
+    <div id="steps" style="display:none"></div>
   </div>
 </main>
 <footer id="foot"></footer>
@@ -45,16 +46,61 @@
   }
   $('#tLogin').onclick = () => { mode = 'login'; history.replaceState(null, '', '/login' + location.search); paint(); };
   $('#tSign').onclick = () => { mode = 'signup'; history.replaceState(null, '', '/signup' + location.search); paint(); };
+  async function finish(r0) {
+    if (r0 && r0.user && r0.user.isAdmin) { location.href = '/admin'; return; }   // المشرف مباشرةً إلى لوحة الإدارة
+    if (mode === 'signup' && plan && ['monthly', 'yearly'].includes(plan)) {
+      try { const r = await S.api('/billing/checkout', { method: 'POST', body: { plan } }); location.href = r.url; return; } catch {}
+    }
+    location.href = nextPath;
+  }
+  // خطوات التأكيد: email (رمز بريد) ← totp-setup (ربط Authenticator + رموز احتياطية) ← totp (دخول)
+  const box = $('#steps');
+  function panel(title, desc) {
+    $('#f').style.display = 'none'; $('.tabs').style.display = 'none'; box.style.display = 'block'; box.textContent = '';
+    box.appendChild(S.el('h2', '', title)); if (desc) { const d = S.el('p', 'mu', desc); d.style.margin = '8px 0 14px'; box.appendChild(d); } return box;
+  }
+  function codeInput(ph) { const i = S.el('input', 'f'); i.setAttribute('inputmode', 'numeric'); i.autocomplete = 'one-time-code'; i.dir = 'ltr'; i.maxLength = 12; i.placeholder = ph || '123456'; i.style.cssText = 'text-align:center;font-size:22px;letter-spacing:6px'; return i; }
+  function actionBtn(label, fn, cls) {
+    const b = S.el('button', cls || 'btn block', label); b.type = 'button'; b.style.marginTop = '14px';
+    b.onclick = async () => { const m = box.querySelector('.msg'); m.className = 'msg'; m.textContent = ''; b.disabled = true; try { await fn(); } catch (err) { m.className = 'msg err'; m.textContent = err.message; } b.disabled = false; };
+    return b;
+  }
+  const msgEl = () => S.el('div', 'msg');
+  function stepEmail(r) {
+    panel(t('أكّد بريدك الإلكتروني', 'Confirm your email'), t('أرسلنا رمزاً من 6 أرقام إلى ', 'We sent a 6-digit code to ') + r.email + t('. تفقّد الوارد أو الرسائل غير المرغوبة (Spam).', '. Check your inbox or Spam folder.'));
+    const i = codeInput(); box.appendChild(i);
+    box.appendChild(actionBtn(t('تأكيد', 'Confirm'), async () => { handle(await S.api('/auth/verify-email', { method: 'POST', body: { ticket: r.ticket, code: i.value } })); }));
+    box.appendChild(actionBtn(t('إعادة إرسال الرمز', 'Resend code'), async () => { await S.api('/auth/resend-email', { method: 'POST', body: { ticket: r.ticket } }); const m = box.querySelector('.msg'); m.className = 'msg ok'; m.textContent = t('أُرسل رمز جديد ✓', 'New code sent ✓'); }, 'btn ghost block'));
+    box.appendChild(msgEl());
+  }
+  async function stepSetup(r) {
+    const s0 = await S.api('/auth/totp/setup', { method: 'POST', body: { ticket: r.ticket } });
+    panel(t('اربط تطبيق Authenticator', 'Link your Authenticator app'), t('1) ثبّت Google Authenticator (أو Microsoft Authenticator) من متجر التطبيقات. 2) اضغط الزر لفتحه وإضافة الحساب، أو انسخ المفتاح وألصقه يدوياً. 3) اكتب الرمز الظاهر فيه.', '1) Install Google Authenticator (or Microsoft Authenticator). 2) Tap the button to add the account, or copy the key and paste it manually. 3) Type the code it shows.'));
+    const a = S.el('a', 'btn ghost block', t('📲 فتح تطبيق Authenticator', '📲 Open Authenticator app')); a.href = s0.uri; box.appendChild(a);
+    const k = S.el('div', '', s0.secret); k.dir = 'ltr'; k.style.cssText = 'margin:12px 0;padding:12px;border-radius:12px;background:#ffffff12;text-align:center;font-family:monospace;font-size:16px;letter-spacing:2px;word-break:break-all;user-select:all'; box.appendChild(k);
+    box.appendChild(actionBtn(t('نسخ المفتاح', 'Copy key'), async () => { try { await navigator.clipboard.writeText(s0.secret); } catch {} const m = box.querySelector('.msg'); m.className = 'msg ok'; m.textContent = t('تم النسخ ✓', 'Copied ✓'); }, 'btn ghost block'));
+    const i = codeInput(); i.style.marginTop = '14px'; box.appendChild(i);
+    box.appendChild(actionBtn(t('تفعيل', 'Activate'), async () => { const x = await S.api('/auth/totp/confirm', { method: 'POST', body: { ticket: r.ticket, code: i.value } }); stepBackup(x); }));
+    box.appendChild(msgEl());
+  }
+  function stepBackup(x) {
+    panel(t('احفظ الرموز الاحتياطية', 'Save your backup codes'), t('إذا ضاع هاتفك تدخل بأحد هذه الرموز (كل رمز يُستعمل مرة واحدة). صوّرها أو انسخها الآن، لن تظهر مرة ثانية.', 'If you lose your phone, sign in with one of these (each works once). Save them now — they will not be shown again.'));
+    const g = S.el('div', ''); g.dir = 'ltr'; g.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;font-family:monospace;font-size:17px;text-align:center'; x.backupCodes.forEach(c => { const d = S.el('div', '', c); d.style.cssText = 'padding:10px;border-radius:10px;background:#ffffff12;user-select:all'; g.appendChild(d); }); box.appendChild(g);
+    box.appendChild(actionBtn(t('نسخ الكل', 'Copy all'), async () => { try { await navigator.clipboard.writeText(x.backupCodes.join('\n')); } catch {} const m = box.querySelector('.msg'); m.className = 'msg ok'; m.textContent = t('تم النسخ ✓', 'Copied ✓'); }, 'btn ghost block'));
+    box.appendChild(actionBtn(t('حفظتها، متابعة', 'I saved them, continue'), async () => finish(x)));
+    box.appendChild(msgEl());
+  }
+  function stepTotp(r) {
+    panel(t('رمز Authenticator', 'Authenticator code'), t('افتح تطبيق Authenticator واكتب رمز GutPlay (6 أرقام). أو استعمل رمزاً احتياطياً.', 'Open your Authenticator app and type the GutPlay code (6 digits), or use a backup code.'));
+    const i = codeInput(); box.appendChild(i);
+    box.appendChild(actionBtn(t('دخول', 'Log in'), async () => finish(await S.api('/auth/totp/login', { method: 'POST', body: { ticket: r.ticket, code: i.value } }))));
+    box.appendChild(msgEl());
+  }
+  function handle(r) { if (r.step === 'email') return stepEmail(r); if (r.step === 'totp-setup') return stepSetup(r).catch(err => alert(err.message)); if (r.step === 'totp') return stepTotp(r); return finish(r); }
   $('#f').onsubmit = async e => {
     e.preventDefault(); const m = $('#msg'), b = $('#go'); m.className = 'msg'; m.textContent = ''; b.disabled = true;
-    try {
-      const r0 = await S.api('/auth/' + mode, { method: 'POST', body: { name: $('#name').value, email: $('#email').value, password: $('#pw').value } });
-      if (r0 && r0.user && r0.user.isAdmin) { location.href = '/admin'; return; }   // المشرف مباشرةً إلى لوحة الإدارة
-      if (mode === 'signup' && plan && ['monthly', 'yearly'].includes(plan)) {
-        try { const r = await S.api('/billing/checkout', { method: 'POST', body: { plan } }); location.href = r.url; return; } catch {}
-      }
-      location.href = nextPath;
-    } catch (err) { m.className = 'msg err'; m.textContent = err.message; b.disabled = false; }
+    try { handle(await S.api('/auth/' + mode, { method: 'POST', body: { name: $('#name').value, email: $('#email').value, password: $('#pw').value } })); b.disabled = false; }
+    catch (err) { m.className = 'msg err'; m.textContent = err.message; b.disabled = false; }
   };
   let support = '';
   S.api('/api/config').then(c => { support = c.support || ''; paint(); }).catch(() => {});
