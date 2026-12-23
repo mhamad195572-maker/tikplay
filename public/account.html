@@ -60,6 +60,13 @@
       <button class="btn sm" id="pwGo" style="margin-top:14px" data-ar="تغيير كلمة المرور" data-en="Change password">تغيير كلمة المرور</button>
       <div class="msg" id="pwMsg"></div>
     </section>
+
+    <section class="card" id="mfa">
+      <h3 data-ar="حماية إضافية (اختياري)" data-en="Extra protection (optional)">حماية إضافية (اختياري)</h3>
+      <p class="mu" id="mfaText" style="font-size:14px"></p>
+      <div id="mfaBody"></div>
+      <div class="msg" id="mfaMsg"></div>
+    </section>
   </div>
 </main>
 <footer id="foot"></footer>
@@ -139,6 +146,34 @@
   $('#pwGo').onclick = async () => {
     try { await S.api('/auth/password', { method: 'POST', body: { current: $('#cur').value, next: $('#nw').value } }); $('#cur').value = $('#nw').value = ''; msg('#pwMsg', t('تم تغيير كلمة المرور ✓', 'Password changed ✓'), 'ok'); } catch (e) { msg('#pwMsg', e.message, 'err'); }
   };
+
+  /* ---- Authenticator اختياري ---- */
+  function mfaPaint() {
+    const box = $('#mfaBody'); box.textContent = ''; msg('#mfaMsg', '');
+    const btn = (label, fn, cls) => { const b = S.el('button', cls || 'btn sm', label); b.type = 'button'; b.style.marginTop = '12px'; b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { msg('#mfaMsg', e.message, 'err'); } b.disabled = false; }; return b; };
+    const inp = (ph, type) => { const i = S.el('input', 'f'); i.placeholder = ph; i.dir = 'ltr'; if (type) i.type = type; i.style.marginTop = '8px'; return i; };
+    if (u.totp) {
+      $('#mfaText').textContent = t('مفعّلة ✓ — عند كل دخول سنطلب رمز تطبيق Authenticator مع كلمة المرور.', 'Enabled ✓ — we ask for your Authenticator code at every login.');
+      const pw = inp(t('كلمة المرور', 'Password'), 'password'), cd = inp(t('رمز Authenticator أو رمز احتياطي', 'Authenticator or backup code'));
+      box.append(pw, cd, btn(t('إيقاف الحماية الإضافية', 'Turn off'), async () => { const r = await S.api('/account/totp/disable', { method: 'POST', body: { password: pw.value, code: cd.value } }); u = r.user; mfaPaint(); msg('#mfaMsg', t('تم الإيقاف', 'Turned off'), 'ok'); }, 'btn ghost sm'));
+    } else {
+      $('#mfaText').textContent = t('اختياري: أضف رمزاً من تطبيق Authenticator عند الدخول لحماية حسابك حتى لو سُرقت كلمة المرور.', 'Optional: require a code from an Authenticator app at login so your account stays safe even if your password leaks.');
+      box.append(btn(t('تفعيل Authenticator', 'Enable Authenticator'), async () => {
+        const s0 = await S.api('/account/totp/setup', { method: 'POST', body: {} }); box.textContent = '';
+        const a = S.el('a', 'btn ghost block', t('📲 فتح تطبيق Authenticator', '📲 Open Authenticator app')); a.href = s0.uri; a.style.marginTop = '12px';
+        const k = S.el('div', '', s0.secret); k.dir = 'ltr'; k.style.cssText = 'margin:12px 0;padding:12px;border-radius:12px;background:#ffffff12;text-align:center;font-family:monospace;letter-spacing:2px;word-break:break-all;user-select:all';
+        const cd = inp('123456'); cd.autocomplete = 'one-time-code'; cd.inputMode = 'numeric'; cd.maxLength = 6; cd.style.textAlign = 'center';
+        box.append(a, k, cd, btn(t('تفعيل', 'Activate'), async () => {
+          const r = await S.api('/account/totp/enable', { method: 'POST', body: { code: cd.value } }); u = r.user; box.textContent = '';
+          const g = S.el('div', ''); g.dir = 'ltr'; g.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;font-family:monospace;text-align:center';
+          r.backupCodes.forEach(c => { const d = S.el('div', '', c); d.style.cssText = 'padding:9px;border-radius:10px;background:#ffffff12;user-select:all'; g.appendChild(d); });
+          $('#mfaText').textContent = t('احفظ هذه الرموز الاحتياطية الآن (كل رمز يُستعمل مرة واحدة) — لن تظهر ثانية.', 'Save these backup codes now (each works once) — they will not be shown again.');
+          box.append(g, btn(t('حفظتها', 'Done'), async () => mfaPaint()));
+        }));
+      }));
+    }
+  }
+  mfaPaint();
   $('#logout').onclick = async () => { await S.api('/auth/logout', { method: 'POST', body: {} }).catch(() => {}); location.href = '/'; };
 
 
