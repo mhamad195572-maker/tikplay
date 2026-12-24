@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Girls vs Boys — GutPlay</title>
+<style>
+  :root{--pk1:#ff8cc6;--pk2:#ff4fa0;--pk3:#c81f78;--bl1:#5fd0ff;--bl2:#1fa0ff;--bl3:#0a49d8}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Arial Black",Impact,"Segoe UI",system-ui,sans-serif}
+  body{display:grid;place-items:center}
+  #fr{position:relative;width:540px;height:960px;transform:scale(var(--s,1));overflow:hidden;background:#12081e;color:#fff;flex:none}
+  #fr>*,#hud>*{position:absolute}
+  .zone{top:0;bottom:0}
+  #zA{left:0;background:linear-gradient(180deg,#ffa6d4 0%,var(--pk2) 55%,var(--pk3) 100%)}
+  #zB{right:0;background:linear-gradient(180deg,#8be0ff 0%,var(--bl2) 55%,var(--bl3) 100%)}
+  .dots{inset:0;background:radial-gradient(circle,#fff3 1.4px,transparent 1.8px) 0 0/16px 16px;mix-blend-mode:soft-light;opacity:.7}
+  .shine{top:-20%;bottom:-20%;width:140px;background:linear-gradient(90deg,transparent,#fff2,transparent);transform:skewX(-18deg);animation:shine 6s linear infinite}
+  @keyframes shine{from{left:-30%}to{left:120%}}
+  #floor{left:0;right:0;top:640px;bottom:0;background:linear-gradient(180deg,#1a0d2c,#0a0512)}
+  #floor::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--pk2) var(--p,50%),var(--bl2) var(--p,50%))}
+  #hud{left:0;right:0;top:0;height:150px}
+  .tb{position:absolute;top:22px;height:74px;display:flex;align-items:center;gap:10px;padding:0 20px;font-size:30px;letter-spacing:.5px;text-transform:uppercase;font-style:italic;text-shadow:0 2px 0 #0004;border-radius:14px;box-shadow:0 6px 0 #0003}
+  #tA{left:16px;background:linear-gradient(180deg,var(--pk1),var(--pk3));clip-path:polygon(0 0,100% 0,92% 100%,0 100%);padding-right:34px}
+  #tB{right:16px;background:linear-gradient(180deg,var(--bl1),var(--bl3));clip-path:polygon(8% 0,100% 0,100% 100%,0 100%);padding-left:34px;flex-direction:row-reverse}
+  .tb b{background:#fff;color:#222;padding:2px 12px;border-radius:8px;font-size:34px;min-width:64px;text-align:center}
+  #clock{left:50%;top:26px;transform:translateX(-50%);background:#12081ee0;border:3px solid #fff;border-radius:999px;padding:6px 22px;font-size:32px}
+  #live{left:50%;top:92px;transform:translateX(-50%);background:#e0103a;border-radius:6px;padding:2px 10px;font-size:15px;letter-spacing:1px}
+  #pctA,#pctB{top:112px;font-size:54px;font-style:italic;text-shadow:0 4px 0 #0004}
+  #pctA{left:24px} #pctB{right:24px}
+  #line{top:150px;bottom:0;width:6px;margin-left:-3px;background:linear-gradient(180deg,#fff0,#fff 20%,#fff 80%,#fff0);box-shadow:0 0 22px 6px #fff8}
+  #orb{width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#fff7c2 35%,#ffd23f 70%,#ff8a1f);box-shadow:0 0 0 6px #fff6,0 0 40px 14px #ffe27a99,0 0 90px 30px #ffb34755;animation:orb 1s ease-in-out infinite}
+  @keyframes orb{50%{transform:scale(1.07)}}
+  #orb::after{content:"★";position:absolute;inset:0;display:grid;place-items:center;font-size:48px;color:#fff;text-shadow:0 2px 6px #c4660088}
+  .fig{width:220px;height:320px;transform-origin:50% 100%;will-change:transform}
+  .fig svg{width:100%;height:100%;overflow:visible}
+  .fig.push{animation:push .5s ease-in-out infinite alternate}
+  @keyframes push{from{transform:translateX(0) rotate(0)}to{transform:translateX(var(--dx,6px)) rotate(var(--rot,1deg))}}
+  .fig.surge{animation:surge .5s ease-out both;filter:drop-shadow(0 0 16px #fff)}
+  @keyframes surge{0%{transform:scale(1)}30%{transform:translateX(var(--dx2,14px)) scale(1.06)}100%{transform:scale(1)}}
+  .fig.down{filter:saturate(.7) brightness(.92)}
+  .chip{left:0;top:0;display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:999px;font-size:17px;white-space:nowrap;box-shadow:0 4px 0 #0003;animation:rise 1.8s ease-out forwards;z-index:6}
+  .chip .p{width:32px;height:32px;border-radius:50%;overflow:hidden;flex:none;background:#fff3}
+  .chip img,.chip div.av{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;font-size:16px;font-weight:900;color:#fff}
+  @keyframes rise{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(.6)}15%{opacity:1;transform:translate(var(--x),var(--y)) scale(1)}100%{opacity:0;transform:translate(var(--x),calc(var(--y) - 130px)) scale(1)}}
+  .col{top:676px;bottom:60px;width:250px;display:flex;flex-direction:column;gap:7px;overflow:hidden;direction:ltr}
+  #cA{left:14px} #cB{right:14px;align-items:flex-end}
+  .m{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:999px;font-size:16px;animation:pop .35s both;max-width:100%}
+  #cB .m{flex-direction:row-reverse;padding:4px 4px 4px 14px}
+  .m.a{background:linear-gradient(90deg,var(--pk3),var(--pk2))} .m.b{background:linear-gradient(90deg,var(--bl2),var(--bl3))}
+  .m .p{width:32px;height:32px;border-radius:50%;overflow:hidden;flex:none;border:2px solid #fff}
+  .m .p>*{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;font-size:14px}
+  .m span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+  #res{left:30px;right:30px;top:330px;padding:26px 16px;text-align:center;border-radius:22px;border:4px solid #fff;display:none;z-index:9;font-style:italic;box-shadow:0 10px 0 #0005}
+  #res.show{display:block;animation:pop .5s both}
+  #res h2{margin:0;font-size:44px;line-height:1.1;text-shadow:0 3px 0 #0004}
+  #res p{margin:10px 0 0;font-size:22px}
+  #hint{left:0;right:0;bottom:14px;text-align:center;font-size:17px;opacity:.92;text-shadow:0 2px 0 #0006;padding:0 16px}
+</style>
+</head>
+<body>
+<div id="fr">
+  <div class="zone" id="zA"></div><div class="zone" id="zB"></div>
+  <div class="dots"></div><div class="shine"></div>
+  <div id="floor"></div>
+  <div id="line"></div>
+  <div class="fig" id="figA"></div><div class="fig" id="figB"></div>
+  <div id="orb"></div>
+  <div id="hud">
+    <div class="tb" id="tA"><span id="nA"></span><b id="sA">0</b></div>
+    <div class="tb" id="tB"><span id="nB"></span><b id="sB">0</b></div>
+    <div id="clock"></div><div id="live">● LIVE</div>
+    <div id="pctA"></div><div id="pctB"></div>
+  </div>
+  <div class="col" id="cA"></div><div class="col" id="cB"></div>
+  <div id="res"><h2 id="rh" dir="auto"></h2><p id="rp" dir="auto"></p></div>
+  <div id="hint"></div>
+</div>
+<script src="/sdk/tp-i18n.js"></script>
+<script src="/sdk/tikplay.js"></script>
+<script>
+/* ?a=Girls&b=Boys  &len=60 (ثواني الجولة)  &gift=1 (قوة كل ماسة)  &lang=xx  — ?demo=1 للتجربة */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
+const NAME = [(Q.get('a') || T('البنات', 'Girls')).slice(0, 12), (Q.get('b') || T('الشباب', 'Boys')).slice(0, 12)];
+const LEN = Math.max(20, Number(Q.get('len')) || 60), GIFT = Math.max(.1, Number(Q.get('gift')) || 1);
+TikPlay.fit($('fr'), 540, 960, 2);
+
+/* ---------- الشخصيات: رسم متجهي بتظليل، شخصية أصلية لكل فريق بلبس رياضي بهوية الفريق ---------- */
+function figure(t) {
+  const G = t === 0, id = G ? 'g' : 'b';
+  const skin = G ? ['#f7cdb0', '#dca07c'] : ['#ecb78f', '#c98b64'];
+  const jk = G ? ['#ff8cc6', '#e02a86'] : ['#59d2ff', '#0a56e8'], jkd = G ? '#a8135f' : '#0636a8';
+  const hair = G ? ['#5a3224', '#2c150e'] : ['#2a2a34', '#0b0b12'], acc = G ? '#ff4fa0' : '#1fa0ff';
+  const body = `
+  <defs>
+    <linearGradient id="${id}sk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${skin[0]}"/><stop offset="1" stop-color="${skin[1]}"/></linearGradient>
+    <linearGradient id="${id}jk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${jk[0]}"/><stop offset="1" stop-color="${jk[1]}"/></linearGradient>
+    <linearGradient id="${id}pt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3a4c"/><stop offset="1" stop-color="#12121a"/></linearGradient>
+    <linearGradient id="${id}hr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hair[0]}"/><stop offset="1" stop-color="${hair[1]}"/></linearGradient>
+  </defs>
+  <ellipse cx="110" cy="302" rx="84" ry="9" fill="#0007"/>
+  <path d="M98,180 L74,236 L46,286" fill="none" stroke="url(#${id}pt)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M26,298 Q26,280 46,280 L68,288 Q78,292 76,299 Z" fill="#f4f4f8"/><path d="M26,297 L76,297" stroke="${acc}" stroke-width="5"/>
+  <path d="M108,112 L140,122 L176,132" fill="none" stroke="${jkd}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="180" cy="133" r="8" fill="${skin[1]}"/>
+  <path d="M106,180 L138,226 L132,288" fill="none" stroke="url(#${id}pt)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M104,184 L134,228 L129,284" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85" transform="translate(12,0)"/>
+  <path d="M116,298 Q114,281 134,280 L160,288 Q172,293 170,299 Z" fill="#fff"/><path d="M116,297 L170,297" stroke="${acc}" stroke-width="5"/>
+  <g transform="rotate(12 102 180)">
+    ${G ? `<path d="M82,168 L130,168 L146,208 L68,208 Z" fill="url(#${id}jk)"/><path d="M82,168 L130,168" stroke="#fff" stroke-width="3" opacity=".8"/>` : ''}
+    <path d="M82,104 Q104,93 128,104 L131,150 L127,186 Q104,194 82,186 L80,148 Z" fill="url(#${id}jk)"/>
+    <path d="M86,112 L84,186" stroke="#fff" stroke-width="3.2" opacity=".9"/><path d="M106,100 L104,188" stroke="#fff" stroke-width="1.6" opacity=".55"/>
+    <path d="M96,100 Q106,112 116,100" fill="#fff" opacity=".9"/>
+    <g transform="translate(112 128)"><circle r="9" fill="#fff" opacity=".92"/><path d="${G ? 'M0,-5 L1.6,-1.6 L5,-1.2 L2.4,1.2 L3.2,5 L0,3 L-3.2,5 L-2.4,1.2 L-5,-1.2 L-1.6,-1.6Z' : 'M-2,-6 L3,-6 L0,-0.5 L4,-0.5 L-3,6 L-1,0.5 L-4.5,0.5Z'}" fill="${acc}"/></g>
+    <rect x="101" y="84" width="14" height="20" rx="6" fill="${skin[1]}"/>
+    <ellipse cx="110" cy="64" rx="19" ry="23" fill="url(#${id}sk)"/>
+    <ellipse cx="98" cy="67" rx="4" ry="6" fill="${skin[1]}"/>
+    ${G ? `<path d="M88,66 Q84,38 110,36 Q136,38 130,64 Q122,50 104,52 Q92,56 88,66Z" fill="url(#${id}hr)"/><path d="M90,50 Q58,52 52,96 Q56,112 66,100 Q70,78 94,66Z" fill="url(#${id}hr)"/><path d="M62,92 Q64,80 78,70" stroke="${acc}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M92,48 Q112,38 130,52" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".95"/>` :
+    `<path d="M89,62 Q86,36 112,34 Q138,36 132,60 Q128,48 116,46 Q104,44 96,52 Q91,56 89,62Z" fill="url(#${id}hr)"/><path d="M102,38 Q122,26 138,46 Q128,36 116,38Z" fill="url(#${id}hr)"/><path d="M90,52 Q112,42 132,52" stroke="${acc}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>`}
+    <ellipse cx="119" cy="63" rx="2.8" ry="3.4" fill="#1b1018"/><circle cx="120" cy="61.8" r="1" fill="#fff"/>
+    <path d="M112,55 Q119,51.5 126,55" stroke="${hair[1]}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M128,66 Q134,72 127,74" stroke="${skin[1]}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M118,80 Q123,83.5 129,80" stroke="${G ? '#c04668' : '#a8564e'}" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    <circle cx="116" cy="74" r="5" fill="${G ? '#ff7aa8' : '#e8806a'}" opacity=".28"/>
+    <path d="M116,114 L148,124 L184,134" fill="none" stroke="url(#${id}jk)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M118,110 L146,119 L176,128" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+    <rect x="168" y="124" width="9" height="19" rx="3" fill="${acc}" transform="rotate(14 172 133)"/>
+    <circle cx="188" cy="136" r="9" fill="url(#${id}sk)"/>
+  </g>`;
+  return `<svg viewBox="0 0 220 320" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+}
+$('figA').innerHTML = figure(0); $('figB').innerHTML = figure(1);
+$('figB').firstElementChild.style.transform = 'scaleX(-1)';
+
+/* ---------- الحالة والمنطق ---------- */
+const ORBY = 483, HX = 189, HY = 145;     // موضع اليدين داخل الرسم
+let power = [0, 0], team = {}, tally = {}, members = [[], []], left = LEN, over = false, last = performance.now();
+let pos = 270, target = 270, lastTap = {};
+const sc = [0, 0];
+function names() { $('nA').textContent = NAME[0]; $('nB').textContent = NAME[1]; $('sA').textContent = members[0].length; $('sB').textContent = members[1].length; }
+function chip(i, e, txt) {
+  const c = document.createElement('div'); c.className = 'chip ' + (i ? 'm b' : 'm a'); c.style.background = i ? 'linear-gradient(90deg,#1fa0ff,#0a49d8)' : 'linear-gradient(90deg,#c81f78,#ff4fa0)';
+  const p = document.createElement('div'); p.className = 'p'; p.append(TikPlay.avatarEl(e, 'av')); const s = document.createElement('span'); s.textContent = txt;
+  c.append(p, s); c.style.setProperty('--x', (i ? pos + 40 + Math.random() * 80 : pos - 160 - Math.random() * 60) + 'px'); c.style.setProperty('--y', (360 + Math.random() * 40) + 'px');
+  $('fr').appendChild(c); setTimeout(() => c.remove(), 1900);
+}
+function addMember(i, e) {
+  const r = document.createElement('div'); r.className = 'm ' + (i ? 'b' : 'a');
+  const p = document.createElement('div'); p.className = 'p'; p.append(TikPlay.avatarEl(e, 'av'));
+  const s = document.createElement('span'); s.dir = 'auto'; s.textContent = e.nickname || e.uniqueId || '?'; r.append(p, s);
+  const c = $(i ? 'cB' : 'cA'); c.prepend(r); while (c.children.length > 6) c.lastChild.remove();
+}
+function assign(e, want) {
+  const k = e.uniqueId || e.nickname; if (!k) return -1;
+  let i = team[k];
+  if (i === undefined || (want !== undefined && want !== i && power[0] + power[1] === 0)) { i = want !== undefined ? want : (members[0].length <= members[1].length ? 0 : 1); team[k] = i; members[i].push(k); addMember(i, e); names(); }
+  return i;
+}
+function add(e, amount, big) {
+  const i = assign(e); if (i < 0) return; power[i] += amount; const k = e.uniqueId || e.nickname;
+  tally[k] = tally[k] || { n: e.nickname || k, p: 0 }; tally[k].p += amount; render();
+  chip(i, e, '+' + amount); if (big) surge(i);
+}
+function surge(i) { const f = $(i ? 'figB' : 'figA'); f.classList.remove('surge'); void f.offsetWidth; f.classList.add('surge'); }
+function render() {
+  const t = power[0] + power[1], a = t ? power[0] / t : .5;
+  target = 540 * Math.max(.12, Math.min(.88, a));
+  $('pctA').textContent = Math.round(a * 100) + '%'; $('pctB').textContent = Math.round((1 - a) * 100) + '%';
+}
+function finish() {
+  over = true; const tie = power[0] === power[1], w = power[0] > power[1] ? 0 : 1;
+  const mvp = Object.values(tally).sort((x, y) => y.p - x.p)[0];
+  $('rh').textContent = tie ? T('تعادل! 🤝', 'Draw! 🤝') : T('🏆 فاز فريق {n}', '🏆 {n} win!', { n: NAME[w] });
+  $('rp').textContent = mvp ? T('أفضل داعم: ', 'MVP: ') + mvp.n : '';
+  $('res').style.background = tie ? 'linear-gradient(135deg,#ff4fa0,#1fa0ff)' : w ? 'linear-gradient(180deg,#5fd0ff,#0a49d8)' : 'linear-gradient(180deg,#ff8cc6,#c81f78)'; $('res').classList.add('show');
+  setTimeout(() => { power = [0, 0]; team = {}; tally = {}; members = [[], []]; $('cA').replaceChildren(); $('cB').replaceChildren(); left = LEN; over = false; $('res').classList.remove('show'); names(); render(); }, 8000);
+}
+function tick(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (!over) { left -= dt; if (left <= 0) { left = 0; finish(); } }
+  $('clock').textContent = '⏱ ' + Math.ceil(left);
+  pos += (target - pos) * Math.min(1, dt * 5);
+  const adv = (pos - 270) / 270;                                   // موجب = البنات متقدمات
+  $('zA').style.width = pos + 'px'; $('zB').style.width = (540 - pos) + 'px';
+  $('line').style.left = pos + 'px'; $('orb').style.left = pos + 'px'; $('orb').style.top = ORBY + 'px';
+  $('floor').style.setProperty('--p', (pos / 540 * 100) + '%');
+  const fa = $('figA'), fb = $('figB'), top = ORBY - HY;
+  fa.style.left = (pos - 44 - HX) + 'px'; fa.style.top = top + 'px';
+  fb.style.left = (pos + 44 - (220 - HX)) + 'px'; fb.style.top = top + 'px';
+  fa.style.setProperty('--dx', (4 + Math.max(0, adv) * 10) + 'px'); fb.style.setProperty('--dx', (-4 - Math.max(0, -adv) * 10) + 'px');
+  fa.style.setProperty('--dx2', '16px'); fb.style.setProperty('--dx2', '-16px');
+  fa.style.setProperty('--rot', '1.2deg'); fb.style.setProperty('--rot', '-1.2deg');
+  fa.classList.toggle('down', adv < -.25); fb.classList.toggle('down', adv > .25);
+  requestAnimationFrame(tick);
+}
+['figA', 'figB'].forEach(id => $(id).classList.add('push'));
+$('hint').textContent = T('اكتب 1 للبنات أو 2 للشباب · الهدايا قوة كبيرة', 'Type 1 for Girls or 2 for Boys · gifts are big power');
+names(); render(); pos = target; requestAnimationFrame(tick);
+TikPlay.start({
+  chat: e => {
+    if (over) return; const c = String(e.comment || '').trim().toLowerCase(), k = e.uniqueId || e.nickname, now = Date.now();
+    const a0 = NAME[0].toLowerCase(), b0 = NAME[1].toLowerCase();
+    const want = (c === '1' || c === a0 || c === 'girls' || c === 'girl' || c === 'بنات' || c === 'بنت') ? 0 : (c === '2' || c === b0 || c === 'boys' || c === 'boy' || c === 'شباب' || c === 'ولد') ? 1 : undefined;
+    if (want !== undefined) assign(e, want);
+    if (now - (lastTap[k] || 0) < 1200) return; lastTap[k] = now; add(e, 1, false);
+  },
+  gift: e => { if (!over) { const p = Math.max(1, Math.round((Number(e.diamondCount) || 1) * (Number(e.repeatCount) || 1) * GIFT)); add(e, p, p >= 5); } },
+  status: t => { $('hint').textContent = t; }
+});
+</script>
+</body>
+</html>
