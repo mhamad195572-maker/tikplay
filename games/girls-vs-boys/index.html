@@ -8,7 +8,7 @@
   :root{--pk1:#ff8cc6;--pk2:#ff4fa0;--pk3:#c81f78;--bl1:#5fd0ff;--bl2:#1fa0ff;--bl3:#0a49d8}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Arial Black",Impact,"Segoe UI",system-ui,sans-serif}
-  body{display:grid;place-items:center}
+    body{display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
   #fr{position:relative;width:540px;height:var(--H,640px);transform:scale(var(--s,1));overflow:hidden;background:#12081e;color:#fff;flex:none}
   #fr>*,#hud>*{position:absolute}
   .zone{inset:0;background-repeat:no-repeat;background-size:auto 960px}
