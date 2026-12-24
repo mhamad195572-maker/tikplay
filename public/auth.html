@@ -88,7 +88,23 @@
   let support = '';
   S.api('/api/config').then(c => { support = c.support || ''; paint(); }).catch(() => {});
   const _paint = paint;
-  function paint2() { _paint(); const f = $('#forgot'); f.textContent = ''; if (mode === 'login') { f.append(document.createTextNode(t('نسيت كلمة المرور؟ ', 'Forgot your password? '))); if (support) { const a = S.el('a', '', t('راسل الدعم', 'Email support')); a.href = 'mailto:' + support; a.style.color = 'var(--a1)'; f.appendChild(a); } else f.append(document.createTextNode(t('تواصل مع الدعم لإعادة تعيينها.', 'Contact support to reset it.'))); } }
+  function paint2() { _paint(); const f = $('#forgot'); f.textContent = ''; if (mode === 'login') { const a = S.el('a', '', t('نسيت كلمة المرور؟', 'Forgot your password?')); a.href = '#'; a.style.color = 'var(--a1)'; a.onclick = ev => { ev.preventDefault(); stepForgot(); }; f.appendChild(a); } }
+  // استعادة كلمة المرور: بريد ثم رمز ثم كلمة جديدة
+  function stepForgot() {
+    panel(t('استعادة كلمة المرور', 'Reset your password'), t('اكتب بريدك وسنرسل لك رمزاً من 6 أرقام.', 'Enter your email and we will send you a 6-digit code.'));
+    const em = S.el('input', 'f'); em.type = 'email'; em.dir = 'ltr'; em.autocomplete = 'email'; em.value = $('#email').value; box.appendChild(em);
+    box.appendChild(actionBtn(t('أرسل الرمز', 'Send code'), async () => { await S.api('/auth/forgot', { method: 'POST', body: { email: em.value } }); stepReset(em.value); }));
+    box.appendChild(actionBtn(t('رجوع', 'Back'), async () => location.reload(), 'btn ghost block'));
+    box.appendChild(msgEl());
+  }
+  function stepReset(email) {
+    panel(t('أدخل الرمز وكلمة المرور الجديدة', 'Enter the code and a new password'), t('إن كان البريد مسجّلاً أرسلنا الرمز إلى ', 'If the email is registered, we sent a code to ') + email + t('. تفقّد الوارد والبريد المزعج.', '. Check your inbox and spam.'));
+    const c = codeInput(); box.appendChild(c);
+    const pw = S.el('input', 'f'); pw.type = 'password'; pw.dir = 'ltr'; pw.autocomplete = 'new-password'; pw.minLength = 8; pw.placeholder = t('كلمة المرور الجديدة (8 أحرف على الأقل)', 'New password (8+ characters)'); pw.style.marginTop = '10px'; box.appendChild(pw);
+    box.appendChild(actionBtn(t('تغيير كلمة المرور', 'Change password'), async () => { await S.api('/auth/reset', { method: 'POST', body: { email, code: c.value, password: pw.value } }); const m = box.querySelector('.msg'); m.className = 'msg ok'; m.textContent = t('تم تغيير كلمة المرور. جارٍ تحويلك للدخول...', 'Password changed. Redirecting to log in...'); setTimeout(() => location.href = '/login', 1500); }));
+    box.appendChild(actionBtn(t('إعادة إرسال الرمز', 'Resend code'), async () => { await S.api('/auth/forgot', { method: 'POST', body: { email } }); const m = box.querySelector('.msg'); m.className = 'msg ok'; m.textContent = t('أرسلنا رمزاً جديداً إن كان البريد مسجّلاً', 'A new code was sent if the email is registered'); }, 'btn ghost block'));
+    box.appendChild(msgEl());
+  }
   $('#tLogin').onclick = () => { mode = 'login'; history.replaceState(null, '', '/login' + location.search); paint2(); };
   $('#tSign').onclick = () => { mode = 'signup'; history.replaceState(null, '', '/signup' + location.search); paint2(); };
   S.onLang(paint2); paint2();
