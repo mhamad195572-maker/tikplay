@@ -29,7 +29,7 @@ const GS = jsonStore('game-settings.json', () => ({}));
 const gameSettings = GS.data; // { room: { gameId: settings } }
 const rooms = new Map();
 const clients = new Set();
-const stats = { startedAt: Date.now(), events: 0, errors: 0 };
+const stats = { startedAt: Date.now(), events: 0, errors: 0, avatarOk: 0, avatarFail: 0, avatarMissing: 0 };
 const rateBuckets = new Map();
 
 function loadRules() {
@@ -80,7 +80,7 @@ function avatar(user) {
 function emit(room, event) {
   if (room.paused && event.type !== 'stream-end') return;
   const enriched = { ...event, room: room.user, at: Date.now() };
-  stats.events++;
+  stats.events++; prefetchAvatar(enriched);
   broadcast(enriched, room.user);
   runRules(enriched);
 }
@@ -188,28 +188,44 @@ function demoAvatarSvg(name) {
   let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) | 0; const a = Math.abs(h) % 360, b = (a + 60) % 360, skin = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'][Math.abs(h >> 3) % 5], hair = ['#2b1d14', '#5a3825', '#111', '#a0522d', '#d8b45a'][Math.abs(h >> 5) % 5];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a},80%,55%)"/><stop offset="1" stop-color="hsl(${b},85%,38%)"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><ellipse cx="100" cy="205" rx="78" ry="62" fill="hsl(${b},30%,18%)"/><rect x="86" y="120" width="28" height="30" rx="10" fill="${skin}"/><ellipse cx="100" cy="92" rx="38" ry="44" fill="${skin}"/><path d="M60 88c-2-40 22-56 42-56s42 14 38 54c-10-22-24-30-40-30s-30 8-40 32z" fill="${hair}"/><circle cx="86" cy="96" r="4" fill="#222"/><circle cx="114" cy="96" r="4" fill="#222"/><path d="M86 116q14 12 28 0" stroke="#7a3b2e" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
 }
+const avInflight = new Map();
+async function getAvatar(key) {                                   // يجلب الصورة مرة واحدة (مع إعادة محاولة)، ويسجّل سبب أي فشل ليظهر في سجلات Render
+  let hit = avCache.get(key); if (hit) return hit;
+  if (avInflight.has(key)) return avInflight.get(key);
+  const job = (async () => {
+    let why = '';
+    for (let n = 0; n < 2; n++) {
+      try {
+        const r = await fetch(key, { signal: AbortSignal.timeout(6000), headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36', accept: 'image/*' } });
+        const type = r.headers.get('content-type') || '';
+        if (!r.ok || !/^image\//i.test(type)) { why = 'status ' + r.status + ' ' + type.slice(0, 30); continue; }
+        const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 1_500_000) { why = 'too big ' + buf.length; break; }
+        const h = { buf, type }; avCache.set(key, h); if (avCache.size > 300) avCache.delete(avCache.keys().next().value); stats.avatarOk++; return h;
+      } catch (e) { why = String(e && e.name || e).slice(0, 40); }
+    }
+    stats.avatarFail++; console.warn('[avatar] fetch failed:', why, new URL(key).hostname); return null;
+  })().finally(() => avInflight.delete(key));
+  avInflight.set(key, job); return job;
+}
+function prefetchAvatar(event) {                                  // لحظة وصول الحدث: نسخّن الصورة بالكاش قبل أن تطلبها شاشة الطابعة
+  if (!['gift', 'follow', 'share', 'chat'].includes(event.type)) return;
+  const u = event.profilePictureUrl;
+  if (!u) { stats.avatarMissing++; console.warn('[avatar] event without picture:', event.type, event.uniqueId || ''); return; }
+  try { const t = new URL(u); if (t.protocol === 'https:' && AV_HOST.test(t.hostname)) getAvatar(t.href).catch(() => {}); } catch {}
+}
 async function avatarProxy(req, res, url, allowRate) {
   const demo = url.searchParams.get('demo');
   if (demo) { res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' }); return res.end(demoAvatarSvg(demo.slice(0, 40))); }
   let target; try { target = new URL(url.searchParams.get('u') || ''); } catch { res.writeHead(400); return res.end(); }
   if (target.protocol !== 'https:' || !AV_HOST.test(target.hostname)) { res.writeHead(403); return res.end(); }
   if (!allowRate(req, 'avatar', 240)) { res.writeHead(429); return res.end(); }
-  const key = target.href; let hit = avCache.get(key);
-  if (!hit) {
-    try {
-      const r = await fetch(key, { signal: AbortSignal.timeout(6000), headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36', accept: 'image/*' } });
-      const type = r.headers.get('content-type') || '';
-      if (!r.ok || !/^image\//i.test(type)) { res.writeHead(502); return res.end(); }
-      const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 1_500_000) { res.writeHead(502); return res.end(); }
-      hit = { buf, type }; avCache.set(key, hit); if (avCache.size > 300) avCache.delete(avCache.keys().next().value);
-    } catch { res.writeHead(504); return res.end(); }
-  }
+  const hit = await getAvatar(target.href); if (!hit) { res.writeHead(502); return res.end(); }
   res.writeHead(200, { 'content-type': hit.type, 'cache-control': 'public, max-age=86400' }); res.end(hit.buf);
 }
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  if (url.pathname === '/health') return safeJson(res, 200, { ok: true, fake: FAKE, rooms: rooms.size, clients: clients.size, uptime: Math.round((Date.now() - stats.startedAt) / 1000), events: stats.events, errors: stats.errors });
+  if (url.pathname === '/health') return safeJson(res, 200, { ok: true, fake: FAKE, rooms: rooms.size, clients: clients.size, uptime: Math.round((Date.now() - stats.startedAt) / 1000), avatar: { ok: stats.avatarOk, fail: stats.avatarFail, missing: stats.avatarMissing }, events: stats.events, errors: stats.errors });
   if (req.method === 'GET' && url.pathname === '/api/avatar') return avatarProxy(req, res, url, allowRate);
   try { if (await handleSite(req, res, url, { readBody, allowRate })) return; }
   catch (e) { stats.errors++; console.error('site', e); return safeJson(res, 500, { error: 'خطأ في الخادم' }); }
