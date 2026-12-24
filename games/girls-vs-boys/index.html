@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,7 +10,7 @@
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Arial Black",Impact,"Segoe UI",system-ui,sans-serif}
   body{display:grid;place-items:center}
-  #fr{position:relative;width:540px;height:960px;transform:scale(var(--s,1));overflow:hidden;background:#12081e;color:#fff;flex:none}
+  #fr{position:relative;width:540px;height:var(--H,640px);transform:scale(var(--s,1));overflow:hidden;background:#12081e;color:#fff;flex:none}
   #fr>*,#hud>*{position:absolute}
   .zone{inset:0;background-repeat:no-repeat;background-size:auto 960px}
   #zA{background-image:url(img/bg-pink.jpg);background-position:left top}
@@ -24,7 +25,7 @@
   #pctA,#pctB{top:112px;font-size:54px;font-style:italic;text-shadow:0 4px 0 #0004}
   #pctA{left:24px} #pctB{right:24px}
   #line{top:-60px;height:1080px;width:7px;margin-left:-3px;background:linear-gradient(180deg,#fff0,#fff 10%,#fff 90%,#fff0);box-shadow:0 0 18px 5px #fffc,0 0 60px 16px #ff7ad9aa,0 0 60px 16px #4fb4ff88;transform:rotate(5.5deg);border-radius:4px}
-  .fig{bottom:130px;height:300px;width:auto;transform-origin:50% 100%;will-change:transform;-webkit-box-reflect:below -2px linear-gradient(transparent 62%,#ffffff40);pointer-events:none}
+  .fig{bottom:90px;height:var(--FH,380px);width:auto;transform-origin:50% 100%;will-change:transform;-webkit-box-reflect:below -2px linear-gradient(transparent 62%,#ffffff40);pointer-events:none}
   .fig.push{animation:push .5s ease-in-out infinite alternate}
   @keyframes push{from{transform:translateX(0) rotate(0)}to{transform:translateX(var(--dx,6px)) rotate(var(--rot,1deg))}}
   .fig.surge{animation:surge .5s ease-out both;filter:drop-shadow(0 0 16px #fff)}
@@ -72,8 +73,11 @@
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 const NAME = [(Q.get('a') || T('البنات', 'Girls')).slice(0, 12), (Q.get('b') || T('الشباب', 'Boys')).slice(0, 12)];
 const LEN = Math.max(20, Number(Q.get('len')) || 60), GIFT = Math.max(.1, Number(Q.get('gift')) || 1);
-TikPlay.fit($('fr'), 540, 960, 2);
-
+/* ?h=640 ارتفاع الإطار (الثلثان تقريباً)؛ ?h=960 للشاشة الكاملة */
+const H = Math.min(960, Math.max(560, Number(Q.get('h')) || 640));
+$('fr').style.setProperty('--H', H + 'px'); $('fr').style.setProperty('--FH', Math.round(H * .6) + 'px');
+TikPlay.fit($('fr'), 540, H, 2);
+ 
 /* ---------- الحالة والمنطق ---------- */
 let power = [0, 0], team = {}, tally = {}, members = [[], []], left = LEN, over = false, last = performance.now();
 let pos = 270, target = 270, lastTap = {};
@@ -150,3 +154,4 @@ TikPlay.start({
 </script>
 </body>
 </html>
+ 
