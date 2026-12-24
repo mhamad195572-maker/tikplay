@@ -321,7 +321,7 @@ function enqueue(j) {
   const u = j.url; if (u && (/^https:\/\//.test(u) || u.startsWith('/api/avatar'))) {          // الصورة عبر سيرفرنا أولاً (أسرع وأضمن)، ثم الرابط المباشر إن فشل
     const i = new Image(); i.referrerPolicy = 'no-referrer'; let tried = 0;
     i.onload = () => { paintTablet(); if (j.cardRedraw) j.cardRedraw(); };
-    i.onerror = () => { if (!tried++ && /^https:\/\//.test(u)) i.src = u; else { j.imgFail = true; imgFails++; } };
+    i.onerror = () => { const n = tried++; if (n === 0 && /^https:\/\//.test(u)) i.src = u; else if (n === 1 && /^https:\/\//.test(u)) setTimeout(() => { i.src = '/api/avatar?r=1&u=' + encodeURIComponent(u); }, 1200); else { j.imgFail = true; imgFails++; } };   // مباشر ثم إعادة عبر السيرفر
     i.src = /^https:\/\//.test(u) ? '/api/avatar?u=' + encodeURIComponent(u) : u; j.img = i; }
   if (queue.length >= 25) { const k = queue.findIndex(x => x.kind !== 'gift'); queue.splice(k < 0 ? 0 : k, 1); }
   if (j.kind === 'gift') { let i = 0; while (i < queue.length && queue[i].kind === 'gift' && queue[i].d >= j.d) i++; queue.splice(i, 0, j); } else queue.push(j);   // الأكبر قيمةً أولاً، وبالتساوي حسب الوصول
