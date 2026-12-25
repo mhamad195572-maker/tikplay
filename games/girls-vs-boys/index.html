@@ -25,7 +25,8 @@
   #pctA,#pctB{top:112px;font-size:54px;font-style:italic;text-shadow:0 4px 0 #0004}
   #pctA{left:24px} #pctB{right:24px}
   #line{top:-60px;height:calc(var(--H) + 120px);width:7px;margin-left:-3px;background:linear-gradient(180deg,#fff0,#fff 10%,#fff 90%,#fff0);box-shadow:0 0 18px 5px #fffc,0 0 60px 16px #ff7ad9aa,0 0 60px 16px #4fb4ff88;transform:rotate(5.5deg);border-radius:4px}
-  .fig{bottom:calc(var(--H)*.24 - var(--FH,300px)*.047);height:calc(var(--FH,300px)*1.094);width:auto;transform-origin:50% 100%;will-change:transform;-webkit-box-reflect:below -2px linear-gradient(transparent 62%,#ffffff40);pointer-events:none}
+  .wrap{inset:0;overflow:hidden}
+  .fig{position:absolute;bottom:calc(var(--H)*.24 - var(--FH,300px)*.047);height:calc(var(--FH,300px)*1.094);width:auto;transform-origin:50% 100%;will-change:transform;-webkit-box-reflect:below -2px linear-gradient(transparent 62%,#ffffff40);pointer-events:none}
   .fig.push{animation:push .5s ease-in-out infinite alternate}
   @keyframes push{from{transform:translateX(0) rotate(0)}to{transform:translateX(var(--dx,6px)) rotate(var(--rot,1deg))}}
   .fig.surge{animation:surge .5s ease-out both;filter:drop-shadow(0 0 16px #fff)}
@@ -72,7 +73,7 @@
 <div id="fr">
   <div class="zone" id="zA"></div><div class="zone" id="zB"></div>
     <div id="line"></div>
-  <canvas class="fig" id="figA" width="613" height="700"></canvas><canvas class="fig" id="figB" width="637" height="700"></canvas>
+  <div class="wrap" id="wA"><canvas class="fig" id="figA" width="613" height="700"></canvas></div><div class="wrap" id="wB"><canvas class="fig" id="figB" width="637" height="700"></canvas></div>
   <div id="hud">
     <div class="tb" id="tA"><span id="nA"></span><b id="sA">0</b></div>
     <div class="tb" id="tB"><span id="nB"></span><b id="sB">0</b></div>
@@ -103,7 +104,7 @@ function layout() {
   const W = innerWidth, Hh = innerHeight; let sc2, x = 0, y = 0;
   if (Hh / W >= 1.5) { sc2 = W / 540; H = Math.min(1400, Math.round(Hh / sc2)); y = (Hh - H * sc2) / 2; }
   else { H = 960; sc2 = Hh / 960; x = (W - 540 * sc2) / 2; }
-  const f = $('fr').style; f.setProperty('--H', H + 'px'); f.setProperty('--T', Math.round(H * .14) + 'px'); f.setProperty('--FH', Math.round(Math.min(310, H * .27)) + 'px');
+  const f = $('fr').style; f.setProperty('--H', H + 'px'); f.setProperty('--T', Math.round(H * .14) + 'px'); f.setProperty('--FH', Math.round(Math.min(250, H * .235)) + 'px');
   f.transform = `translate(${x}px,${y}px) scale(${sc2})`;
 }
 layout(); addEventListener('resize', layout);
@@ -184,7 +185,7 @@ function surge(i) { const f = $(i ? 'figB' : 'figA'); f.classList.remove('surge'
 function shake() { const f = $('fr'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
 function render() {
   const t = power[0] + power[1], a = t ? power[0] / t : .5;
-  target = 540 * Math.max(.33, Math.min(.67, a));
+  target = 540 * Math.max(.38, Math.min(.62, a));
   $('pctA').textContent = Math.round(a * 100) + '%'; $('pctB').textContent = Math.round((1 - a) * 100) + '%';
 }
 function finish() {
@@ -206,8 +207,9 @@ function tick(now) {
   const TL = 46;                                                       // ميل الخط الفاصل (مثل هويتك البصرية)
   $('zA').style.clipPath = `polygon(0 0,${pos + TL}px 0,${pos - TL}px ${H}px,0 ${H}px)`; $('zB').style.clipPath = `polygon(${pos + TL}px 0,540px 0,540px ${H}px,${pos - TL}px ${H}px)`;
   $('line').style.left = pos + 'px';
+  $('wA').style.clipPath = `polygon(0 0,${pos + TL - 4}px 0,${pos - TL - 4}px ${H}px,0 ${H}px)`; $('wB').style.clipPath = `polygon(${pos + TL + 4}px 0,540px 0,540px ${H}px,${pos - TL + 4}px ${H}px)`;
   const fa = $('figA'), fb = $('figB');
-  fa.style.right = Math.min(540 - (pos - 16), 540 - (fa.offsetWidth || 260) - 6) + "px"; fb.style.left = Math.min(pos + 16, 540 - (fb.offsetWidth || 270) - 6) + "px";
+  fa.style.right = (540 - (pos - 20)) + "px"; fb.style.left = (pos + 20) + "px";
   fa.style.setProperty('--dx', (4 + Math.max(0, adv) * 10) + 'px'); fb.style.setProperty('--dx', (-4 - Math.max(0, -adv) * 10) + 'px');
   fa.style.setProperty('--dx2', '16px'); fb.style.setProperty('--dx2', '-16px');
   fa.style.setProperty('--rot', '1.2deg'); fb.style.setProperty('--rot', '-1.2deg');
