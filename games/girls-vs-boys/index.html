@@ -25,11 +25,14 @@
   #pctA,#pctB{top:112px;font-size:54px;font-style:italic;text-shadow:0 4px 0 #0004}
   #pctA{left:24px} #pctB{right:24px}
   #line{top:-60px;height:calc(var(--H) + 120px);width:7px;margin-left:-3px;background:linear-gradient(180deg,#fff0,#fff 10%,#fff 90%,#fff0);box-shadow:0 0 18px 5px #fffc,0 0 60px 16px #ff7ad9aa,0 0 60px 16px #4fb4ff88;transform:rotate(5.5deg);border-radius:4px}
-  .fig{bottom:calc(var(--H)*.24);height:var(--FH,300px);width:auto;transform-origin:50% 100%;will-change:transform;-webkit-box-reflect:below -2px linear-gradient(transparent 62%,#ffffff40);pointer-events:none}
+  .fig{bottom:calc(var(--H)*.24 - var(--FH,300px)*.047);height:calc(var(--FH,300px)*1.094);width:auto;transform-origin:50% 100%;will-change:transform;-webkit-box-reflect:below -2px linear-gradient(transparent 62%,#ffffff40);pointer-events:none}
   .fig.push{animation:push .5s ease-in-out infinite alternate}
   @keyframes push{from{transform:translateX(0) rotate(0)}to{transform:translateX(var(--dx,6px)) rotate(var(--rot,1deg))}}
   .fig.surge{animation:surge .5s ease-out both;filter:drop-shadow(0 0 16px #fff)}
   @keyframes surge{0%{transform:scale(1)}30%{transform:translateX(var(--dx2,14px)) scale(1.06)}100%{transform:scale(1)}}
+  .fig{transition:scale .6s ease}.fig.win{scale:1.12}.fig.lose{scale:.88}
+  #fr.shake{animation:shake .45s}
+  @keyframes shake{0%,100%{translate:0 0}20%{translate:-7px 4px}40%{translate:6px -4px}60%{translate:-4px 3px}80%{translate:3px -2px}}
   .fig.down{filter:saturate(.7) brightness(.92)}
   .chip{left:0;top:0;display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:999px;font-size:17px;white-space:nowrap;box-shadow:0 4px 0 #0003;animation:rise 1.8s ease-out forwards;z-index:6}
   .chip .p{width:32px;height:32px;border-radius:50%;overflow:hidden;flex:none;background:#fff3}
@@ -69,7 +72,7 @@
 <div id="fr">
   <div class="zone" id="zA"></div><div class="zone" id="zB"></div>
     <div id="line"></div>
-  <img class="fig" id="figA" alt="" src="img/girl.webp"><img class="fig" id="figB" alt="" src="img/boy.webp">
+  <canvas class="fig" id="figA" width="613" height="700"></canvas><canvas class="fig" id="figB" width="637" height="700"></canvas>
   <div id="hud">
     <div class="tb" id="tA"><span id="nA"></span><b id="sA">0</b></div>
     <div class="tb" id="tB"><span id="nB"></span><b id="sB">0</b></div>
@@ -86,7 +89,7 @@
 /* ?a=Girls&b=Boys  &len=60 (ثواني الجولة)  &gift=1 (قوة كل ماسة)  &lang=xx  — ?demo=1 للتجربة */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { a: '', b: '', len: 60, gift: 1, cd: 1.2, lists: 1, hint: 1 };
+const DEF = { a: '', b: '', len: 60, gift: 1, cd: 1.2, lists: 1, hint: 1, limbs: 1 };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('gvb-ps') || '{}')); } catch (e) {}
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
@@ -104,6 +107,50 @@ function layout() {
   f.transform = `translate(${x}px,${y}px) scale(${sc2})`;
 }
 layout(); addEventListener('resize', layout);
+
+/* ---------- حركة الأطراف: شبكة WebGL تشوّه الصورة نفسها (أذرع تدفع، أرجل تتحرك، شعر يتمايل) بدون صور إضافية ---------- */
+const VS = `attribute vec2 aP;uniform vec2 uImg,uPad,uCan,uSh,uHip;uniform float uFace,uT,uAmp,uSurge,uHair;varying vec2 vUv;
+vec2 rot(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x-s*v.y,s*v.x+c*v.y);}
+void main(){vec2 o=aP,p=aP;float up=1.-o.y/uImg.y;
+p.x+=up*sin(uT*2.2)*4.*uAmp;p.y+=sin(uT*4.4)*2.*up;
+float f=(o.x-uSh.x)*uFace;float wa=smoothstep(30.,190.,f)*(1.-smoothstep(70.,130.,abs(o.y-(uSh.y+30.))));
+float ph=sin(uT*5.5);p=uSh+rot(p-uSh,wa*(ph*.06*uAmp+uSurge*.1)*uFace);p.x+=uFace*wa*(ph*9.*uAmp+uSurge*22.);
+float wl=smoothstep(10.,180.,o.y-uHip.y);float side=clamp((o.x-uHip.x)/120.,-1.,1.);float sp=sin(uT*3.2+side*1.7);
+p.x+=wl*sp*6.*uAmp;p.y-=wl*max(0.,sp)*abs(side)*7.*uAmp;
+float wh=uHair*smoothstep(0.,170.,255.-o.x)*(1.-smoothstep(230.,330.,o.y));
+p.x+=wh*sin(uT*3.1+o.y*.035)*8.;p.y+=wh*sin(uT*2.3+o.x*.05)*5.;
+vec2 c=(p+uPad)/uCan;gl_Position=vec4(c.x*2.-1.,1.-c.y*2.,0.,1.);vUv=o/uImg;}`;
+const FS = 'precision mediump float;uniform sampler2D uTex;varying vec2 vUv;void main(){gl_FragColor=texture2D(uTex,vUv);}';
+function makeFig(cv, src, cfg) {
+  const fallback = () => { const im = new Image(); im.src = src; im.className = 'fig push'; im.id = cv.id; im.style.height = ''; cv.replaceWith(im); return { draw() {}, surge() {} }; };
+  const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
+  if (!gl) return fallback();
+  const sh = (t, c) => { const o = gl.createShader(t); gl.shaderSource(o, c); gl.compileShader(o); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return fallback();
+  gl.useProgram(pr);
+  const NX = 26, NY = 30, W = cfg.w, Hh = cfg.h, pts = [], idx = [];
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) pts.push(i / NX * W, j / NY * Hh);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'aP'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(pr, n);
+  gl.uniform2f(U('uImg'), W, Hh); gl.uniform2f(U('uPad'), 30, 30); gl.uniform2f(U('uCan'), cv.width, cv.height);
+  gl.uniform2f(U('uSh'), cfg.sh[0], cfg.sh[1]); gl.uniform2f(U('uHip'), cfg.hip[0], cfg.hip[1]); gl.uniform1f(U('uFace'), cfg.face); gl.uniform1f(U('uHair'), cfg.hair);
+  const tex = gl.createTexture(); let ready = false, sg = 0;
+  const im = new Image(); im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); ready = true; };
+  im.src = src; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.viewport(0, 0, cv.width, cv.height);
+  return {
+    surge() { sg = 1; },
+    draw(t, amp) { if (!ready) return; sg = Math.max(0, sg - .035); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(U('uT'), t); gl.uniform1f(U('uAmp'), amp); gl.uniform1f(U('uSurge'), sg); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0); }
+  };
+}
+const FIG = [
+  makeFig($('figA'), 'img/girl.webp', { w: 553, h: 640, sh: [300, 190], hip: [290, 365], face: 1, hair: 1 }),
+  makeFig($('figB'), 'img/boy.webp', { w: 577, h: 640, sh: [290, 205], hip: [300, 375], face: -1, hair: 0 })
+];
 
 /* ---------- الحالة والمنطق ---------- */
 let power = [0, 0], team = {}, tally = {}, members = [[], []], left = LEN, over = false, last = performance.now(), roundTimer = 0;
@@ -131,9 +178,10 @@ function assign(e, want) {
 function add(e, amount, big) {
   const i = assign(e); if (i < 0) return; power[i] += amount; const k = e.uniqueId || e.nickname;
   tally[k] = tally[k] || { n: e.nickname || k, p: 0 }; tally[k].p += amount; render();
-  chip(i, e, '+' + amount); if (big) surge(i);
+  chip(i, e, '+' + amount); if (big) surge(i); if (amount >= 20) shake();
 }
-function surge(i) { const f = $(i ? 'figB' : 'figA'); f.classList.remove('surge'); void f.offsetWidth; f.classList.add('surge'); }
+function surge(i) { const f = $(i ? 'figB' : 'figA'); f.classList.remove('surge'); void f.offsetWidth; f.classList.add('surge'); FIG[i].surge(); }
+function shake() { const f = $('fr'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
 function render() {
   const t = power[0] + power[1], a = t ? power[0] / t : .5;
   target = 540 * Math.max(.33, Math.min(.67, a));
@@ -145,9 +193,10 @@ function finish() {
   $('rh').textContent = tie ? T('تعادل! 🤝', 'Draw! 🤝') : T('🏆 فاز فريق {n}', '🏆 {n} win!', { n: NAME[w] });
   $('rp').textContent = mvp ? T('أفضل داعم: ', 'MVP: ') + mvp.n : '';
   $('res').style.background = tie ? 'linear-gradient(135deg,#ff4fa0,#1fa0ff)' : w ? 'linear-gradient(180deg,#5fd0ff,#0a49d8)' : 'linear-gradient(180deg,#ff8cc6,#c81f78)'; $('res').classList.add('show');
+  if (!tie) { $(w ? 'figB' : 'figA').classList.add('win'); $(w ? 'figA' : 'figB').classList.add('lose'); }
   roundTimer = setTimeout(newRound, 8000);
 }
-function newRound() { clearTimeout(roundTimer); power = [0, 0]; team = {}; tally = {}; members = [[], []]; $('cA').replaceChildren(); $('cB').replaceChildren(); left = LEN; over = false; $('res').classList.remove('show'); names(); render(); }
+function newRound() { clearTimeout(roundTimer); $('figA').classList.remove('win', 'lose'); $('figB').classList.remove('win', 'lose'); power = [0, 0]; team = {}; tally = {}; members = [[], []]; $('cA').replaceChildren(); $('cB').replaceChildren(); left = LEN; over = false; $('res').classList.remove('show'); names(); render(); }
 function tick(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (!over && !paused) { left -= dt; if (left <= 0) { left = 0; finish(); } }
@@ -163,8 +212,10 @@ function tick(now) {
   fa.style.setProperty('--dx2', '16px'); fb.style.setProperty('--dx2', '-16px');
   fa.style.setProperty('--rot', '1.2deg'); fb.style.setProperty('--rot', '-1.2deg');
   fa.classList.toggle('down', adv < -.25); fb.classList.toggle('down', adv > .25);
+  if (now - lastDraw > 30) { lastDraw = now; const am = +S.limbs ? [1 + Math.max(0, adv) * .7 - Math.max(0, -adv) * .3, 1 + Math.max(0, -adv) * .7 - Math.max(0, adv) * .3] : [0, 0]; FIG[0].draw(now / 1000, am[0]); FIG[1].draw(now / 1000, am[1]); }
   requestAnimationFrame(tick);
 }
+let lastDraw = 0;
 ['figA', 'figB'].forEach(id => $(id).classList.add('push'));
 $('hint').textContent = T('اكتب 1 للبنات أو 2 للشباب · الهدايا قوة كبيرة', 'Type 1 for Girls or 2 for Boys · gifts are big power');
 applyView(); names(); render(); pos = target; requestAnimationFrame(tick);
@@ -201,6 +252,7 @@ function initAdmin() {
   <label>${T('فاصل ضغطة التعليق (ث)', 'Chat tap cooldown (s)')}<input type="number" id="sCd" min="0" step=".1" style="width:70px"></label>
   <label>${T('قوائم الداعمين', 'Supporter lists')}<input type="checkbox" id="sLists"></label>
   <label>${T('نص التعليمات السفلي', 'Bottom hint text')}<input type="checkbox" id="sHint"></label>
+  <label>${T('حركة الأيدي والأرجل', 'Arm & leg motion')}<input type="checkbox" id="sLimbs"></label>
   <p>${T('أسماء الفرق ومدة الجولة تُطبَّق بعد إعادة تحميل الصفحة.', 'Team names and round length apply after reloading the page.')}</p>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>
@@ -209,7 +261,7 @@ function initAdmin() {
   <textarea id="lnk2" readonly></textarea><div class="row"><button id="bCopy2">${T('نسخ رابط التثبيت', 'Copy install link')}</button></div>`;
   const g = id => P.querySelector('#' + id);
   const sync = () => {
-    g('sA').value = S.a; g('sB').value = S.b; g('sLen').value = S.len; g('sGift').value = S.gift; g('sCd').value = S.cd; g('sLists').checked = !!+S.lists; g('sHint').checked = !!+S.hint;
+    g('sA').value = S.a; g('sB').value = S.b; g('sLen').value = S.len; g('sGift').value = S.gift; g('sCd').value = S.cd; g('sLists').checked = !!+S.lists; g('sHint').checked = !!+S.hint; g('sLimbs').checked = !!+S.limbs;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); ps.delete('install');
     for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     const base = u.origin + u.pathname, qs = ps.toString();
@@ -220,7 +272,7 @@ function initAdmin() {
   g('sLen').onchange = e => { upd('len', Math.max(20, Math.min(600, +e.target.value || 60))); LEN = +S.len; };
   g('sGift').onchange = e => { upd('gift', Math.max(.1, +e.target.value || 1)); GIFT = +S.gift; };
   g('sCd').onchange = e => { upd('cd', Math.max(0, +e.target.value || 0)); CD = +S.cd * 1000; };
-  g('sLists').onchange = e => upd('lists', e.target.checked ? 1 : 0); g('sHint').onchange = e => upd('hint', e.target.checked ? 1 : 0);
+  g('sLists').onchange = e => upd('lists', e.target.checked ? 1 : 0); g('sHint').onchange = e => upd('hint', e.target.checked ? 1 : 0); g('sLimbs').onchange = e => upd('limbs', e.target.checked ? 1 : 0);
   g('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); };
   g('bEnd').onclick = () => { if (!over) { left = 0; } }; g('bNew').onclick = newRound;
   const fake = (name, team, gift) => { const e = { uniqueId: name.toLowerCase(), nickname: name }; if (over) return; assign(e, team); add(e, gift ? Math.max(1, Math.round(gift * GIFT)) : 1, gift >= 5); };
