@@ -2,14 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Girls vs Boys — GutPlay</title>
 <style>
   :root{--pk1:#ff8cc6;--pk2:#ff4fa0;--pk3:#c81f78;--bl1:#5fd0ff;--bl2:#1fa0ff;--bl3:#0a49d8}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Arial Black",Impact,"Segoe UI",system-ui,sans-serif}
-  body{display:grid;place-items:center}
-  #fr{position:relative;width:540px;height:var(--H,960px);transform:scale(var(--s,1));overflow:hidden;background:#12081e;color:#fff;flex:none}
+  html,body{margin:0;width:100%;height:100%;background:linear-gradient(90deg,#c71f7e 50%,#1491e0 50%);overflow:hidden;font-family:"Arial Black",Impact,"Segoe UI",system-ui,sans-serif}
+  #fr{position:fixed;left:0;top:0;width:540px;height:var(--H,960px);transform-origin:0 0;overflow:hidden;background:#12081e;color:#fff;direction:ltr}
   #fr>*,#hud>*{position:absolute}
   .zone{inset:0;background-repeat:no-repeat;background-size:auto var(--H)}
   #zA{background-image:url(img/bg-pink.jpg);background-position:left calc(var(--H)*-.12);background-color:#c71f7e}
@@ -50,9 +49,23 @@
   #res h2{margin:0;font-size:44px;line-height:1.1;text-shadow:0 3px 0 #0004}
   #res p{margin:10px 0 0;font-size:22px}
   #hint{left:0;right:0;bottom:calc(var(--H)*.17);text-align:center;font-size:17px;opacity:.92;text-shadow:0 2px 0 #0006;padding:0 16px}
+  #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
+  .admin #gear{display:block}.admin.bc #gear{transition:opacity .5s}.admin.bc #gear.dim{opacity:.2}
+  #panel{position:fixed;z-index:29;right:0;top:0;bottom:0;width:min(360px,100vw);background:#0d0818f2;border-inline-start:2px solid #ffd54a66;color:#fff;font:700 14px Tajawal,system-ui,sans-serif;padding:64px 14px 20px;overflow:auto;display:none;backdrop-filter:blur(6px);direction:ltr}
+  #panel.open{display:block}
+  #panel h3{margin:16px 0 8px;font-size:15px;color:#ffd54a;border-bottom:1px solid #ffffff22;padding-bottom:4px}
+  #panel label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+  #panel input[type=text],#panel input[type=number],#panel select{background:#1c1330;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:6px 8px;font:inherit;max-width:150px}
+  #panel .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  #panel button{flex:1;min-width:90px;background:linear-gradient(135deg,#fe2c55,#7b2cff);color:#fff;border:0;border-radius:10px;padding:9px 8px;font:800 13px Tajawal,system-ui,sans-serif;cursor:pointer}
+  #panel button.alt{background:#2a2142;border:1px solid #ffffff33}
+  #panel .stat{display:flex;justify-content:space-between;color:#cbb;margin:4px 0}
+  #panel textarea{width:100%;height:70px;background:#1c1330;color:#9fe;border:1px solid #ffffff33;border-radius:8px;font:12px monospace;direction:ltr}
+  #panel p{color:#a99;font-size:12px;margin:4px 0}
 </style>
 </head>
 <body>
+<button id="gear" title="Admin">⚙</button><div id="panel"></div>
 <div id="fr">
   <div class="zone" id="zA"></div><div class="zone" id="zB"></div>
     <div id="line"></div>
@@ -72,21 +85,28 @@
 <script>
 /* ?a=Girls&b=Boys  &len=60 (ثواني الجولة)  &gift=1 (قوة كل ماسة)  &lang=xx  — ?demo=1 للتجربة */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
-const NAME = [(Q.get('a') || T('البنات', 'Girls')).slice(0, 12), (Q.get('b') || T('الشباب', 'Boys')).slice(0, 12)];
-const LEN = Math.max(20, Number(Q.get('len')) || 60), GIFT = Math.max(.1, Number(Q.get('gift')) || 1);
-/* الشاشة كاملة بلا أشرطة سوداء: الارتفاع يتبع نسبة الجوال، والمحتوى المهم داخل الثلثين الأوسطين (تيك توك يغطي أعلى الشاشة وأسفلها) */
+let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
+const DEF = { a: '', b: '', len: 60, gift: 1, cd: 1.2, lists: 1, hint: 1 };
+const S = Object.assign({}, DEF);
+try { Object.assign(S, JSON.parse(localStorage.getItem('gvb-ps') || '{}')); } catch (e) {}
+for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
+const save = () => { try { localStorage.setItem('gvb-ps', JSON.stringify(S)); } catch (e) {} };
+const NAME = [(S.a || T('البنات', 'Girls')).slice(0, 12), (S.b || T('الشباب', 'Boys')).slice(0, 12)];
+let LEN = Math.max(20, +S.len || 60), GIFT = Math.max(.1, +S.gift || 1), CD = Math.max(0, +S.cd) * 1000, paused = false;
+function applyView() { $('cA').style.display = $('cB').style.display = +S.lists ? '' : 'none'; $('hint').style.display = +S.hint ? '' : 'none'; }
+/* الشاشة كاملة بلا أشرطة: على الجوال العرض ثابت 540 والارتفاع يتبع الشاشة، والمحتوى المهم في الثلثين الأوسطين (تيك توك يغطي أعلى الشاشة وأسفلها) */
 let H = 960;
 function layout() {
-  const r = innerHeight / innerWidth; H = Math.round(Math.min(1170, Math.max(960, 540 * r)));
+  const W = innerWidth, Hh = innerHeight; let sc2, x = 0, y = 0;
+  if (Hh / W >= 1.5) { sc2 = W / 540; H = Math.min(1400, Math.round(Hh / sc2)); y = (Hh - H * sc2) / 2; }
+  else { H = 960; sc2 = Hh / 960; x = (W - 540 * sc2) / 2; }
   const f = $('fr').style; f.setProperty('--H', H + 'px'); f.setProperty('--T', Math.round(H * .14) + 'px'); f.setProperty('--FH', Math.round(Math.min(310, H * .27)) + 'px');
+  f.transform = `translate(${x}px,${y}px) scale(${sc2})`;
 }
 layout(); addEventListener('resize', layout);
-TikPlay.fit($('fr'), 540, 960, 2);
-// fit يحسب مقياس الإطار بالعرض أولاً: نجبره على تغطية الشاشة كاملة
-(function () { const f = () => $('fr').style.setProperty('--s', Math.min(innerWidth / 540, innerHeight / H)); addEventListener('resize', f); f(); })();
 
 /* ---------- الحالة والمنطق ---------- */
-let power = [0, 0], team = {}, tally = {}, members = [[], []], left = LEN, over = false, last = performance.now();
+let power = [0, 0], team = {}, tally = {}, members = [[], []], left = LEN, over = false, last = performance.now(), roundTimer = 0;
 let pos = 270, target = 270, lastTap = {};
 const sc = [0, 0];
 function names() { $('nA').textContent = NAME[0]; $('nB').textContent = NAME[1]; $('sA').textContent = members[0].length; $('sB').textContent = members[1].length; }
@@ -125,11 +145,12 @@ function finish() {
   $('rh').textContent = tie ? T('تعادل! 🤝', 'Draw! 🤝') : T('🏆 فاز فريق {n}', '🏆 {n} win!', { n: NAME[w] });
   $('rp').textContent = mvp ? T('أفضل داعم: ', 'MVP: ') + mvp.n : '';
   $('res').style.background = tie ? 'linear-gradient(135deg,#ff4fa0,#1fa0ff)' : w ? 'linear-gradient(180deg,#5fd0ff,#0a49d8)' : 'linear-gradient(180deg,#ff8cc6,#c81f78)'; $('res').classList.add('show');
-  setTimeout(() => { power = [0, 0]; team = {}; tally = {}; members = [[], []]; $('cA').replaceChildren(); $('cB').replaceChildren(); left = LEN; over = false; $('res').classList.remove('show'); names(); render(); }, 8000);
+  roundTimer = setTimeout(newRound, 8000);
 }
+function newRound() { clearTimeout(roundTimer); power = [0, 0]; team = {}; tally = {}; members = [[], []]; $('cA').replaceChildren(); $('cB').replaceChildren(); left = LEN; over = false; $('res').classList.remove('show'); names(); render(); }
 function tick(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (!over) { left -= dt; if (left <= 0) { left = 0; finish(); } }
+  if (!over && !paused) { left -= dt; if (left <= 0) { left = 0; finish(); } }
   $('clock').textContent = '⏱ ' + Math.ceil(left);
   pos += (target - pos) * Math.min(1, dt * 5);
   const adv = (pos - 270) / 270;                                   // موجب = البنات متقدمات
@@ -146,18 +167,81 @@ function tick(now) {
 }
 ['figA', 'figB'].forEach(id => $(id).classList.add('push'));
 $('hint').textContent = T('اكتب 1 للبنات أو 2 للشباب · الهدايا قوة كبيرة', 'Type 1 for Girls or 2 for Boys · gifts are big power');
-names(); render(); pos = target; requestAnimationFrame(tick);
+applyView(); names(); render(); pos = target; requestAnimationFrame(tick);
 TikPlay.start({
   chat: e => {
     if (over) return; const c = String(e.comment || '').trim().toLowerCase(), k = e.uniqueId || e.nickname, now = Date.now();
     const a0 = NAME[0].toLowerCase(), b0 = NAME[1].toLowerCase();
     const want = (c === '1' || c === a0 || c === 'girls' || c === 'girl' || c === 'بنات' || c === 'بنت') ? 0 : (c === '2' || c === b0 || c === 'boys' || c === 'boy' || c === 'شباب' || c === 'ولد') ? 1 : undefined;
     if (want !== undefined) assign(e, want);
-    if (now - (lastTap[k] || 0) < 1200) return; lastTap[k] = now; add(e, 1, false);
+    if (now - (lastTap[k] || 0) < CD) return; lastTap[k] = now; add(e, 1, false);
   },
   gift: e => { if (!over) { const p = Math.max(1, Math.round((Number(e.diamondCount) || 1) * (Number(e.repeatCount) || 1) * GIFT)); add(e, p, p >= 5); } },
   status: t => { $('hint').textContent = t; }
 });
+
+/* ---------- لوحة الإدارة (للمشرف فقط: ?mode=admin، أو تلقائياً لحساب المشرف المسجّل) ---------- */
+function initAdmin() {
+  const P = $('panel'), NM = ['Mohammad', 'Rania_22', 'Nour', 'Omar', 'Lina', 'Yazan', 'Sara', 'Khaled'];
+  P.innerHTML = `
+  <h3>🎮 ${T('التحكم', 'Control')}</h3>
+  <div class="stat"><span>${T('الوقت المتبقي', 'Time left')}</span><b id="stT">0</b></div>
+  <div class="stat"><span>${NAME[0]}</span><b id="stA">0</b></div><div class="stat"><span>${NAME[1]}</span><b id="stB">0</b></div>
+  <div class="row"><button id="bPause">${T('إيقاف مؤقت', 'Pause')}</button><button class="alt" id="bEnd">${T('إنهاء الجولة', 'End round')}</button><button class="alt" id="bNew">${T('جولة جديدة', 'New round')}</button></div>
+  <h3>🧪 ${T('تجربة', 'Test')}</h3>
+  <label>${T('الاسم', 'Name')}<input type="text" id="tName" value="Mohammad"></label>
+  <label>${T('الفريق', 'Team')}<select id="tTeam"><option value="0">${NAME[0]}</option><option value="1">${NAME[1]}</option></select></label>
+  <label>${T('ماسات الهدية', 'Gift diamonds')}<input type="number" id="tD" min="1" value="5" style="width:70px"></label>
+  <div class="row"><button id="bVote">${T('تصويت', 'Vote')}</button><button id="bGift">${T('هدية', 'Gift')}</button><button class="alt" id="bRand">${T('٨ عشوائية', '8 random')}</button></div>
+  <h3>⚙ ${T('إعدادات اللعبة', 'Game settings')}</h3>
+  <label>${T('اسم الفريق الأول', 'Team 1 name')}<input type="text" id="sA" maxlength="12"></label>
+  <label>${T('اسم الفريق الثاني', 'Team 2 name')}<input type="text" id="sB" maxlength="12"></label>
+  <label>${T('مدة الجولة (ث)', 'Round length (s)')}<input type="number" id="sLen" min="20" max="600" style="width:70px"></label>
+  <label>${T('قوة الهدايا ×', 'Gift power ×')}<input type="number" id="sGift" min=".1" step=".1" style="width:70px"></label>
+  <label>${T('فاصل ضغطة التعليق (ث)', 'Chat tap cooldown (s)')}<input type="number" id="sCd" min="0" step=".1" style="width:70px"></label>
+  <label>${T('قوائم الداعمين', 'Supporter lists')}<input type="checkbox" id="sLists"></label>
+  <label>${T('نص التعليمات السفلي', 'Bottom hint text')}<input type="checkbox" id="sHint"></label>
+  <p>${T('أسماء الفرق ومدة الجولة تُطبَّق بعد إعادة تحميل الصفحة.', 'Team names and round length apply after reloading the page.')}</p>
+  <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
+  <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>
+  <h3>📲 ${T('تثبيت كتطبيق', 'Install as app')}</h3>
+  <p>${T('افتح هذا الرابط من الجوال في Chrome ثم اضغط «ثبّت التطبيق». بعدها شغّل اللعبة من أيقونتها بملء الشاشة بدون شريط المتصفح.', 'Open this link on your phone in Chrome and tap “Install app”. Then launch the game from its icon, full screen with no browser bar.')}</p>
+  <textarea id="lnk2" readonly></textarea><div class="row"><button id="bCopy2">${T('نسخ رابط التثبيت', 'Copy install link')}</button></div>`;
+  const g = id => P.querySelector('#' + id);
+  const sync = () => {
+    g('sA').value = S.a; g('sB').value = S.b; g('sLen').value = S.len; g('sGift').value = S.gift; g('sCd').value = S.cd; g('sLists').checked = !!+S.lists; g('sHint').checked = !!+S.hint;
+    const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); ps.delete('install');
+    for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
+    const base = u.origin + u.pathname, qs = ps.toString();
+    g('lnk').value = base + (qs ? '?' + qs : ''); g('lnk2').value = base + '?' + (qs ? qs + '&' : '') + 'install=1';
+  };
+  const upd = (k, v) => { S[k] = v; save(); sync(); applyView(); };
+  g('sA').onchange = e => upd('a', e.target.value.trim().slice(0, 12)); g('sB').onchange = e => upd('b', e.target.value.trim().slice(0, 12));
+  g('sLen').onchange = e => { upd('len', Math.max(20, Math.min(600, +e.target.value || 60))); LEN = +S.len; };
+  g('sGift').onchange = e => { upd('gift', Math.max(.1, +e.target.value || 1)); GIFT = +S.gift; };
+  g('sCd').onchange = e => { upd('cd', Math.max(0, +e.target.value || 0)); CD = +S.cd * 1000; };
+  g('sLists').onchange = e => upd('lists', e.target.checked ? 1 : 0); g('sHint').onchange = e => upd('hint', e.target.checked ? 1 : 0);
+  g('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); };
+  g('bEnd').onclick = () => { if (!over) { left = 0; } }; g('bNew').onclick = newRound;
+  const fake = (name, team, gift) => { const e = { uniqueId: name.toLowerCase(), nickname: name }; if (over) return; assign(e, team); add(e, gift ? Math.max(1, Math.round(gift * GIFT)) : 1, gift >= 5); };
+  g('bVote').onclick = () => fake(g('tName').value.trim() || 'GutPlay', +g('tTeam').value, 0);
+  g('bGift').onclick = () => fake(g('tName').value.trim() || 'GutPlay', +g('tTeam').value, Math.max(1, +g('tD').value || 1));
+  g('bRand').onclick = () => { for (let i = 0; i < 8; i++) { const n = NM[Math.random() * NM.length | 0]; fake(n, Math.random() < .5 ? 0 : 1, Math.random() < .35 ? 1 + (Math.random() * 20 | 0) : 0); } };
+  const cp = (b, id, label) => g(b).onclick = e => { g(id).select(); try { navigator.clipboard.writeText(g(id).value); } catch (x) { document.execCommand('copy'); } e.target.textContent = T('تم النسخ ✓', 'Copied ✓'); setTimeout(() => e.target.textContent = label, 1500); };
+  cp('bCopy', 'lnk', T('نسخ الرابط', 'Copy link')); cp('bCopy2', 'lnk2', T('نسخ رابط التثبيت', 'Copy install link'));
+  setInterval(() => { g('stT').textContent = Math.ceil(left) + 's'; g('stA').textContent = Math.round(power[0]) + ' · ' + members[0].length; g('stB').textContent = Math.round(power[1]) + ' · ' + members[1].length; }, 500);
+  $('gear').onclick = () => P.classList.toggle('open'); sync();
+}
+if (ADMIN) { document.body.classList.add('admin'); initAdmin(); }
+else {   // المشرف المسجّل يظهر له الزر ⚙ تلقائياً، حتى على رابط البث (يخفت بعد 6 ثوانٍ ويرجع بلمسة)
+  fetch('/auth/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (j && j.user && j.user.isAdmin) {
+      ADMIN = true; document.body.classList.add('admin');
+      if (Q.get('u')) { const gr = $('gear'); let tm; const wake = () => { gr.classList.remove('dim'); clearTimeout(tm); tm = setTimeout(() => gr.classList.add('dim'), 6000); }; document.body.classList.add('bc'); wake(); addEventListener('pointerdown', wake, true); }
+      initAdmin();
+    }
+  }).catch(() => {});
+}
 </script>
 </body>
 </html>
