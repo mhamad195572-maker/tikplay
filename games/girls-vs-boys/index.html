@@ -53,6 +53,11 @@
   #res h2{margin:0;font-size:44px;line-height:1.1;text-shadow:0 3px 0 #0004}
   #res p{margin:10px 0 0;font-size:22px}
   #hint{left:0;right:0;bottom:calc(var(--H)*.17);text-align:center;font-size:17px;opacity:.92;text-shadow:0 2px 0 #0006;padding:0 16px}
+  #fx{position:absolute;left:0;top:0;width:540px;height:var(--H);pointer-events:none;z-index:6}
+  #line.pulse{animation:lp .35s ease-out}
+  @keyframes lp{0%{filter:brightness(2.2) drop-shadow(0 0 16px #fff)}100%{filter:none}}
+  #zA{animation:dA 16s ease-in-out infinite alternate}#zB{animation:dB 19s ease-in-out infinite alternate}
+  @keyframes dA{from{background-position-x:0%}to{background-position-x:9%}}@keyframes dB{from{background-position-x:100%}to{background-position-x:91%}}
   #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
   .admin #gear{display:block}.admin.bc #gear{transition:opacity .5s}.admin.bc #gear.dim{opacity:.2}
   #panel{position:fixed;z-index:29;right:0;top:0;bottom:0;width:min(360px,100vw);background:#0d0818f2;border-inline-start:2px solid #ffd54a66;color:#fff;font:700 14px Tajawal,system-ui,sans-serif;padding:64px 14px 20px;overflow:auto;display:none;backdrop-filter:blur(6px);direction:ltr}
@@ -72,7 +77,7 @@
 <button id="gear" title="Admin">⚙</button><div id="panel"></div>
 <div id="fr">
   <div class="zone" id="zA"></div><div class="zone" id="zB"></div>
-    <div id="line"></div>
+    <div id="line"></div><canvas id="fx" width="540" height="960"></canvas>
   <div class="wrap" id="wA"><canvas class="fig" id="figA" width="613" height="700"></canvas></div><div class="wrap" id="wB"><canvas class="fig" id="figB" width="637" height="700"></canvas></div>
   <div id="hud">
     <div class="tb" id="tA"><span id="nA"></span><b id="sA">0</b></div>
@@ -144,7 +149,7 @@ function makeFig(cv, src, cfg) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); ready = true; };
   im.src = src; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.viewport(0, 0, cv.width, cv.height);
   return {
-    surge() { sg = 1; },
+    surge(v) { sg = Math.max(sg, v || 1); },
     draw(t, amp) { if (!ready) return; sg = Math.max(0, sg - .035); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(U('uT'), t); gl.uniform1f(U('uAmp'), amp); gl.uniform1f(U('uSurge'), sg); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0); }
   };
 }
@@ -179,9 +184,30 @@ function assign(e, want) {
 function add(e, amount, big) {
   const i = assign(e); if (i < 0) return; power[i] += amount; const k = e.uniqueId || e.nickname;
   tally[k] = tally[k] || { n: e.nickname || k, p: 0 }; tally[k].p += amount; render();
-  chip(i, e, '+' + amount); if (big) surge(i); if (amount >= 20) shake();
+  chip(i, e, '+' + amount); if (big) surge(i); else FIG[i].surge(.55); burst(i, big ? 26 : 7, big ? 1.6 : 1); if (amount >= 20) shake();
 }
-function surge(i) { const f = $(i ? 'figB' : 'figA'); f.classList.remove('surge'); void f.offsetWidth; f.classList.add('surge'); FIG[i].surge(); }
+function surge(i) { const f = $(i ? 'figB' : 'figA'); f.classList.remove('surge'); void f.offsetWidth; f.classList.add('surge'); FIG[i].surge(1); }
+/* شرارات عند خط الصدام: كل تعليق أو هدية تدفع شخصية فريقها وتطلق شرراً وتنبض الخط */
+const P = [], fxc = $('fx'), fxx = fxc.getContext('2d'); let fxOn = false;
+function burst(i, n, power) {
+  const y0 = H * (.5 + Math.random() * .12), x0 = pos + 46 * (1 - 2 * y0 / H);
+  for (let k = 0; k < n; k++) { const a = (Math.random() - .5) * 2.4 + (i ? Math.PI : 0), v = 2 + Math.random() * 5 * power; P.push({ x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, l: 1, r: 1.5 + Math.random() * 2.5 * power, c: i ? '120,200,255' : '255,120,190' }); }
+  if (power > 1.2) P.push({ x: x0, y: y0, ring: 1, l: 1, c: i ? '120,200,255' : '255,120,190' });
+  const ln = $('line'); ln.classList.remove('pulse'); void ln.offsetWidth; ln.classList.add('pulse');
+  if (!fxOn) { fxOn = true; requestAnimationFrame(fxTick); }
+}
+function fxTick() {
+  if (fxc.height !== H) fxc.height = H;
+  fxx.clearRect(0, 0, 540, H); fxx.globalCompositeOperation = 'lighter';
+  for (let k = P.length - 1; k >= 0; k--) {
+    const q = P[k]; q.l -= q.ring ? .04 : .03;
+    if (q.l <= 0) { P.splice(k, 1); continue; }
+    if (q.ring) { fxx.strokeStyle = `rgba(${q.c},${q.l})`; fxx.lineWidth = 5 * q.l; fxx.beginPath(); fxx.arc(q.x, q.y, (1 - q.l) * 150, 0, 7); fxx.stroke(); continue; }
+    q.x += q.vx; q.y += q.vy; q.vy += .12;
+    fxx.fillStyle = `rgba(${q.c},${q.l})`; fxx.beginPath(); fxx.arc(q.x, q.y, q.r * q.l + .5, 0, 7); fxx.fill();
+  }
+  if (P.length) requestAnimationFrame(fxTick); else { fxOn = false; fxx.clearRect(0, 0, 540, H); }
+}
 function shake() { const f = $('fr'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
 function render() {
   const t = power[0] + power[1], a = t ? power[0] / t : .5;
@@ -219,7 +245,7 @@ function tick(now) {
 }
 let lastDraw = 0;
 ['figA', 'figB'].forEach(id => $(id).classList.add('push'));
-$('hint').textContent = T('اكتب 1 للبنات أو 2 للشباب · الهدايا قوة كبيرة', 'Type 1 for Girls or 2 for Boys · gifts are big power');
+$('hint').textContent = T('اكتب 1 للبنات أو 2 للشباب', 'Type 1 for Girls or 2 for Boys');
 applyView(); names(); render(); pos = target; requestAnimationFrame(tick);
 TikPlay.start({
   chat: e => {
