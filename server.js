@@ -80,6 +80,10 @@ function avatar(user) {
 function emit(room, event) {
   if (room.paused && event.type !== 'stream-end') return;
   const enriched = { ...event, room: room.user, at: Date.now() };
+  if (event.type === 'chat' || event.type === 'gift') {   // جسر Roblox: آخر أحداث اللعب (تعليقات وهدايا) للسحب عبر /api/rbx/poll
+    room.seq = (room.seq || 0) + 1; (room.buf ||= []).push({ id: room.seq, type: event.type, uid: String(event.uniqueId || event.userId || ''), nick: String(event.nickname || event.uniqueId || '').slice(0, 30), comment: String(event.comment || '').slice(0, 80), gift: String(event.giftName || '').slice(0, 30), diamonds: Number(event.diamondCount) || 0, count: Number(event.repeatCount) || 1, at: enriched.at });
+    if (room.buf.length > 300) room.buf.splice(0, room.buf.length - 300);
+  }
   stats.events++; prefetchAvatar(enriched);
   broadcast(enriched, room.user);
   runRules(enriched);
@@ -234,6 +238,15 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     const adminOnly = () => safeJson(res, 403, { error: 'للمشرف فقط' });
     const roomParam = () => roomOf(who, url.searchParams.get('user') || DEFAULT_USER);
+    if (req.method === 'GET' && url.pathname === '/api/rbx/poll') {
+      const user = roomParam();
+      if (!validUsername(user)) return safeJson(res, 400, { error: 'اسم حساب غير صالح' });
+      if (!canRoom(who, user)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' });
+      if (!allowRate(req, 'rbx-poll', 240)) return safeJson(res, 429, { error: 'طلبات كثيرة' });
+      if (!rooms.has(user) && rooms.size >= MAX_ROOMS) return safeJson(res, 429, { error: 'وصل الخادم إلى الحد الأقصى للغرف' });
+      const room = rooms.get(user) || startRoom(user), since = Number(url.searchParams.get('since')) || 0;
+      return safeJson(res, 200, { ok: true, last: room.seq || 0, paused: !!room.paused, connected: !room.state.ended, events: room.paused ? [] : (room.buf || []).filter(e => e.id > since).slice(-100) });
+    }
     if (req.method === 'GET' && url.pathname === '/api/state') { if (!who.admin) return adminOnly(); return safeJson(res, 200, { fake: FAKE, rooms: [...rooms.values()].map(r => ({ user: r.user, clients: r.clients, ...r.state })), rules, stats }); }
     if (req.method === 'GET' && url.pathname === '/api/rules') { if (!who.admin) return adminOnly(); return safeJson(res, 200, rules); }
     if (req.method === 'GET' && url.pathname === '/api/leaderboard') { const user = roomParam(); if (!canRoom(who, user)) return safeJson(res, 403, { error: 'غرفة غير مسموحة' }); const rows = Object.values(scores[user] || {}).sort((a,b) => b.points-a.points).slice(0,50); return safeJson(res, 200, { room: user, leaderboard: rows }); }
