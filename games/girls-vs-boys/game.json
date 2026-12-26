@@ -3,13 +3,24 @@
   "status": "live",
   "category": "versus",
   "emoji": "💥",
-  "colors": ["#ff5fa8", "#1fa8ff"],
+  "colors": [
+    "#ff5fa8",
+    "#1fa8ff"
+  ],
   "new": true,
-  "title": { "ar": "بنات ضد شباب", "en": "Girls vs Boys" },
+  "title": {
+    "ar": "بنات ضد شباب",
+    "en": "Girls vs Boys"
+  },
   "desc": {
     "ar": "فريقان يتصارعان على كرة الطاقة: وردي ضد أزرق. التعليقات قوة صغيرة والهدايا قوة كبيرة لفريق صاحبها، وجولات مع إعلان الفائز وأفضل داعم.",
     "en": "Two teams shove an energy orb across the screen: pink vs electric blue. Comments add a little power, gifts add a lot for the sender's team. Timed rounds with a winner and MVP."
   },
-  "tags": ["chat", "gifts", "rounds"],
-  "addedAt": "2026-12-24"
+  "tags": [
+    "chat",
+    "gifts",
+    "rounds"
+  ],
+  "addedAt": "2026-12-24",
+  "order": 2
 }
