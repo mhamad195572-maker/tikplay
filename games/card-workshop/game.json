@@ -1,0 +1,26 @@
+{
+  "id": "card-workshop",
+  "status": "live",
+  "category": "idle",
+  "emoji": "🃏",
+  "colors": [
+    "#a21caf",
+    "#f5b301"
+  ],
+  "new": true,
+  "title": {
+    "ar": "ورشة الجدّ: بطاقات",
+    "en": "Grandpa's Card Workshop"
+  },
+  "desc": {
+    "ar": "جدّ ظريف بيطبع بطاقة لكل داعم أو مشارك: صورته واسمه على كرت، والكرت يرفعه الجدّ بحركة فرح ثم ينضم إلى صف آخر البطاقات. للهدايا الأكبر بطاقات أرفع ولمعان واحتفال.",
+    "en": "A cheerful grandpa prints a card for every supporter or guest: their photo and name on a trading card that he holds up, then files in the recent-cards column. Bigger gifts earn rarer cards with shine and a celebration."
+  },
+  "tags": [
+    "gifts",
+    "chat",
+    "avatars"
+  ],
+  "addedAt": "2026-12-28",
+  "order": 3
+}
