@@ -21,10 +21,16 @@
   .av{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;font-size:calc(var(--s)*70px);font-weight:900;color:#fff}
   .pt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;max-width:calc(var(--s)*176px)}
   .pn{display:inline-block;white-space:nowrap;font:900 italic calc(var(--s)*50px)/1.05 Impact,"Arial Black",Tajawal,system-ui,sans-serif;color:var(--c);-webkit-text-stroke:calc(var(--s)*10px) #151515;paint-order:stroke fill;text-shadow:calc(var(--s)*4px) calc(var(--s)*5px) 0 #0008;transform-origin:50% 50%;letter-spacing:.5px}
-  .ps{font:900 calc(var(--s)*24px)/1.1 Tajawal,system-ui,sans-serif;text-shadow:0 2px 0 #000a,0 0 6px #000;white-space:nowrap}
+  .ps{font:900 calc(var(--s)*21px)/1.1 Tajawal,system-ui,sans-serif;text-shadow:0 2px 0 #000a,0 0 6px #000;white-space:nowrap}
   .dr{position:absolute;width:calc(var(--s)*7px);border-radius:0 0 calc(var(--s)*4px) calc(var(--s)*4px);background:var(--c);transform-origin:50% 0;animation:drip 1.4s ease-in both}
   @keyframes drip{from{transform:scaleY(0)}to{transform:scaleY(1)}}
   #pnt{position:absolute;pointer-events:none}
+  #cans{position:absolute;pointer-events:none;left:0;top:0}
+  .cn{position:absolute;width:calc(var(--s)*30px);height:calc(var(--s)*58px);border-radius:calc(var(--s)*8px) calc(var(--s)*8px) calc(var(--s)*5px) calc(var(--s)*5px);background:linear-gradient(90deg,#0004,#fff4 35%,#0000 60%,#0005),var(--c);border:calc(var(--s)*2px) solid #1b1b1b;transition:transform .18s;transform-origin:50% 100%}
+  .cn:before{content:"";position:absolute;left:22%;top:calc(var(--s)*-12px);width:56%;height:calc(var(--s)*12px);background:#e9e9ef;border:calc(var(--s)*2px) solid #1b1b1b;border-radius:calc(var(--s)*4px) calc(var(--s)*4px) 0 0}
+  .cn.on{transform:translateY(calc(var(--s)*-16px)) scale(1.2);filter:drop-shadow(0 0 calc(var(--s)*8px) var(--c))}
+  .dc{position:absolute;font-size:calc(var(--s)*36px);line-height:1;filter:drop-shadow(0 0 0 #151515) drop-shadow(calc(var(--s)*2px) calc(var(--s)*2px) 0 #151515) drop-shadow(calc(var(--s)*-2px) 0 0 #151515);pointer-events:none}
+  .vip{display:inline-block;margin-inline-start:calc(var(--s)*6px);padding:calc(var(--s)*1px) calc(var(--s)*9px);border-radius:calc(var(--s)*8px);background:linear-gradient(#ffe27a,#f2a900);color:#3a2500;border:calc(var(--s)*3px) solid #151515;font:900 italic calc(var(--s)*26px)/1.1 Impact,"Arial Black",sans-serif;transform:rotate(-6deg)}
   #under{position:absolute;left:0;width:100%;border:0;background:#0b0616;display:none}
   #hint{position:absolute;left:0;right:0;text-align:center;font:800 24px Tajawal,system-ui,sans-serif;text-shadow:0 2px 0 #000a,0 0 8px #000;padding:0 14px;pointer-events:none}
   #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
@@ -48,7 +54,7 @@
   <canvas id="bgc"></canvas>
   <div id="rail"></div><div id="ties"></div>
   <div id="belt"></div>
-  <canvas id="pnt"></canvas><img id="pnt2" src="img/painter.png" alt="" style="display:none;position:absolute;pointer-events:none">
+  <canvas id="pnt"></canvas><div id="cans"></div><img id="pnt2" src="img/painter.png" alt="" style="display:none;position:absolute;pointer-events:none">
   <iframe id="under" allow="autoplay"></iframe>
   <canvas id="fx"></canvas>
   <div id="hint"></div>
@@ -158,26 +164,30 @@ function frameFx() {
   fx.globalAlpha = 1;
 }
 /* ---------- الرسّام: شبكة WebGL تحرّك الصورة (تمايل الجسم، الشعر، اليد الحاملة للبخّاخ، ارتجاج أثناء البخّ) ---------- */
-const PS = { sp: 0, on: 0 };
-function disp(x, y, t, sp) {                                           // نفس معادلة الـ shader (للحصول على موضع رأس البخّاخ)
+const PS = { sp: 0, on: 0, ax: 0, ay: 0, tx: 0, ty: 0, col: COLORS[0] };
+function disp(x, y, t, sp, ax = 0, ay = 0) {                                           // نفس معادلة الـ shader (للحصول على موضع رأس البخّاخ)
   const sm = v => v * v * (3 - 2 * v); let b = Math.max(0, Math.min(1, (690 - y) / 520)); b = sm(b);
   let dx = Math.sin(t * 1.5) * 7 * b + Math.sin(t * 2.3 + 1) * 2 * b, dy = -Math.abs(Math.sin(t * 1.5)) * 3 * b;
   const g = (cx, cy, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r)), arm = g(360, 280, 95), hd = g(240, 110, 80), hr = g(90, 170, 75);
   dx += Math.sin(t * 2.9) * 4 * arm * (1 - sp) + Math.sin(t * 43) * 5 * arm * sp; dy += Math.cos(t * 3.3) * 3 * arm * (1 - sp) + Math.sin(t * 37) * 4 * arm * sp - 14 * arm * sp;
+  const aw = g(385, 255, 150); dx += ax * aw + ax * .22 * b; dy += ay * aw + ay * .12 * b;
   dx += Math.sin(t * 2.1 + 2) * 3 * hd + Math.sin(t * 2.6 + 1) * 9 * hr * (1 + sp); dy += Math.sin(t * 3.1) * 3 * hr;
   return [x + dx, y + dy];
 }
-const VS = `attribute vec2 aP; uniform float uT,uSp; varying vec2 vU;
+const VS = `attribute vec2 aP; uniform float uT,uSp; uniform vec2 uA; varying vec2 vU;
 float g(vec2 p,vec2 c,float r){vec2 d=p-c;return exp(-dot(d,d)/(2.*r*r));}
 void main(){vec2 p=aP; float b=clamp((690.-p.y)/520.,0.,1.); b=b*b*(3.-2.*b);
  float dx=sin(uT*1.5)*7.*b+sin(uT*2.3+1.)*2.*b, dy=-abs(sin(uT*1.5))*3.*b;
  float arm=g(p,vec2(360.,280.),95.),hd=g(p,vec2(240.,110.),80.),hr=g(p,vec2(90.,170.),75.);
  dx+=sin(uT*2.9)*4.*arm*(1.-uSp)+sin(uT*43.)*5.*arm*uSp; dy+=cos(uT*3.3)*3.*arm*(1.-uSp)+sin(uT*37.)*4.*arm*uSp-14.*arm*uSp;
  dx+=sin(uT*2.1+2.)*3.*hd+sin(uT*2.6+1.)*9.*hr*(1.+uSp); dy+=sin(uT*3.1)*3.*hr;
+ float aw=g(p,vec2(385.,255.),150.); dx+=uA.x*aw+uA.x*.22*b; dy+=uA.y*aw+uA.y*.12*b;
  p+=vec2(dx,dy); vU=aP/vec2(444.,847.);
  gl_Position=vec4((p.x+${PADX}.)/${444 + 2 * PADX}.*2.-1.,1.-(p.y+${PADY}.)/${847 + 2 * PADY}.*2.,0.,1.);}`;
-const FS = `precision mediump float; uniform sampler2D uTex; varying vec2 vU;
-void main(){ if(vU.x<0.||vU.x>1.||vU.y<0.||vU.y>1.){gl_FragColor=vec4(0.);return;} gl_FragColor=texture2D(uTex,vU);}`;
+const FS = `precision mediump float; uniform sampler2D uTex; uniform vec3 uCol; varying vec2 vU;
+void main(){ if(vU.x<0.||vU.x>1.||vU.y<0.||vU.y>1.){gl_FragColor=vec4(0.);return;} vec4 c=texture2D(uTex,vU); vec2 q=(vU*vec2(444.,847.)-vec2(402.,258.))/vec2(36.,70.);
+ float m=(1.-smoothstep(.8,1.,dot(q,q)))*(1.-smoothstep(.1,.25,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))));
+ float l=dot(c.rgb,vec3(.3,.59,.11)); c.rgb=mix(c.rgb,uCol*(.35+.9*l)*c.a,m*.85); gl_FragColor=c;}`;
 function initPainter() {
   try { GL = pnt.getContext('webgl', { premultipliedAlpha: true, alpha: true }); } catch (e) { GL = null; }
   if (!GL) { pnt.style.display = 'none'; pnt2.style.display = 'block'; return; }
@@ -190,7 +200,7 @@ function initPainter() {
   const vb = GL.createBuffer(); GL.bindBuffer(GL.ARRAY_BUFFER, vb); GL.bufferData(GL.ARRAY_BUFFER, new Float32Array(pos), GL.STATIC_DRAW);
   const ib = GL.createBuffer(); GL.bindBuffer(GL.ELEMENT_ARRAY_BUFFER, ib); GL.bufferData(GL.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), GL.STATIC_DRAW);
   const la = GL.getAttribLocation(pr, 'aP'); GL.enableVertexAttribArray(la); GL.vertexAttribPointer(la, 2, GL.FLOAT, false, 0, 0);
-  PS.uT = GL.getUniformLocation(pr, 'uT'); PS.uSp = GL.getUniformLocation(pr, 'uSp'); PS.n = idx.length;
+  PS.uT = GL.getUniformLocation(pr, 'uT'); PS.uSp = GL.getUniformLocation(pr, 'uSp'); PS.uA = GL.getUniformLocation(pr, 'uA'); PS.uC = GL.getUniformLocation(pr, 'uCol'); PS.n = idx.length;
   const tex = GL.createTexture(), im = new Image(); im.onload = () => {
     GL.bindTexture(GL.TEXTURE_2D, tex); GL.pixelStorei(GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); GL.texImage2D(GL.TEXTURE_2D, 0, GL.RGBA, GL.RGBA, GL.UNSIGNED_BYTE, im);
     GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, GL.LINEAR); GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, GL.LINEAR);
@@ -199,16 +209,23 @@ function initPainter() {
   };
   im.src = 'img/painter.png'; GL.viewport(0, 0, pnt.width, pnt.height);
 }
+const cl = (v, a, b) => Math.max(a, Math.min(b, v)), cansEl = $('cans'), cn = [];
+COLORS.forEach((c, i) => { const d = document.createElement('i'); d.className = 'cn'; d.style.cssText = `--c:${c};left:calc(var(--s)*${i * 34}px);top:calc(var(--s)*${Math.abs(i - 2.5) * 3}px);rotate:${(i - 2.5) * 5}deg`; cansEl.append(d); cn.push(d); });
 function drawPainter(now) {
-  PS.sp += (PS.on - PS.sp) * .25; if (!GL || !PS.ready) return;
+  PS.sp += (PS.on - PS.sp) * .25; PS.ax += (PS.tx - PS.ax) * .38; PS.ay += (PS.ty - PS.ay) * .38; if (!PS.on && !PS.hold) { PS.tx *= .8; PS.ty *= .8; }
+  const t = now / 1000, o = disp(150, 425, t, PS.sp, PS.ax, PS.ay);   // العلب حول الخصر تتبع الجسم
+  cansEl.style.transform = `translate(${PX + (o[0] - 30) * s}px,${PY + (o[1] - 10) * s}px)`;
+  if (!GL || !PS.ready) return;
+  GL.uniform2f(PS.uA, PS.ax, PS.ay); { const h = PS.col; GL.uniform3f(PS.uC, parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255); }
   GL.clearColor(0, 0, 0, 0); GL.clear(GL.COLOR_BUFFER_BIT); GL.uniform1f(PS.uT, now / 1000); GL.uniform1f(PS.uSp, PS.sp); GL.drawElements(GL.TRIANGLES, PS.n, GL.UNSIGNED_SHORT, 0);
 }
 function tip() {
   const r = pnt.getBoundingClientRect(); if (!GL) return [r.left + CAN[0] * s, r.top + CAN[1] * s];
-  const p = disp(CAN[0], CAN[1], performance.now() / 1000, PS.sp); return [r.left + (p[0] + PADX) * s, r.top + (p[1] + PADY) * s];
+  const p = disp(CAN[0], CAN[1], performance.now() / 1000, PS.sp, PS.ax, PS.ay); return [r.left + (p[0] + PADX) * s, r.top + (p[1] + PADY) * s];
 }
 function spray(u, p, col) {
-  const r = u.el.getBoundingClientRect(), A = u.sp.art, [x0, y0] = tip(), tx = r.left + (A[0] + A[2] * p) * s, ty = r.top + (A[1] + A[3] * (.15 + Math.random() * .7)) * s;
+  const r = u.el.getBoundingClientRect(), A = u.sp.art, [x0, y0] = tip(), tx = r.left + (A[0] + A[2] * p) * s, ty = r.top + (A[1] + A[3] * (.5 + .36 * Math.sin(p * 17 + (u.wx % 7)))) * s;
+  PS.tx = cl(((tx - PX) / s - CAN[0]) * .5, -34, 38); PS.ty = cl(((ty - PY) / s - CAN[1]) * .5, -28, 38);
   for (let i = 0; i < 7; i++) { const T0 = 10 + Math.random() * 4, ex = tx + (Math.random() - .5) * 30 * s, ey = ty + (Math.random() - .5) * 30 * s; puff(x0, y0, col, (2 + Math.random() * 4) * s, T0, (ex - x0) / T0, (ey - y0) / T0, .8); }
   puff(tx, ty, col, 16 * s, 14, 0, 0, .35); PA[PA.length - 1].grow = 1.2;
   if (Math.random() < .5) { const d = { x: tx + (Math.random() - .5) * 40 * s, y: ty, c: col, r: 2 * s, l: 22, l0: 22, vx: 0, vy: 1, a: .9, g: .25 }; PA.push(d); }
@@ -232,8 +249,25 @@ function makeArt(u, j, t) {
   const pt = document.createElement('div'); pt.className = 'pt'; const pn = document.createElement('span'); pn.className = 'pn'; pn.dir = 'auto'; pn.textContent = j.name;
   const ps = document.createElement('div'); ps.className = 'ps'; ps.textContent = j.kind === 'follow' ? '➕ ' + T('متابع جديد', 'New follower') : j.kind === 'share' ? '↗ ' + T('شارك البث', 'Shared') : j.kind === 'chat' ? '💬 ' + T('مرحباً', 'Hello') : '⭐'.repeat(t.stars) + (j.d ? ' 💎' + j.d : '');
   pt.append(pn, ps); pc.append(pa, pt); a.append(pc); u.el.append(a);
+  if (j.kind === 'gift' && j.d >= 30) { const v = document.createElement('span'); v.className = 'vip'; v.textContent = 'VIP'; ps.after(v); v.style.cssText += ';margin-top:calc(var(--s)*4px)'; }
+  const deco = decoFor(j), pos = [[1, -10], [85, -10], [2, 66], [85, 66], [44, 72], [-1, 30]];                // رسمات حول صاحب الهدية حسب نوعها وقيمتها
+  deco.forEach((e, i) => { const d = document.createElement('span'); d.className = 'dc'; d.textContent = e; d.style.left = pos[i % pos.length][0] + '%'; d.style.top = pos[i % pos.length][1] + '%'; d.style.rotate = (i * 23 - 20) + 'deg'; a.append(d); });
   const w = pn.scrollWidth, mw = 170 * s; if (w > mw) pn.style.transform = `scale(${mw / w})`;
   return a;
+}
+function decoFor(j) {
+  const g = String(j.gift || '').toLowerCase(), d = j.d;
+  if (j.kind === 'follow') return ['➕', '✨'];
+  if (j.kind === 'share') return ['↗', '✨'];
+  if (j.kind !== 'gift') return ['✨'];
+  if (/rose|ورد/.test(g)) return ['🌹', '🌹', '🌿'];
+  if (/heart|قلب/.test(g)) return ['❤️', '💖', '❤️'];
+  if (/lion|أسد|اسد/.test(g)) return ['👑', '🦁', '🔥', '🔥', '⚡'];
+  if (d >= 100) return ['👑', '🔥', '🔥', '⚡', '💎', '⭐'];
+  if (d >= 30) return ['👑', '💎', '⭐', '⭐'];
+  if (d >= 10) return ['⭐', '💎', '⭐'];
+  if (d >= 5) return ['❤️', '⭐'];
+  return ['🌸', '✨'];
 }
 function drips(a) { for (let i = 0; i < 4; i++) { const d = document.createElement('i'); d.className = 'dr'; d.style.cssText = `left:${10 + Math.random() * 80}%;top:${62 + Math.random() * 20}%;height:calc(var(--s)*${10 + Math.random() * 30}px);animation-delay:${Math.random() * .6}s`; a.append(d); } }
 
@@ -251,6 +285,10 @@ async function doJob(j) {
   const fast = queue.length > 3; extend(); let u = spotUnit();
   if (u.kind === 'loco' || u.done) { u = nextFree(u); await moveTo(targetOff(u), fast ? 260 : 380); extend(); }
   const t = tierOf(j.d), art = makeArt(u, j, t), d = (+S.dur || .85) * 1000 * (fast ? .6 : 1) * (.85 + .075 * t.stars), t0 = performance.now();
+  if (PS.col !== j.color) {                                           // يبدّل العلبة: اليد تنزل للخصر وتعود بلون جديد
+    const ci = COLORS.indexOf(j.color); PS.hold = 1; PS.tx = -45; PS.ty = 70; cn.forEach((c, i) => c.classList.toggle('on', i === ci)); await sleep(fast ? 90 : 150);
+    PS.col = j.color; await sleep(fast ? 60 : 90); PS.tx = 0; PS.ty = 0; PS.hold = 0;
+  }
   PS.on = 1;
   await new Promise(res => (function f(n) { const p = Math.min(1, (n - t0) / d); art.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`; spray(u, p, j.color); if (p < 1) requestAnimationFrame(f); else res(); })(t0));
   PS.on = 0; art.style.clipPath = 'none'; drips(art); u.done = true;
@@ -286,7 +324,7 @@ if (EMBED) {
   try { parent.postMessage({ gpReady: 1 }, location.origin); } catch (e) {}
 } else {
   TikPlay.start({
-    gift: e => { const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (d >= +S.min) enqueue({ kind: 'gift', name: nm(e), uid: uid(e), url: e.profilePictureUrl, d }); },
+    gift: e => { const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (d >= +S.min) enqueue({ kind: 'gift', name: nm(e), uid: uid(e), url: e.profilePictureUrl, d, gift: e.giftName || '' }); },
     follow: e => { if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), uid: uid(e), url: e.profilePictureUrl, d: 0 }); },
     share: e => { if (WANT.share) enqueue({ kind: 'share', name: nm(e), uid: uid(e), url: e.profilePictureUrl, d: 0 }); },
     chat: e => {
@@ -305,7 +343,7 @@ function initAdmin() {
   <div class="row"><button id="bPause">${T('إيقاف مؤقت', 'Pause')}</button><button class="alt" id="bClear">${T('تفريغ الطابور', 'Clear queue')}</button></div>
   <h3>🧪 ${T('تجربة', 'Test')}</h3>
   <label>${T('الاسم', 'Name')}<input type="text" id="tName" value="Mohammad"></label>
-  <label>${T('النوع', 'Type')}<select id="tKind"><option value="gift">${T('هدية', 'Gift')}</option><option value="follow">${T('متابعة', 'Follow')}</option><option value="share">${T('مشاركة', 'Share')}</option></select></label>
+  <label>${T('النوع', 'Type')}<select id="tKind"><option value="gift">${T('هدية', 'Gift')}</option><option value="rose">${T('وردة', 'Rose')}</option><option value="lion">${T('أسد (VIP)', 'Lion (VIP)')}</option><option value="follow">${T('متابعة', 'Follow')}</option><option value="share">${T('مشاركة', 'Share')}</option></select></label>
   <label>${T('ماسات الهدية', 'Gift diamonds')}<input type="number" id="tD" min="1" value="5" style="width:70px"></label>
   <label>${T('لون البخّاخ (1–6)', 'Spray colour (1–6)')}<input type="number" id="tC" min="1" max="6" value="1" style="width:70px"></label>
   <div class="row"><button id="bSend">${T('إرسال', 'Send')}</button><button class="alt" id="bRand">${T('٨ عشوائية', '8 random')}</button></div>
@@ -338,7 +376,7 @@ function initAdmin() {
   g('sDur').onchange = e => upd('dur', Math.max(.4, Math.min(8, +e.target.value || .85))); g('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
   [['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sHint', 'hint']].forEach(p => g(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
   g('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); }; g('bClear').onclick = () => { queue.length = 0; };
-  const fake = (name, kind, d, c) => { const k = name.toLowerCase(); if (c) pref[k] = c - 1; enqueue({ kind, name, uid: k, d: kind === 'gift' ? d : 0, url: '/api/avatar?demo=' + encodeURIComponent(name) }); };
+  const fake = (name, kind, d, c) => { const k = name.toLowerCase(), gi = kind === 'rose' ? 'Rose' : kind === 'lion' ? 'Lion' : ''; if (gi) { kind = 'gift'; d = kind && gi === 'Rose' ? 1 : 30000; } if (c) pref[k] = c - 1; enqueue({ kind, gift: gi, name, uid: k, d: kind === 'gift' ? d : 0, url: '/api/avatar?demo=' + encodeURIComponent(name) }); };
   g('bSend').onclick = () => fake(g('tName').value.trim() || 'GutPlay', g('tKind').value, Math.max(1, +g('tD').value || 1), Math.max(1, Math.min(6, +g('tC').value || 1)));
   g('bRand').onclick = () => { for (let i = 0; i < 8; i++) { const r = Math.random(); fake(NM[Math.random() * NM.length | 0], r < .6 ? 'gift' : r < .8 ? 'follow' : 'share', [1, 5, 10, 30, 99, 199][Math.random() * 6 | 0], 1 + (Math.random() * 6 | 0)); } };
   const cp = (b, id, label) => g(b).onclick = e => { g(id).select(); try { navigator.clipboard.writeText(g(id).value); } catch (x) { document.execCommand('copy'); } e.target.textContent = T('تم النسخ ✓', 'Copied ✓'); setTimeout(() => e.target.textContent = label, 1500); };
