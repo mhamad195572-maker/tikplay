@@ -67,6 +67,8 @@
   #ticker .ph{display:inline-block;padding:0 22px;font:800 25px/42px 'Noto Sans','Segoe UI',Tajawal,system-ui,sans-serif;color:#fff;text-shadow:0 0 12px #ff2aa8aa,0 2px 6px #000;unicode-bidi:isolate}
   #ticker .sp{color:#ffd54a;font-size:22px;line-height:42px}
   @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  #cta,#tiers,#ticker{display:none!important}
+  label:has(#sCta),label:has(#sTiers),label:has(#sTick),label:has(#sTickPos){display:none!important}
   #cta.out{opacity:0;transform:translateY(14px)}
   @keyframes breathe{0%,100%{opacity:.18}50%{opacity:.85}}
   @keyframes sweep{from{background-position:150% 0}to{background-position:-60% 0}}
@@ -106,11 +108,13 @@
    &follow=0 &share=0 (إيقاف الأنواع)  &chat=1 (طباعة التعليقات الأولى لكل مشاهد) */
 const Q = new URLSearchParams(location.search), EN = TPLang.EN, T = (a, e) => EN ? e : a;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 1.8, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', boost: 0, sfx: 0.6, idle: 25, cta: 1, tiers: 1, ticker: 1, tickpos: 'top' };
+const DEF = { dur: 1.8, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', boost: 0, sfx: 0.6, idle: 25, cta: 0, tiers: 0, ticker: 0, tickpos: 'top' };
 const S = Object.assign({}, DEF);
 if (ADMIN) { try { Object.assign(S, JSON.parse(localStorage.getItem('tp-ps') || '{}')); } catch (e) {} }
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
-const save = () => { try { localStorage.setItem('tp-ps', JSON.stringify(S)); } catch (e) {} };
+const noPromo = () => { S.cta = S.tiers = S.ticker = 0; };   // لا نصوص تحفّز على الدعم (سياسة المنصة): الشريط وجدول المراحل وسطر الدعوة معطّلة نهائياً
+noPromo();
+const save = () => { noPromo(); try { localStorage.setItem('tp-ps', JSON.stringify(S)); } catch (e) {} };
 if (Q.get('sfx') === null) { try { const v = JSON.parse(localStorage.getItem('tp-ps') || '{}').sfx; if (typeof v === 'number') S.sfx = v; } catch (e) {} }   // صوت الطابعة يُحفظ حتى على رابط البث
 const WANT = { get follow() { return +S.follow; }, get share() { return +S.share; }, get chat() { return +S.chat; } };
 if (ADMIN) document.body.classList.add('admin');
@@ -189,7 +193,7 @@ const KIND = {
   follow: { t: ['متابع', 'FAN'], s: ['أهلاً بك!', 'Welcome!'] },
   share: { t: ['نجم', 'STAR'], s: ['شكراً للمشاركة!', 'Thanks for sharing!'] },
   chat: { t: ['ضيف', 'GUEST'], s: ['مرحباً بك!', 'Hello!'] },
-  idle: { t: ['VIP', 'VIP'], s: ['بطاقتك هنا', 'Your card here'] }
+  idle: { t: ['VIP', 'VIP'], s: ['أهلاً بكم', 'Welcome'] }
 };
 /* ---------- الإطار: يُرسم بحركة رأس الطابعة على المحيط الخارجي ثم الداخلي ---------- */
 const FR = { x0: 40, y0: 36, w: 520, h: 728 };
@@ -348,7 +352,7 @@ function paintTablet() {
   g.fillStyle = '#fff'; g.font = `800 34px ${FONT}`; const nm = main.name || '', nmt = nm.length > 16 ? nm.slice(0, 15) + '…' : nm; g.fillText(nmt, 240, 232, 440);
   if (main.sub) { g.fillStyle = '#ffd54a'; g.font = `700 22px ${FONT}`; g.fillText(String(main.sub).slice(0, 34), 240, 265, 440); }
   if (next) { g.fillStyle = '#ffffff14'; g.beginPath(); g.roundRect(30, 300, 420, 70, 35); g.fill(); tabAvatar(g, next, 75, 335, 24); g.textAlign = 'left'; g.direction = 'ltr'; g.fillStyle = '#cbb'; g.font = `700 18px ${FONT}`; g.fillText(T('التالي', 'Next'), 112, 325); g.fillStyle = '#fff'; g.font = `800 24px ${FONT}`; const nn = next.name || ''; g.fillText(nn.length > 18 ? nn.slice(0, 17) + '…' : nn, 112, 354, 320); g.textAlign = 'center'; g.direction = 'inherit'; }
-  else { g.fillStyle = '#ffffff88'; g.font = `700 20px ${FONT}`; g.fillText(T('أرسل هدية لتظهر هنا', 'Send a gift to appear here'), 240, 345); }
+  else { g.fillStyle = '#ffffff88'; g.font = `700 20px ${FONT}`; g.fillText(T('بانتظار البطاقة التالية', 'Waiting for the next card'), 240, 345); }
   g.fillStyle = tabPulse ? '#3dff7a' : '#1d8a46'; g.beginPath(); g.arc(452, 30, 7, 0, 7); g.fill();
 }
 setInterval(() => { tabPulse ^= 1; if (cur || queue.length) paintTablet(); }, 700);
@@ -357,7 +361,7 @@ function paintHud() {
   $('hud').style.display = +S.hud ? '' : 'none';
   if (ADMIN) { const q = $('stQ'); if (q) { q.textContent = queue.length; $('stP').textContent = printed; const si = $('stI'); if (si) si.textContent = imgFails; } }
   const show = cur ? cur : null;
-  pill.innerHTML = show ? `${show.kind === 'gift' ? '💎 ' : ''}<b>${esc(show.name)}</b>${show.sub ? ' · ' + esc(show.sub) : ''}` : esc(lastStatus || T('أرسل هدية لتُطبع بطاقتك VIP', 'Send a gift to get your VIP card'));
+  pill.innerHTML = show ? `${show.kind === 'gift' ? '💎 ' : ''}<b>${esc(show.name)}</b>${show.sub ? ' · ' + esc(show.sub) : ''}` : esc(lastStatus || T('في انتظار البطاقة التالية', 'Waiting for the next card'));
   cnt.textContent = queue.length ? '⏳ ' + queue.length : (printed ? '🖨 ' + printed : '');
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -819,7 +823,7 @@ else {   // المشرف المسجّل يظهر له الزر ⚙ تلقائي�
       if (Q.get('u')) { const gr = $('gear'); let tm; const wake = () => { gr.classList.remove('dim'); clearTimeout(tm); tm = setTimeout(() => gr.classList.add('dim'), 6000); }; document.body.classList.add('bc'); wake(); addEventListener('pointerdown', wake, true); }
       try { Object.assign(S, JSON.parse(localStorage.getItem('tp-ps') || '{}')); } catch (e) {}
       for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
-      fit(); initAdmin();
+      noPromo(); fit(); initAdmin();
     }
   }).catch(() => {});
 }
