@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Graffiti Train — GutPlay</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#150c30;font-family:Tajawal,"Segoe UI",system-ui,sans-serif}
+  #app{position:fixed;inset:0;overflow:hidden;--s:.76;direction:ltr;color:#fff}
+  #bgc,#fx{position:absolute;left:0;top:0;pointer-events:none}
+  #rail{position:absolute;left:0;width:100%;background:linear-gradient(#d3d3de,#7b7b88 55%,#4a4a55);height:calc(var(--s)*9px);box-shadow:0 calc(var(--s)*3px) 0 #0006}
+  #ties{position:absolute;left:0;width:100%;height:calc(var(--s)*26px);background-image:repeating-linear-gradient(90deg,#6b3f1d 0,#8a5528 calc(var(--s)*54px),transparent calc(var(--s)*54px),transparent calc(var(--s)*86px));background-size:calc(var(--s)*86px) 100%;border-radius:2px}
+  #belt{position:absolute;left:0;top:0;width:100%;height:100%}
+  .u{position:absolute;left:0;top:0;will-change:transform}
+  .u .sp{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+  .art{position:absolute;overflow:hidden;clip-path:inset(0 100% 0 0);pointer-events:none}
+  .pc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:calc(var(--s)*14px);padding:0 calc(var(--s)*8px)}
+  .pa{flex:none;width:calc(var(--s)*134px);height:calc(var(--s)*134px);border:calc(var(--s)*6px) solid #fff;border-radius:calc(var(--s)*18px);overflow:hidden;transform:rotate(-5deg);box-shadow:0 0 0 calc(var(--s)*4px) #151515,calc(var(--s)*6px) calc(var(--s)*8px) 0 #0007;background:#222}
+  .pa.t3{box-shadow:0 0 0 calc(var(--s)*4px) #151515,0 0 calc(var(--s)*26px) calc(var(--s)*6px) #ffd34d}
+  .av{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;font-size:calc(var(--s)*70px);font-weight:900;color:#fff}
+  .pt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;max-width:calc(var(--s)*176px)}
+  .pn{display:inline-block;white-space:nowrap;font:900 italic calc(var(--s)*50px)/1.05 Impact,"Arial Black",Tajawal,system-ui,sans-serif;color:var(--c);-webkit-text-stroke:calc(var(--s)*10px) #151515;paint-order:stroke fill;text-shadow:calc(var(--s)*4px) calc(var(--s)*5px) 0 #0008;transform-origin:50% 50%;letter-spacing:.5px}
+  .ps{font:900 calc(var(--s)*24px)/1.1 Tajawal,system-ui,sans-serif;text-shadow:0 2px 0 #000a,0 0 6px #000;white-space:nowrap}
+  .dr{position:absolute;width:calc(var(--s)*7px);border-radius:0 0 calc(var(--s)*4px) calc(var(--s)*4px);background:var(--c);transform-origin:50% 0;animation:drip 1.4s ease-in both}
+  @keyframes drip{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  #pnt{position:absolute;transform-origin:50% 100%;pointer-events:none;animation:sway 3.2s ease-in-out infinite alternate}
+  #pnt.on{animation:jit .1s linear infinite}
+  @keyframes sway{from{transform:rotate(-.6deg) translateY(0)}to{transform:rotate(.6deg) translateY(calc(var(--s)*-4px))}}
+  @keyframes jit{0%{transform:rotate(-.9deg) translate(0,0)}50%{transform:rotate(.9deg) translate(2px,-1px)}100%{transform:rotate(-.9deg) translate(0,0)}}
+  #hint{position:absolute;left:0;right:0;text-align:center;font:800 24px Tajawal,system-ui,sans-serif;text-shadow:0 2px 0 #000a,0 0 8px #000;padding:0 14px;pointer-events:none}
+  #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
+  .admin #gear{display:block}.admin.bc #gear{transition:opacity .5s}.admin.bc #gear.dim{opacity:.2}
+  #panel{position:fixed;z-index:29;right:0;top:0;bottom:0;width:min(360px,100vw);background:#0d0818f2;border-inline-start:2px solid #ffd54a66;color:#fff;font:700 14px Tajawal,system-ui,sans-serif;padding:64px 14px 20px;overflow:auto;display:none;backdrop-filter:blur(6px);direction:ltr}
+  #panel.open{display:block}
+  #panel h3{margin:16px 0 8px;font-size:15px;color:#ffd54a;border-bottom:1px solid #ffffff22;padding-bottom:4px}
+  #panel label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+  #panel input[type=text],#panel input[type=number],#panel select{background:#1c1330;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:6px 8px;font:inherit;max-width:150px}
+  #panel .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  #panel button{flex:1;min-width:90px;background:linear-gradient(135deg,#fe2c55,#7b2cff);color:#fff;border:0;border-radius:10px;padding:9px 8px;font:800 13px Tajawal,system-ui,sans-serif;cursor:pointer}
+  #panel button.alt{background:#2a2142;border:1px solid #ffffff33}
+  #panel .stat{display:flex;justify-content:space-between;color:#cbb;margin:4px 0}
+  #panel textarea{width:100%;height:70px;background:#1c1330;color:#9fe;border:1px solid #ffffff33;border-radius:8px;font:12px monospace;direction:ltr}
+  #panel p{color:#a99;font-size:12px;margin:4px 0}
+</style>
+</head>
+<body>
+<button id="gear" title="Admin">⚙</button><div id="panel"></div>
+<div id="app">
+  <canvas id="bgc"></canvas>
+  <div id="rail"></div><div id="ties"></div>
+  <div id="belt"></div>
+  <img id="pnt" src="img/painter.png" alt="">
+  <canvas id="fx"></canvas>
+  <div id="hint"></div>
+</div>
+<script src="/sdk/tp-i18n.js"></script>
+<script src="/sdk/tikplay.js"></script>
+<script>
+/* قطار الغرافيتي: الرسّام يبخّ صورة واسم كل داعم على عربة قطار. التعليق 1–6 (أو اسم اللون) يختار لون بخّاخ المشارك.
+   الرابط: ?u=USER&k=KEY | ?demo=1 | ?min=1 &follow=0 &share=0 &chat=1 &dur=1.6   — ?embed=1&pad=PX للتضمين تحت لعبة أخرى (الأحداث تصل عبر postMessage) */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
+const EMBED = Q.get('embed') === '1';
+let ADMIN = !EMBED && (Q.get('mode') === 'admin' || Q.get('admin') === '1');
+const DEF = { dur: 1.6, min: 1, follow: 1, share: 1, chat: 0, hint: 1 };
+const S = Object.assign({}, DEF);
+try { Object.assign(S, JSON.parse(localStorage.getItem('gt-ps') || '{}')); } catch (e) {}
+for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = Number(v); }
+const save = () => { try { localStorage.setItem('gt-ps', JSON.stringify(S)); } catch (e) {} };
+const sleep = ms => new Promise(r => setTimeout(r, ms)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+let paused = false;
+
+/* ---------- الصور: الرسّام (444×847) والقاطرة والعربتان. كلها تقف على نفس خط العجلات؛ قدما الرسّام أنزل بـ 111 بكسل لأنه في المقدمة ---------- */
+const SP = {
+  loco: { src: 'img/loco.png', w: 640, h: 544, slot: 600 },
+  blue: { src: 'img/wagon-blue.png', w: 434, h: 345, slot: 424, art: [44, 34, 340, 150] },
+  green: { src: 'img/wagon-green.png', w: 392, h: 334, slot: 382, art: [40, 36, 310, 148] }
+};
+const VARS = [['blue', 0], ['green', 0], ['blue', 130], ['green', 200], ['blue', -150], ['green', -70]];   // [صورة العربة، دوران اللون]
+const CAN = [415, 180];                                                                                      // رأس البخّاخ داخل صورة الرسّام
+const COLORS = ['#ff3b3b', '#2f7bff', '#2ee66b', '#ffd400', '#ff5fc8', '#ff8a1f'];
+const CNAME = { red: 0, احمر: 0, أحمر: 0, blue: 1, ازرق: 1, أزرق: 1, green: 2, اخضر: 2, أخضر: 2, yellow: 3, اصفر: 3, أصفر: 3, pink: 4, وردي: 4, orange: 5, برتقالي: 5 };
+const pref = {}, hue = s => Array.from(String(s)).reduce((a, c) => a + c.charCodeAt(0), 0);
+function onChat(c) {                                                  // رقم 1–6 أو اسم لون: يتذكّره لهذا المشارك
+  const t = String(c.text || '').trim().toLowerCase(), k = c.uid || c.name; if (!k) return;
+  let i = /^[1-6]$/.test(t) ? +t - 1 : CNAME[t]; if (i !== undefined) { pref[k] = i; const ks = Object.keys(pref); if (ks.length > 3000) delete pref[ks[0]]; }
+}
+
+/* ---------- الهندسة والمشهد ---------- */
+let W = 0, H = 0, PAD = +(Q.get('pad') || 0), s = .7, BL = 0, SPOT = 0, DPR = 1;
+const app = $('app'), bgc = $('bgc'), fxc = $('fx'), fx = fxc.getContext('2d'), pnt = $('pnt');
+function rnd(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function drawBg() {
+  const g = bgc.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+  const sk = g.createLinearGradient(0, 0, 0, BL); sk.addColorStop(0, '#120a30'); sk.addColorStop(.55, '#46206a'); sk.addColorStop(1, '#ff9a62'); g.fillStyle = sk; g.fillRect(0, 0, W, BL);
+  const R = rnd(7); g.fillStyle = '#fff';
+  for (let i = 0; i < 70; i++) { g.globalAlpha = .3 + R() * .6; g.beginPath(); g.arc(R() * W, R() * BL * .55, .6 + R() * 1.4, 0, 7); g.fill(); } g.globalAlpha = 1;
+  g.fillStyle = '#ffe9b0'; g.beginPath(); g.arc(W * .82, BL * .2 + 20, Math.max(18, 44 * s), 0, 7); g.fill();
+  [['#2d1659', .55, 1], ['#1c0d3d', .36, 2]].forEach(([col, hf, sd]) => {
+    const r = rnd(sd * 99); g.fillStyle = col; let x = -10;
+    while (x < W) { const bw = (40 + r() * 70) * s * 1.2, bh = (60 + r() * 200) * s * hf * 2; g.fillRect(x, BL - bh, bw, bh + 2);
+      if (sd === 1) { g.fillStyle = '#ffd98a88'; for (let wy = BL - bh + 10 * s; wy < BL - 12 * s; wy += 22 * s) for (let wx = x + 8 * s; wx < x + bw - 10 * s; wx += 18 * s) if (r() < .35) g.fillRect(wx, wy, 6 * s, 9 * s); g.fillStyle = col; }
+      x += bw + 4 * s; }
+  });
+  const gr = g.createLinearGradient(0, BL, 0, H); gr.addColorStop(0, '#3b2a22'); gr.addColorStop(1, '#120c0a'); g.fillStyle = gr; g.fillRect(0, BL - 2, W, H - BL + 2);
+  g.fillStyle = '#ffffff14'; const r2 = rnd(5); for (let i = 0; i < 160; i++) g.fillRect(r2() * W, BL + 30 * s + r2() * (H - BL), 2 + r2() * 3, 1.5);
+}
+function layout() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
+  const pad = EMBED ? PAD : Math.round(H * .18), Hv = H - pad;
+  BL = EMBED ? Hv + Math.min(pad * .25, 40) : Hv * .82;                      // خط العجلات
+  s = Math.max(.18, Math.min(W * .00072, (BL - 8) / 736)); SPOT = W * .64;
+  app.style.setProperty('--s', s);
+  [bgc, fxc].forEach(c => { c.width = W * DPR; c.height = H * DPR; c.style.width = W + 'px'; c.style.height = H + 'px'; }); fx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  $('rail').style.top = (BL - 4 * s) + 'px'; $('ties').style.top = (BL + 5 * s) + 'px';
+  pnt.style.width = 444 * s + 'px'; pnt.style.left = Math.max(-6, W * .01 - 6) + 'px'; pnt.style.top = (BL + 111 * s - 847 * s) + 'px';
+  units.forEach(placeUnit); drawBg();
+  const h = $('hint'); h.style.top = Math.max(H * .15, 60) + 'px'; h.style.display = (!EMBED && +S.hint) ? '' : 'none';
+}
+
+/* ---------- القطار: شريط متحرك من القاطرات والعربات، تُرسم على العربة الواقفة أمام الرسّام ---------- */
+const units = [], belt = $('belt'); let off = 0, endX = 0, K = 0, moving = false;
+function placeUnit(u) { u.el.style.width = u.sp.w * s + 'px'; u.el.style.height = u.sp.h * s + 'px'; u.el.style.top = (BL - u.sp.h * s) + 'px'; }
+function addUnit() {
+  const loco = K % 9 === 0, v = loco ? null : VARS[(K - Math.floor(K / 9) - 1) % VARS.length], sp = loco ? SP.loco : SP[v[0]];
+  if (loco && K > 0) endX += 150;
+  const el = document.createElement('div'); el.className = 'u'; const im = new Image(); im.className = 'sp'; im.src = sp.src; im.draggable = false; if (v && v[1]) im.style.filter = `hue-rotate(${v[1]}deg)`; el.append(im);
+  const u = { kind: loco ? 'loco' : 'wagon', sp, w: sp.w, wx: endX, el, done: false }; endX += sp.slot; K++;
+  placeUnit(u); belt.append(el); units.push(u); return u;
+}
+function extend() { while ((endX - off) * s < W + 500) addUnit(); while (units.length && (units[0].wx + units[0].w - off) * s < -80) units.shift().el.remove(); }
+const cx = u => (u.wx - off + u.w / 2) * s, targetOff = u => u.wx + u.w / 2 - SPOT / s;
+function spotUnit() { let b = null, bd = 1e9; for (const u of units) { const d = Math.abs(cx(u) - SPOT); if (d < bd) { bd = d; b = u; } } return b; }
+function nextFree(u) { for (let g = 0; g < 40; g++) { const i = units.indexOf(u); for (let j = i + 1; j < units.length; j++) if (units[j].kind === 'wagon' && !units[j].done) return units[j]; addUnit(); } return u; }
+function moveTo(t, ms) { return new Promise(r => { const a = off, t0 = performance.now(); moving = true; (function f(n) { const p = Math.min(1, (n - t0) / ms); off = a + (t - a) * ease(p); if (p < 1) requestAnimationFrame(f); else { moving = false; r(); } })(t0); }); }
+
+/* ---------- جزيئات: رذاذ البخّاخ، دخان القاطرة، شرارات ---------- */
+const PA = [];
+function puff(x, y, c, r, l, vx, vy, a) { PA.push({ x, y, c, r, l, l0: l, vx, vy, a: a || .5 }); }
+function frameFx() {
+  fx.clearRect(0, 0, W, H);
+  for (let k = PA.length - 1; k >= 0; k--) {
+    const q = PA[k]; q.l--; if (q.l <= 0) { PA.splice(k, 1); continue; }
+    q.x += q.vx; q.y += q.vy; if (q.g) q.vy += q.g; const t = q.l / q.l0;
+    fx.globalAlpha = Math.max(0, q.a * t); fx.fillStyle = q.c; fx.beginPath(); fx.arc(q.x, q.y, q.r * (q.grow ? 1 + (1 - t) * q.grow : 1), 0, 7); fx.fill();
+  }
+  fx.globalAlpha = 1;
+}
+function tip() { const r = pnt.getBoundingClientRect(); return [r.left + CAN[0] * s, r.top + CAN[1] * s]; }
+function spray(u, p, col) {
+  const r = u.el.getBoundingClientRect(), A = u.sp.art, [x0, y0] = tip(), tx = r.left + (A[0] + A[2] * p) * s, ty = r.top + (A[1] + A[3] * (.15 + Math.random() * .7)) * s;
+  for (let i = 0; i < 7; i++) { const T0 = 10 + Math.random() * 4, ex = tx + (Math.random() - .5) * 30 * s, ey = ty + (Math.random() - .5) * 30 * s; puff(x0, y0, col, (2 + Math.random() * 4) * s, T0, (ex - x0) / T0, (ey - y0) / T0, .8); }
+  puff(tx, ty, col, 16 * s, 14, 0, 0, .35); PA[PA.length - 1].grow = 1.2;
+  if (Math.random() < .5) { const d = { x: tx + (Math.random() - .5) * 40 * s, y: ty, c: col, r: 2 * s, l: 22, l0: 22, vx: 0, vy: 1, a: .9, g: .25 }; PA.push(d); }
+}
+function sparks(x, y, col) { for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283, v = 2 + Math.random() * 5; PA.push({ x, y, c: i % 2 ? '#ffd34d' : col, r: (2 + Math.random() * 3) * s, l: 28, l0: 28, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, a: 1, g: .14 }); } }
+
+/* ---------- البطاقة المبخوخة على العربة ---------- */
+const TIERS = [{ d: 0, stars: 1 }, { d: 5, stars: 2 }, { d: 10, stars: 3 }, { d: 50, stars: 4 }, { d: 100, stars: 5 }];
+const tierOf = d => { let t = TIERS[0]; for (const x of TIERS) if (d >= x.d) t = x; return t; };
+function mkAv(j) {
+  const u = j.url, fb = () => { const d = document.createElement('div'); d.className = 'av'; d.style.background = `hsl(${hue(j.name) % 360} 55% 45%)`; d.textContent = (Array.from(j.name)[0] || '?').toUpperCase(); return d; };
+  if (!(u && (/^https:\/\//.test(u) || u.startsWith('/api/avatar')))) return fb();
+  const i = new Image(); i.className = 'av'; i.referrerPolicy = 'no-referrer'; let n = 0;
+  i.onerror = () => { if (n++ === 0 && /^https:\/\//.test(u)) i.src = u; else i.replaceWith(fb()); };
+  i.src = /^https:\/\//.test(u) ? '/api/avatar?u=' + encodeURIComponent(u) : u; return i;
+}
+function makeArt(u, j, t) {
+  const A = u.sp.art, a = document.createElement('div'); a.className = 'art'; a.style.cssText = `left:${A[0] / u.w * 100}%;top:${A[1] / u.sp.h * 100}%;width:${A[2] / u.w * 100}%;height:${A[3] / u.sp.h * 100}%;--c:${j.color}`;
+  const pc = document.createElement('div'); pc.className = 'pc';
+  const pa = document.createElement('div'); pa.className = 'pa' + (t.stars >= 3 ? ' t3' : ''); pa.append(mkAv(j));
+  const pt = document.createElement('div'); pt.className = 'pt'; const pn = document.createElement('span'); pn.className = 'pn'; pn.dir = 'auto'; pn.textContent = j.name;
+  const ps = document.createElement('div'); ps.className = 'ps'; ps.textContent = '⭐'.repeat(t.stars) + (j.d ? ' 💎' + j.d : '');
+  pt.append(pn, ps); pc.append(pa, pt); a.append(pc); u.el.append(a);
+  const w = pn.scrollWidth, mw = 170 * s; if (w > mw) pn.style.transform = `scale(${mw / w})`;
+  return a;
+}
+function drips(a) { for (let i = 0; i < 4; i++) { const d = document.createElement('i'); d.className = 'dr'; d.style.cssText = `left:${10 + Math.random() * 80}%;top:${62 + Math.random() * 20}%;height:calc(var(--s)*${10 + Math.random() * 30}px);animation-delay:${Math.random() * .6}s`; a.append(d); } }
+
+/* ---------- الطابور ---------- */
+const queue = []; let busy = false;
+function enqueue(j) {
+  j.name = String(j.name || '?').slice(0, 20); j.d = Math.max(0, Math.round(j.d || 0)); const k = j.uid || j.name; j.color = COLORS[pref[k] !== undefined ? pref[k] : hue(j.name) % 6];
+  if (j.url && (/^https:\/\//.test(j.url) || j.url.startsWith('/api/avatar'))) { const p = new Image(); p.referrerPolicy = 'no-referrer'; p.src = /^https:\/\//.test(j.url) ? '/api/avatar?u=' + encodeURIComponent(j.url) : j.url; }
+  if (queue.length >= 25) { const i = queue.findIndex(x => x.kind !== 'gift'); queue.splice(i < 0 ? 0 : i, 1); }
+  if (j.kind === 'gift') { let i = 0; while (i < queue.length && queue[i].kind === 'gift' && queue[i].d >= j.d) i++; queue.splice(i, 0, j); } else queue.push(j);
+  pump();
+}
+async function pump() { if (busy || paused || !queue.length) return; busy = true; try { await doJob(queue.shift()); } catch (e) { console.error(e); } busy = false; pump(); }
+async function doJob(j) {
+  const fast = queue.length > 5; extend(); let u = spotUnit();
+  if (u.kind === 'loco' || u.done) { u = nextFree(u); await moveTo(targetOff(u), fast ? 420 : 900); extend(); }
+  const t = tierOf(j.d), art = makeArt(u, j, t), d = (+S.dur || 1.6) * 1000 * (fast ? .55 : 1) * (.8 + .1 * t.stars), t0 = performance.now();
+  pnt.classList.add('on');
+  await new Promise(res => (function f(n) { const p = Math.min(1, (n - t0) / d); art.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`; spray(u, p, j.color); if (p < 1) requestAnimationFrame(f); else res(); })(t0));
+  pnt.classList.remove('on'); art.style.clipPath = 'none'; drips(art); u.done = true;
+  if (t.stars >= 3) { const r = u.el.getBoundingClientRect(), A = u.sp.art; sparks(r.left + (A[0] + A[2] / 2) * s, r.top + (A[1] + A[3] / 2) * s, j.color); }
+  await sleep(fast ? 250 : 700);
+}
+
+/* ---------- حلقة الرسم ---------- */
+function frame(now) {
+  extend();
+  for (const u of units) {
+    const bob = moving ? Math.sin(now / 55 + u.wx) * 1.3 * s : 0; u.el.style.transform = `translate3d(${(u.wx - off) * s}px,${bob}px,0)`;
+    if (u.kind === 'loco' && Math.random() < .14) { const x = (u.wx - off) * s; if (x > -u.w * s && x < W) { const r = 6 * s; puff(x + 302 * s, BL - (u.sp.h - 8) * s, '#e8e2f0', r, 50, .8 * s + (moving ? 1.6 * s : 0), -1.2 * s, .55); PA[PA.length - 1].grow = 2.2; } }
+  }
+  $('ties').style.backgroundPositionX = (-off * s) + 'px'; frameFx(); requestAnimationFrame(frame);
+}
+layout(); addEventListener('resize', layout);
+off = 0; for (let i = 0; i < 3; i++) addUnit(); off = units[1].wx + units[1].w / 2 - SPOT / s; extend();
+$('hint').textContent = T('اكتب رقماً من 1 إلى 6 لتختار لون البخّاخ', 'Type 1–6 to pick your spray colour');
+requestAnimationFrame(frame);
+
+/* ---------- الأحداث ---------- */
+const WANT = { get follow() { return +S.follow; }, get share() { return +S.share; }, get chat() { return +S.chat; } }, seen = new Set(), nm = e => e.nickname || e.uniqueId || '?', uid = e => e.uniqueId || e.nickname;
+if (EMBED) {
+  addEventListener('message', ev => {
+    if (ev.origin !== location.origin) return; const m = ev.data; if (!m || !m.gp) return;
+    if (m.job) enqueue(m.job); if (m.chat) onChat(m.chat); if (m.pad !== undefined) { PAD = +m.pad || 0; layout(); }
+  });
+  try { parent.postMessage({ gpReady: 1 }, location.origin); } catch (e) {}
+} else {
+  TikPlay.start({
+    gift: e => { const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (d >= +S.min) enqueue({ kind: 'gift', name: nm(e), uid: uid(e), url: e.profilePictureUrl, d }); },
+    follow: e => { if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), uid: uid(e), url: e.profilePictureUrl, d: 0 }); },
+    share: e => { if (WANT.share) enqueue({ kind: 'share', name: nm(e), uid: uid(e), url: e.profilePictureUrl, d: 0 }); },
+    chat: e => {
+      onChat({ uid: uid(e), name: nm(e), text: e.comment }); if (!WANT.chat || !e.comment) return;
+      const k = uid(e); if (!k || seen.has(k)) return; seen.add(k); if (seen.size > 3000) seen.clear(); enqueue({ kind: 'chat', name: nm(e), uid: k, url: e.profilePictureUrl, d: 0 });
+    }
+  });
+}
+
+/* ---------- لوحة الإدارة (قائمة مستقلة فقط، للمشرف) ---------- */
+function initAdmin() {
+  const P = $('panel'), NM = ['Mohammad', 'Rania_22', 'Nour', 'Omar', 'Lina', 'Yazan', 'Sara', 'Khaled'];
+  P.innerHTML = `
+  <h3>🎮 ${T('التحكم', 'Control')}</h3>
+  <div class="stat"><span>${T('في الانتظار', 'In queue')}</span><b id="stQ">0</b></div>
+  <div class="row"><button id="bPause">${T('إيقاف مؤقت', 'Pause')}</button><button class="alt" id="bClear">${T('تفريغ الطابور', 'Clear queue')}</button></div>
+  <h3>🧪 ${T('تجربة', 'Test')}</h3>
+  <label>${T('الاسم', 'Name')}<input type="text" id="tName" value="Mohammad"></label>
+  <label>${T('النوع', 'Type')}<select id="tKind"><option value="gift">${T('هدية', 'Gift')}</option><option value="follow">${T('متابعة', 'Follow')}</option><option value="share">${T('مشاركة', 'Share')}</option></select></label>
+  <label>${T('ماسات الهدية', 'Gift diamonds')}<input type="number" id="tD" min="1" value="5" style="width:70px"></label>
+  <label>${T('لون البخّاخ (1–6)', 'Spray colour (1–6)')}<input type="number" id="tC" min="1" max="6" value="1" style="width:70px"></label>
+  <div class="row"><button id="bSend">${T('إرسال', 'Send')}</button><button class="alt" id="bRand">${T('٨ عشوائية', '8 random')}</button></div>
+  <h3>⚙ ${T('إعدادات اللعبة', 'Game settings')}</h3>
+  <label>${T('مدة الرسم (ث)', 'Paint time (s)')}<input type="number" id="sDur" min=".8" max="8" step=".2" style="width:70px"></label>
+  <label>${T('أقل ماسات للهدية', 'Min gift diamonds')}<input type="number" id="sMin" min="1" style="width:70px"></label>
+  <label>${T('رسم للمتابعة', 'Paint follows')}<input type="checkbox" id="sFollow"></label>
+  <label>${T('رسم للمشاركة', 'Paint shares')}<input type="checkbox" id="sShare"></label>
+  <label>${T('رسم لأول تعليق', 'Paint first comment')}<input type="checkbox" id="sChat"></label>
+  <label>${T('نص التعليمات', 'Hint text')}<input type="checkbox" id="sHint"></label>
+  <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
+  <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>
+  <h3>📲 ${T('تثبيت كتطبيق', 'Install as app')}</h3>
+  <p>${T('افتح هذا الرابط من الجوال في Chrome ثم اضغط «ثبّت التطبيق».', 'Open this link on your phone in Chrome and tap “Install app”.')}</p>
+  <textarea id="lnk2" readonly></textarea><div class="row"><button id="bCopy2">${T('نسخ رابط التثبيت', 'Copy install link')}</button></div>`;
+  const g = id => P.querySelector('#' + id);
+  const sync = () => {
+    g('sDur').value = S.dur; g('sMin').value = S.min; g('sFollow').checked = !!+S.follow; g('sShare').checked = !!+S.share; g('sChat').checked = !!+S.chat; g('sHint').checked = !!+S.hint;
+    const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); ps.delete('install');
+    for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
+    const base = u.origin + u.pathname, qs = ps.toString(); g('lnk').value = base + (qs ? '?' + qs : ''); g('lnk2').value = base + '?' + (qs ? qs + '&' : '') + 'install=1';
+  };
+  const upd = (k, v) => { S[k] = v; save(); sync(); layout(); };
+  g('sDur').onchange = e => upd('dur', Math.max(.8, Math.min(8, +e.target.value || 1.6))); g('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
+  [['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sHint', 'hint']].forEach(p => g(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  g('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); }; g('bClear').onclick = () => { queue.length = 0; };
+  const fake = (name, kind, d, c) => { const k = name.toLowerCase(); if (c) pref[k] = c - 1; enqueue({ kind, name, uid: k, d: kind === 'gift' ? d : 0, url: '/api/avatar?demo=' + encodeURIComponent(name) }); };
+  g('bSend').onclick = () => fake(g('tName').value.trim() || 'GutPlay', g('tKind').value, Math.max(1, +g('tD').value || 1), Math.max(1, Math.min(6, +g('tC').value || 1)));
+  g('bRand').onclick = () => { for (let i = 0; i < 8; i++) { const r = Math.random(); fake(NM[Math.random() * NM.length | 0], r < .6 ? 'gift' : r < .8 ? 'follow' : 'share', [1, 5, 10, 30, 99, 199][Math.random() * 6 | 0], 1 + (Math.random() * 6 | 0)); } };
+  const cp = (b, id, label) => g(b).onclick = e => { g(id).select(); try { navigator.clipboard.writeText(g(id).value); } catch (x) { document.execCommand('copy'); } e.target.textContent = T('تم النسخ ✓', 'Copied ✓'); setTimeout(() => e.target.textContent = label, 1500); };
+  cp('bCopy', 'lnk', T('نسخ الرابط', 'Copy link')); cp('bCopy2', 'lnk2', T('نسخ رابط التثبيت', 'Copy install link'));
+  setInterval(() => { g('stQ').textContent = queue.length; }, 500); $('gear').onclick = () => P.classList.toggle('open'); sync();
+}
+if (!EMBED) {
+  if (ADMIN) { document.body.classList.add('admin'); initAdmin(); }
+  else {
+    fetch('/auth/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (j && j.user && j.user.isAdmin) {
+        ADMIN = true; document.body.classList.add('admin');
+        if (Q.get('u')) { const gr = $('gear'); let tm; const wake = () => { gr.classList.remove('dim'); clearTimeout(tm); tm = setTimeout(() => gr.classList.add('dim'), 6000); }; document.body.classList.add('bc'); wake(); addEventListener('pointerdown', wake, true); }
+        initAdmin();
+      }
+    }).catch(() => {});
+  }
+}
+</script>
+</body>
+</html>

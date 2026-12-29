@@ -43,6 +43,7 @@
   .mc b{font-weight:800;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}
   .mc i{font-style:normal;font-size:11px;line-height:1}
   @keyframes drop{from{opacity:0;translate:560px 640px;scale:2.4}to{opacity:1;translate:0 0;scale:1}}
+  #under{position:fixed;left:0;width:100%;border:0;z-index:5;box-shadow:0 -6px 18px #000b;background:#150c30}
   #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
   .admin #gear{display:block}.admin.bc #gear{transition:opacity .5s}.admin.bc #gear.dim{opacity:.2}
   #panel{position:fixed;z-index:29;right:0;top:0;bottom:0;width:min(360px,100vw);background:#0d0818f2;border-inline-start:2px solid #ffd54a66;color:#fff;font:700 14px Tajawal,system-ui,sans-serif;padding:64px 14px 20px;overflow:auto;display:none;backdrop-filter:blur(6px);direction:ltr}
@@ -78,7 +79,7 @@
    الرابط: ?u=USER&k=KEY | ?demo=1 تجربة | ?min=1 (أقل ماسات) &follow=0 &share=0 &chat=1 &dur=3 &name=GutPlay */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 3, min: 1, follow: 1, share: 1, chat: 0, lists: 1, hint: 1, warp: 1, name: 'GutPlay' };
+const DEF = { dur: 3, min: 1, follow: 1, share: 1, chat: 0, lists: 1, hint: 1, warp: 1, name: 'GutPlay', under: '' };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('cw-ps') || '{}')); } catch (e) {}
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
@@ -87,8 +88,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let paused = false;
 
 /* ---------- ملاءمة المشهد للشاشة: الصورة كاملة في الوسط وخلفية مموّهة منها لما تبقى ---------- */
+const UNDER = S.under === 'graffiti-train';      /* لعبة سفلية: المشهد في أعلى 60% من الشاشة ولعبة قطار الغرافيتي تحته (iframe، تصلها الأحداث بـ postMessage) */
+if (UNDER) { const f = document.createElement('iframe'); f.id = 'under'; f.allow = ''; f.src = '/games/graffiti-train/?embed=1&pad=' + Math.round(innerHeight * .18) + (Q.get('lang') ? '&lang=' + encodeURIComponent(Q.get('lang')) : ''); document.body.append(f); }
+function fwd(m) { if (!UNDER) return; try { $('under').contentWindow.postMessage(Object.assign({ gp: 1 }, m), location.origin); } catch (e) {} }
+addEventListener('message', ev => { if (UNDER && ev.origin === location.origin && ev.data && ev.data.gpReady) fwd({ pad: Math.round(innerHeight * .18) }); });
 function layout() {
-  const W = innerWidth, H = innerHeight, sc = Math.min(W / 941, H / 1671);
+  const W = innerWidth, H = innerHeight;
+  if (UNDER) {
+    const sc = Math.min(H * .6 / 1330, W / 941), top = Math.round(1330 * sc), f = $('under');
+    $('st').style.height = '1330px'; $('st').style.transform = `translate(${(W - 941 * sc) / 2}px,0) scale(${sc})`;
+    f.style.top = top + 'px'; f.style.height = (H - top) + 'px'; fwd({ pad: Math.round(H * .18) }); return;
+  }
+  const sc = Math.min(W / 941, H / 1671);
   $('st').style.transform = `translate(${(W - 941 * sc) / 2}px,${(H - 1671 * sc) / 2}px) scale(${sc})`;
 }
 layout(); addEventListener('resize', layout);
@@ -179,7 +190,7 @@ function fxTick() {
 /* ---------- الطابور وعرض البطاقة ---------- */
 const queue = []; let busy = false;
 function enqueue(j) {
-  j.name = String(j.name || '?').slice(0, 24); j.d = Math.max(0, Math.round(j.d || 0));
+  j.name = String(j.name || '?').slice(0, 24); j.d = Math.max(0, Math.round(j.d || 0)); fwd({ job: { kind: j.kind, name: j.name, url: j.url, d: j.d, uid: j.uid } });
   if (j.url && (/^https:\/\//.test(j.url) || j.url.startsWith('/api/avatar'))) { const p = new Image(); p.referrerPolicy = 'no-referrer'; p.src = /^https:\/\//.test(j.url) ? '/api/avatar?u=' + encodeURIComponent(j.url) : j.url; }   // تسخين الصورة
   if (queue.length >= 25) { const k = queue.findIndex(x => x.kind !== 'gift'); queue.splice(k < 0 ? 0 : k, 1); }
   if (j.kind === 'gift') { let i = 0; while (i < queue.length && queue[i].kind === 'gift' && queue[i].d >= j.d) i++; queue.splice(i, 0, j); } else queue.push(j);   // الأكبر قيمةً أولاً
@@ -215,17 +226,17 @@ function addMini(j, t) {
   const b = document.createElement('b'); b.dir = 'auto'; b.textContent = j.name; const i = document.createElement('i'); i.textContent = '⭐'.repeat(t.stars);
   c.append(a, b, i); const col = $('col'); col.prepend(c); while (col.children.length > 5) col.lastChild.remove();
 }
-function applyView() { $('col').style.display = +S.lists ? '' : 'none'; $('hint').style.display = +S.hint ? '' : 'none'; idleName(); }
+function applyView() { $('col').style.display = +S.lists ? '' : 'none'; $('hint').style.display = (+S.hint && !UNDER) ? '' : 'none'; idleName(); }
 
 /* ---------- الأحداث الحقيقية ---------- */
 const WANT = { get follow() { return +S.follow; }, get share() { return +S.share; }, get chat() { return +S.chat; } }, seen = new Set(), nm = e => e.nickname || e.uniqueId || '?';
 $('hint').textContent = T('لكل مشارك بطاقة', 'Every guest gets a card');
 applyView();
 TikPlay.start({
-  gift: e => { const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (d < +S.min) return; enqueue({ kind: 'gift', name: nm(e), url: e.profilePictureUrl, d }); },
-  follow: e => { if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), url: e.profilePictureUrl, d: 0 }); },
-  share: e => { if (WANT.share) enqueue({ kind: 'share', name: nm(e), url: e.profilePictureUrl, d: 0 }); },
-  chat: e => { if (!WANT.chat || !e.comment) return; const k = e.uniqueId || e.nickname; if (!k || seen.has(k)) return; seen.add(k); if (seen.size > 3000) seen.clear(); enqueue({ kind: 'chat', name: nm(e), url: e.profilePictureUrl, d: 0 }); }
+  gift: e => { const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (d < +S.min) return; enqueue({ kind: 'gift', name: nm(e), uid: e.uniqueId || e.nickname, url: e.profilePictureUrl, d }); },
+  follow: e => { if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), uid: e.uniqueId || e.nickname, url: e.profilePictureUrl, d: 0 }); },
+  share: e => { if (WANT.share) enqueue({ kind: 'share', name: nm(e), uid: e.uniqueId || e.nickname, url: e.profilePictureUrl, d: 0 }); },
+  chat: e => { fwd({ chat: { uid: e.uniqueId || e.nickname, name: nm(e), text: e.comment } }); if (!WANT.chat || !e.comment) return; const k = e.uniqueId || e.nickname; if (!k || seen.has(k)) return; seen.add(k); if (seen.size > 3000) seen.clear(); enqueue({ kind: 'chat', name: nm(e), uid: k, url: e.profilePictureUrl, d: 0 }); }
 });
 
 /* ---------- لوحة الإدارة (للمشرف فقط: ?mode=admin، أو تلقائياً لحساب المشرف المسجّل) ---------- */
@@ -250,6 +261,7 @@ function initAdmin() {
   <label>${T('عمود آخر البطاقات', 'Recent-cards column')}<input type="checkbox" id="sLists"></label>
   <label>${T('النص السفلي', 'Bottom text')}<input type="checkbox" id="sHint"></label>
   <label>${T('حركة رأس الجدّ', 'Grandpa head motion')}<input type="checkbox" id="sWarp"></label>
+  <label>${T('اللعبة السفلية', 'Game underneath')}<select id="sUnder"><option value="">${T('بدون', 'None')}</option><option value="graffiti-train">${T('قطار الغرافيتي', 'Graffiti Train')}</option></select></label>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>
   <h3>📲 ${T('تثبيت كتطبيق', 'Install as app')}</h3>
@@ -257,7 +269,7 @@ function initAdmin() {
   <textarea id="lnk2" readonly></textarea><div class="row"><button id="bCopy2">${T('نسخ رابط التثبيت', 'Copy install link')}</button></div>`;
   const g = id => P.querySelector('#' + id);
   const sync = () => {
-    g('sName').value = S.name; g('sDur').value = S.dur; g('sMin').value = S.min; g('sFollow').checked = !!+S.follow; g('sShare').checked = !!+S.share; g('sChat').checked = !!+S.chat; g('sLists').checked = !!+S.lists; g('sHint').checked = !!+S.hint; g('sWarp').checked = !!+S.warp;
+    g('sName').value = S.name; g('sDur').value = S.dur; g('sMin').value = S.min; g('sFollow').checked = !!+S.follow; g('sShare').checked = !!+S.share; g('sChat').checked = !!+S.chat; g('sLists').checked = !!+S.lists; g('sHint').checked = !!+S.hint; g('sWarp').checked = !!+S.warp; g('sUnder').value = S.under;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); ps.delete('install');
     for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     const base = u.origin + u.pathname, qs = ps.toString();
@@ -266,9 +278,10 @@ function initAdmin() {
   const upd = (k, v) => { S[k] = v; save(); sync(); applyView(); };
   g('sName').onchange = e => upd('name', e.target.value.trim().slice(0, 20) || 'GutPlay'); g('sDur').onchange = e => upd('dur', Math.max(1.5, Math.min(15, +e.target.value || 3))); g('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
   [['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sLists', 'lists'], ['sHint', 'hint'], ['sWarp', 'warp']].forEach(p => g(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  g('sUnder').onchange = e => { S.under = e.target.value; save(); const u = new URL(location.href); u.searchParams.delete('under'); if (S.under) u.searchParams.set('under', S.under); location.href = u.toString(); };
   g('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); };
   g('bClear').onclick = () => { queue.length = 0; }; g('bCol').onclick = () => $('col').replaceChildren();
-  const fake = (name, kind, d) => enqueue({ kind, name, d: kind === 'gift' ? d : 0, url: '/api/avatar?demo=' + encodeURIComponent(name) });
+  const fake = (name, kind, d) => enqueue({ kind, name, uid: name.toLowerCase(), d: kind === 'gift' ? d : 0, url: '/api/avatar?demo=' + encodeURIComponent(name) });
   g('bSend').onclick = () => fake(g('tName').value.trim() || 'GutPlay', g('tKind').value, Math.max(1, +g('tD').value || 1));
   g('bRand').onclick = () => { for (let i = 0; i < 8; i++) { const r = Math.random(); fake(NM[Math.random() * NM.length | 0], r < .5 ? 'gift' : r < .7 ? 'follow' : r < .85 ? 'share' : 'chat', [1, 5, 10, 30, 99, 199][Math.random() * 6 | 0]); } };
   const cp = (b, id, label) => g(b).onclick = e => { g(id).select(); try { navigator.clipboard.writeText(g(id).value); } catch (x) { document.execCommand('copy'); } e.target.textContent = T('تم النسخ ✓', 'Copied ✓'); setTimeout(() => e.target.textContent = label, 1500); };
