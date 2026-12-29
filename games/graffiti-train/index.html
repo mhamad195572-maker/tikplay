@@ -24,10 +24,8 @@
   .ps{font:900 calc(var(--s)*24px)/1.1 Tajawal,system-ui,sans-serif;text-shadow:0 2px 0 #000a,0 0 6px #000;white-space:nowrap}
   .dr{position:absolute;width:calc(var(--s)*7px);border-radius:0 0 calc(var(--s)*4px) calc(var(--s)*4px);background:var(--c);transform-origin:50% 0;animation:drip 1.4s ease-in both}
   @keyframes drip{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-  #pnt{position:absolute;transform-origin:50% 100%;pointer-events:none;animation:sway 3.2s ease-in-out infinite alternate}
-  #pnt.on{animation:jit .1s linear infinite}
-  @keyframes sway{from{transform:rotate(-.6deg) translateY(0)}to{transform:rotate(.6deg) translateY(calc(var(--s)*-4px))}}
-  @keyframes jit{0%{transform:rotate(-.9deg) translate(0,0)}50%{transform:rotate(.9deg) translate(2px,-1px)}100%{transform:rotate(-.9deg) translate(0,0)}}
+  #pnt{position:absolute;pointer-events:none}
+  #under{position:absolute;left:0;width:100%;border:0;background:#0b0616;display:none}
   #hint{position:absolute;left:0;right:0;text-align:center;font:800 24px Tajawal,system-ui,sans-serif;text-shadow:0 2px 0 #000a,0 0 8px #000;padding:0 14px;pointer-events:none}
   #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
   .admin #gear{display:block}.admin.bc #gear{transition:opacity .5s}.admin.bc #gear.dim{opacity:.2}
@@ -50,7 +48,8 @@
   <canvas id="bgc"></canvas>
   <div id="rail"></div><div id="ties"></div>
   <div id="belt"></div>
-  <img id="pnt" src="img/painter.png" alt="">
+  <canvas id="pnt"></canvas><img id="pnt2" src="img/painter.png" alt="" style="display:none;position:absolute;pointer-events:none">
+  <iframe id="under" allow="autoplay"></iframe>
   <canvas id="fx"></canvas>
   <div id="hint"></div>
 </div>
@@ -60,9 +59,10 @@
 /* قطار الغرافيتي: الرسّام يبخّ صورة واسم كل داعم على عربة قطار. التعليق 1–6 (أو اسم اللون) يختار لون بخّاخ المشارك.
    الرابط: ?u=USER&k=KEY | ?demo=1 | ?min=1 &follow=0 &share=0 &chat=1 &dur=1.6   — ?embed=1&pad=PX للتضمين تحت لعبة أخرى (الأحداث تصل عبر postMessage) */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
-const EMBED = Q.get('embed') === '1';
+const EMBED = Q.get('embed') === '1', SPLIT = !EMBED && Q.get('full') !== '1', UNDER = (Q.get('under') || '').toLowerCase();
+const UOK = /^[a-z0-9][a-z0-9-]{1,40}$/.test(UNDER) && UNDER !== 'graffiti-train';
 let ADMIN = !EMBED && (Q.get('mode') === 'admin' || Q.get('admin') === '1');
-const DEF = { dur: 1.6, min: 1, follow: 1, share: 1, chat: 0, hint: 1 };
+const DEF = { dur: .85, min: 1, follow: 1, share: 1, chat: 0, hint: 1, top: 52 };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('gt-ps') || '{}')); } catch (e) {}
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = Number(v); }
@@ -87,8 +87,8 @@ function onChat(c) {                                                  // رقم 
 }
 
 /* ---------- الهندسة والمشهد ---------- */
-let W = 0, H = 0, PAD = +(Q.get('pad') || 0), s = .7, BL = 0, SPOT = 0, DPR = 1;
-const app = $('app'), bgc = $('bgc'), fxc = $('fx'), fx = fxc.getContext('2d'), pnt = $('pnt');
+const PADX = 20, PADY = 14; let PX = 0, PY = 0, GL = null, Hs = 0, W = 0, H = 0, PAD = +(Q.get('pad') || 0), s = .7, BL = 0, SPOT = 0, DPR = 1;
+const app = $('app'), bgc = $('bgc'), fxc = $('fx'), fx = fxc.getContext('2d'), pnt = $('pnt'), pnt2 = $('pnt2'), und = $('under');
 function rnd(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function drawBg() {
   const g = bgc.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
@@ -102,20 +102,31 @@ function drawBg() {
       if (sd === 1) { g.fillStyle = '#ffd98a88'; for (let wy = BL - bh + 10 * s; wy < BL - 12 * s; wy += 22 * s) for (let wx = x + 8 * s; wx < x + bw - 10 * s; wx += 18 * s) if (r() < .35) g.fillRect(wx, wy, 6 * s, 9 * s); g.fillStyle = col; }
       x += bw + 4 * s; }
   });
-  const gr = g.createLinearGradient(0, BL, 0, H); gr.addColorStop(0, '#3b2a22'); gr.addColorStop(1, '#120c0a'); g.fillStyle = gr; g.fillRect(0, BL - 2, W, H - BL + 2);
-  g.fillStyle = '#ffffff14'; const r2 = rnd(5); for (let i = 0; i < 160; i++) g.fillRect(r2() * W, BL + 30 * s + r2() * (H - BL), 2 + r2() * 3, 1.5);
+  const GB = SPLIT ? Hs : H, gr = g.createLinearGradient(0, BL, 0, GB); gr.addColorStop(0, '#3b2a22'); gr.addColorStop(1, '#120c0a'); g.fillStyle = gr; g.fillRect(0, BL - 2, W, GB - BL + 2);
+  g.fillStyle = '#ffffff14'; const r2 = rnd(5); for (let i = 0; i < 160; i++) g.fillRect(r2() * W, BL + 30 * s + r2() * (GB - BL), 2 + r2() * 3, 1.5);
+  if (SPLIT) { g.fillStyle = '#0b0616'; g.fillRect(0, Hs, W, H - Hs); g.fillStyle = '#ffd54a'; g.fillRect(0, Hs - 2, W, 3); }
 }
 function layout() {
   W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
-  const pad = EMBED ? PAD : Math.round(H * .18), Hv = H - pad;
-  BL = EMBED ? Hv + Math.min(pad * .25, 40) : Hv * .82;                      // خط العجلات
-  s = Math.max(.18, Math.min(W * .00072, (BL - 8) / 736)); SPOT = W * .64;
+  if (SPLIT) {                                                                 // النصف العلوي للمشهد، السفلي لعبة أخرى
+    Hs = Math.round(H * Math.max(30, Math.min(100, +S.top || 52)) / 100); const safe = H * .13;
+    s = Math.max(.2, Math.min(W * .0009, (Hs - safe - 14) / 847)); BL = Hs - 111 * s - 8;
+  } else {
+    const pad = EMBED ? PAD : Math.round(H * .18), Hv = H - pad; Hs = H;
+    BL = EMBED ? Hv + Math.min(pad * .25, 40) : Hv * .82;                      // خط العجلات
+    s = Math.max(.18, Math.min(W * .00072, (BL - 8) / 736));
+  }
+  SPOT = W * .64;
   app.style.setProperty('--s', s);
   [bgc, fxc].forEach(c => { c.width = W * DPR; c.height = H * DPR; c.style.width = W + 'px'; c.style.height = H + 'px'; }); fx.setTransform(DPR, 0, 0, DPR, 0, 0);
   $('rail').style.top = (BL - 4 * s) + 'px'; $('ties').style.top = (BL + 5 * s) + 'px';
-  pnt.style.width = 444 * s + 'px'; pnt.style.left = Math.max(-6, W * .01 - 6) + 'px'; pnt.style.top = (BL + 111 * s - 847 * s) + 'px';
+  PX = Math.max(-6, W * .01 - 6); PY = BL + 111 * s - 847 * s;
+  pnt.style.width = (444 + 2 * PADX) * s + 'px'; pnt.style.height = (847 + 2 * PADY) * s + 'px'; pnt.style.left = (PX - PADX * s) + 'px'; pnt.style.top = (PY - PADY * s) + 'px';
+  pnt.width = Math.round((444 + 2 * PADX) * s * DPR); pnt.height = Math.round((847 + 2 * PADY) * s * DPR); if (GL) GL.viewport(0, 0, pnt.width, pnt.height);
+  pnt2.style.width = 444 * s + 'px'; pnt2.style.left = PX + 'px'; pnt2.style.top = PY + 'px';
+  if (SPLIT) { und.style.top = Hs + 'px'; und.style.height = (H - Hs) + 'px'; }
   units.forEach(placeUnit); drawBg();
-  const h = $('hint'); h.style.top = Math.max(H * .15, 60) + 'px'; h.style.display = (!EMBED && +S.hint) ? '' : 'none';
+  const h = $('hint'); h.style.top = (SPLIT ? Math.round(H * .135) : Math.max(H * .15, 60)) + 'px'; h.style.display = (!EMBED && +S.hint) ? '' : 'none';
 }
 
 /* ---------- القطار: شريط متحرك من القاطرات والعربات، تُرسم على العربة الواقفة أمام الرسّام ---------- */
@@ -146,7 +157,56 @@ function frameFx() {
   }
   fx.globalAlpha = 1;
 }
-function tip() { const r = pnt.getBoundingClientRect(); return [r.left + CAN[0] * s, r.top + CAN[1] * s]; }
+/* ---------- الرسّام: شبكة WebGL تحرّك الصورة (تمايل الجسم، الشعر، اليد الحاملة للبخّاخ، ارتجاج أثناء البخّ) ---------- */
+const PS = { sp: 0, on: 0 };
+function disp(x, y, t, sp) {                                           // نفس معادلة الـ shader (للحصول على موضع رأس البخّاخ)
+  const sm = v => v * v * (3 - 2 * v); let b = Math.max(0, Math.min(1, (690 - y) / 520)); b = sm(b);
+  let dx = Math.sin(t * 1.5) * 7 * b + Math.sin(t * 2.3 + 1) * 2 * b, dy = -Math.abs(Math.sin(t * 1.5)) * 3 * b;
+  const g = (cx, cy, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r)), arm = g(360, 280, 95), hd = g(240, 110, 80), hr = g(90, 170, 75);
+  dx += Math.sin(t * 2.9) * 4 * arm * (1 - sp) + Math.sin(t * 43) * 5 * arm * sp; dy += Math.cos(t * 3.3) * 3 * arm * (1 - sp) + Math.sin(t * 37) * 4 * arm * sp - 14 * arm * sp;
+  dx += Math.sin(t * 2.1 + 2) * 3 * hd + Math.sin(t * 2.6 + 1) * 9 * hr * (1 + sp); dy += Math.sin(t * 3.1) * 3 * hr;
+  return [x + dx, y + dy];
+}
+const VS = `attribute vec2 aP; uniform float uT,uSp; varying vec2 vU;
+float g(vec2 p,vec2 c,float r){vec2 d=p-c;return exp(-dot(d,d)/(2.*r*r));}
+void main(){vec2 p=aP; float b=clamp((690.-p.y)/520.,0.,1.); b=b*b*(3.-2.*b);
+ float dx=sin(uT*1.5)*7.*b+sin(uT*2.3+1.)*2.*b, dy=-abs(sin(uT*1.5))*3.*b;
+ float arm=g(p,vec2(360.,280.),95.),hd=g(p,vec2(240.,110.),80.),hr=g(p,vec2(90.,170.),75.);
+ dx+=sin(uT*2.9)*4.*arm*(1.-uSp)+sin(uT*43.)*5.*arm*uSp; dy+=cos(uT*3.3)*3.*arm*(1.-uSp)+sin(uT*37.)*4.*arm*uSp-14.*arm*uSp;
+ dx+=sin(uT*2.1+2.)*3.*hd+sin(uT*2.6+1.)*9.*hr*(1.+uSp); dy+=sin(uT*3.1)*3.*hr;
+ p+=vec2(dx,dy); vU=aP/vec2(444.,847.);
+ gl_Position=vec4((p.x+${PADX}.)/${444 + 2 * PADX}.*2.-1.,1.-(p.y+${PADY}.)/${847 + 2 * PADY}.*2.,0.,1.);}`;
+const FS = `precision mediump float; uniform sampler2D uTex; varying vec2 vU;
+void main(){ if(vU.x<0.||vU.x>1.||vU.y<0.||vU.y>1.){gl_FragColor=vec4(0.);return;} gl_FragColor=texture2D(uTex,vU);}`;
+function initPainter() {
+  try { GL = pnt.getContext('webgl', { premultipliedAlpha: true, alpha: true }); } catch (e) { GL = null; }
+  if (!GL) { pnt.style.display = 'none'; pnt2.style.display = 'block'; return; }
+  const sh = (ty, src) => { const o = GL.createShader(ty); GL.shaderSource(o, src); GL.compileShader(o); return o; }, pr = GL.createProgram();
+  GL.attachShader(pr, sh(GL.VERTEX_SHADER, VS)); GL.attachShader(pr, sh(GL.FRAGMENT_SHADER, FS)); GL.linkProgram(pr);
+  if (!GL.getProgramParameter(pr, GL.LINK_STATUS)) { GL = null; pnt.style.display = 'none'; pnt2.style.display = 'block'; return; }
+  GL.useProgram(pr); const NX = 22, NY = 40, pos = [], idx = [];
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) pos.push(-PADX + (444 + 2 * PADX) * i / NX, -PADY + (847 + 2 * PADY) * j / NY);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const vb = GL.createBuffer(); GL.bindBuffer(GL.ARRAY_BUFFER, vb); GL.bufferData(GL.ARRAY_BUFFER, new Float32Array(pos), GL.STATIC_DRAW);
+  const ib = GL.createBuffer(); GL.bindBuffer(GL.ELEMENT_ARRAY_BUFFER, ib); GL.bufferData(GL.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), GL.STATIC_DRAW);
+  const la = GL.getAttribLocation(pr, 'aP'); GL.enableVertexAttribArray(la); GL.vertexAttribPointer(la, 2, GL.FLOAT, false, 0, 0);
+  PS.uT = GL.getUniformLocation(pr, 'uT'); PS.uSp = GL.getUniformLocation(pr, 'uSp'); PS.n = idx.length;
+  const tex = GL.createTexture(), im = new Image(); im.onload = () => {
+    GL.bindTexture(GL.TEXTURE_2D, tex); GL.pixelStorei(GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); GL.texImage2D(GL.TEXTURE_2D, 0, GL.RGBA, GL.RGBA, GL.UNSIGNED_BYTE, im);
+    GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, GL.LINEAR); GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, GL.LINEAR);
+    GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S, GL.CLAMP_TO_EDGE); GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_T, GL.CLAMP_TO_EDGE);
+    GL.enable(GL.BLEND); GL.blendFunc(GL.ONE, GL.ONE_MINUS_SRC_ALPHA); PS.ready = 1;
+  };
+  im.src = 'img/painter.png'; GL.viewport(0, 0, pnt.width, pnt.height);
+}
+function drawPainter(now) {
+  PS.sp += (PS.on - PS.sp) * .25; if (!GL || !PS.ready) return;
+  GL.clearColor(0, 0, 0, 0); GL.clear(GL.COLOR_BUFFER_BIT); GL.uniform1f(PS.uT, now / 1000); GL.uniform1f(PS.uSp, PS.sp); GL.drawElements(GL.TRIANGLES, PS.n, GL.UNSIGNED_SHORT, 0);
+}
+function tip() {
+  const r = pnt.getBoundingClientRect(); if (!GL) return [r.left + CAN[0] * s, r.top + CAN[1] * s];
+  const p = disp(CAN[0], CAN[1], performance.now() / 1000, PS.sp); return [r.left + (p[0] + PADX) * s, r.top + (p[1] + PADY) * s];
+}
 function spray(u, p, col) {
   const r = u.el.getBoundingClientRect(), A = u.sp.art, [x0, y0] = tip(), tx = r.left + (A[0] + A[2] * p) * s, ty = r.top + (A[1] + A[3] * (.15 + Math.random() * .7)) * s;
   for (let i = 0; i < 7; i++) { const T0 = 10 + Math.random() * 4, ex = tx + (Math.random() - .5) * 30 * s, ey = ty + (Math.random() - .5) * 30 * s; puff(x0, y0, col, (2 + Math.random() * 4) * s, T0, (ex - x0) / T0, (ey - y0) / T0, .8); }
@@ -170,7 +230,7 @@ function makeArt(u, j, t) {
   const pc = document.createElement('div'); pc.className = 'pc';
   const pa = document.createElement('div'); pa.className = 'pa' + (t.stars >= 3 ? ' t3' : ''); pa.append(mkAv(j));
   const pt = document.createElement('div'); pt.className = 'pt'; const pn = document.createElement('span'); pn.className = 'pn'; pn.dir = 'auto'; pn.textContent = j.name;
-  const ps = document.createElement('div'); ps.className = 'ps'; ps.textContent = '⭐'.repeat(t.stars) + (j.d ? ' 💎' + j.d : '');
+  const ps = document.createElement('div'); ps.className = 'ps'; ps.textContent = j.kind === 'follow' ? '➕ ' + T('متابع جديد', 'New follower') : j.kind === 'share' ? '↗ ' + T('شارك البث', 'Shared') : j.kind === 'chat' ? '💬 ' + T('مرحباً', 'Hello') : '⭐'.repeat(t.stars) + (j.d ? ' 💎' + j.d : '');
   pt.append(pn, ps); pc.append(pa, pt); a.append(pc); u.el.append(a);
   const w = pn.scrollWidth, mw = 170 * s; if (w > mw) pn.style.transform = `scale(${mw / w})`;
   return a;
@@ -188,29 +248,33 @@ function enqueue(j) {
 }
 async function pump() { if (busy || paused || !queue.length) return; busy = true; try { await doJob(queue.shift()); } catch (e) { console.error(e); } busy = false; pump(); }
 async function doJob(j) {
-  const fast = queue.length > 5; extend(); let u = spotUnit();
-  if (u.kind === 'loco' || u.done) { u = nextFree(u); await moveTo(targetOff(u), fast ? 420 : 900); extend(); }
-  const t = tierOf(j.d), art = makeArt(u, j, t), d = (+S.dur || 1.6) * 1000 * (fast ? .55 : 1) * (.8 + .1 * t.stars), t0 = performance.now();
-  pnt.classList.add('on');
+  const fast = queue.length > 3; extend(); let u = spotUnit();
+  if (u.kind === 'loco' || u.done) { u = nextFree(u); await moveTo(targetOff(u), fast ? 260 : 380); extend(); }
+  const t = tierOf(j.d), art = makeArt(u, j, t), d = (+S.dur || .85) * 1000 * (fast ? .6 : 1) * (.85 + .075 * t.stars), t0 = performance.now();
+  PS.on = 1;
   await new Promise(res => (function f(n) { const p = Math.min(1, (n - t0) / d); art.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`; spray(u, p, j.color); if (p < 1) requestAnimationFrame(f); else res(); })(t0));
-  pnt.classList.remove('on'); art.style.clipPath = 'none'; drips(art); u.done = true;
+  PS.on = 0; art.style.clipPath = 'none'; drips(art); u.done = true;
   if (t.stars >= 3) { const r = u.el.getBoundingClientRect(), A = u.sp.art; sparks(r.left + (A[0] + A[2] / 2) * s, r.top + (A[1] + A[3] / 2) * s, j.color); }
-  await sleep(fast ? 250 : 700);
+  await sleep(fast ? 120 : 220);
 }
 
 /* ---------- حلقة الرسم ---------- */
 function frame(now) {
-  extend();
+  extend(); drawPainter(now);
   for (const u of units) {
     const bob = moving ? Math.sin(now / 55 + u.wx) * 1.3 * s : 0; u.el.style.transform = `translate3d(${(u.wx - off) * s}px,${bob}px,0)`;
     if (u.kind === 'loco' && Math.random() < .14) { const x = (u.wx - off) * s; if (x > -u.w * s && x < W) { const r = 6 * s; puff(x + 302 * s, BL - (u.sp.h - 8) * s, '#e8e2f0', r, 50, .8 * s + (moving ? 1.6 * s : 0), -1.2 * s, .55); PA[PA.length - 1].grow = 2.2; } }
   }
   $('ties').style.backgroundPositionX = (-off * s) + 'px'; frameFx(); requestAnimationFrame(frame);
 }
-layout(); addEventListener('resize', layout);
+initPainter(); layout(); addEventListener('resize', layout);
 off = 0; for (let i = 0; i < 3; i++) addUnit(); off = units[1].wx + units[1].w / 2 - SPOT / s; extend();
 $('hint').textContent = T('اكتب رقماً من 1 إلى 6 لتختار لون البخّاخ', 'Type 1–6 to pick your spray colour');
 requestAnimationFrame(frame);
+if (SPLIT && UOK) {                                                   // اللعبة السفلية: iframe بنفس الرابط (تتصل بغرفتها بنفسها)
+  const q = new URLSearchParams(); ['u', 'k', 'demo', 'lang'].forEach(k => { if (Q.get(k) !== null) q.set(k, Q.get(k)); });
+  und.src = '/games/' + UNDER + '/' + (q.toString() ? '?' + q : ''); und.style.display = 'block';
+}
 
 /* ---------- الأحداث ---------- */
 const WANT = { get follow() { return +S.follow; }, get share() { return +S.share; }, get chat() { return +S.chat; } }, seen = new Set(), nm = e => e.nickname || e.uniqueId || '?', uid = e => e.uniqueId || e.nickname;
@@ -246,12 +310,14 @@ function initAdmin() {
   <label>${T('لون البخّاخ (1–6)', 'Spray colour (1–6)')}<input type="number" id="tC" min="1" max="6" value="1" style="width:70px"></label>
   <div class="row"><button id="bSend">${T('إرسال', 'Send')}</button><button class="alt" id="bRand">${T('٨ عشوائية', '8 random')}</button></div>
   <h3>⚙ ${T('إعدادات اللعبة', 'Game settings')}</h3>
-  <label>${T('مدة الرسم (ث)', 'Paint time (s)')}<input type="number" id="sDur" min=".8" max="8" step=".2" style="width:70px"></label>
+  <label>${T('مدة الرسم (ث)', 'Paint time (s)')}<input type="number" id="sDur" min=".4" max="8" step=".2" style="width:70px"></label>
   <label>${T('أقل ماسات للهدية', 'Min gift diamonds')}<input type="number" id="sMin" min="1" style="width:70px"></label>
   <label>${T('رسم للمتابعة', 'Paint follows')}<input type="checkbox" id="sFollow"></label>
   <label>${T('رسم للمشاركة', 'Paint shares')}<input type="checkbox" id="sShare"></label>
   <label>${T('رسم لأول تعليق', 'Paint first comment')}<input type="checkbox" id="sChat"></label>
   <label>${T('نص التعليمات', 'Hint text')}<input type="checkbox" id="sHint"></label>
+  <label>${T('ارتفاع المشهد العلوي %', 'Top scene height %')}<input type="number" id="sTop" min="30" max="100" step="2" style="width:70px"></label>
+  <label>${T('اللعبة السفلية', 'Bottom game')}<select id="sUnder"><option value="">—</option></select></label>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>
   <h3>📲 ${T('تثبيت كتطبيق', 'Install as app')}</h3>
@@ -259,13 +325,17 @@ function initAdmin() {
   <textarea id="lnk2" readonly></textarea><div class="row"><button id="bCopy2">${T('نسخ رابط التثبيت', 'Copy install link')}</button></div>`;
   const g = id => P.querySelector('#' + id);
   const sync = () => {
-    g('sDur').value = S.dur; g('sMin').value = S.min; g('sFollow').checked = !!+S.follow; g('sShare').checked = !!+S.share; g('sChat').checked = !!+S.chat; g('sHint').checked = !!+S.hint;
+    g('sDur').value = S.dur; g('sMin').value = S.min; g('sFollow').checked = !!+S.follow; g('sShare').checked = !!+S.share; g('sChat').checked = !!+S.chat; g('sHint').checked = !!+S.hint; g('sTop').value = S.top;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); ps.delete('install');
+    if (UOK) ps.set('under', UNDER); else ps.delete('under');
     for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     const base = u.origin + u.pathname, qs = ps.toString(); g('lnk').value = base + (qs ? '?' + qs : ''); g('lnk2').value = base + '?' + (qs ? qs + '&' : '') + 'install=1';
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); layout(); };
-  g('sDur').onchange = e => upd('dur', Math.max(.8, Math.min(8, +e.target.value || 1.6))); g('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
+  g('sTop').onchange = e => { upd('top', Math.max(30, Math.min(100, +e.target.value || 52))); if (und.src) und.style.height = (H - Hs) + 'px'; };
+  fetch('/api/games').then(r => r.json()).then(j => { const sel = g('sUnder'); (j.games || []).filter(x => x.status === 'live' && x.id !== 'graffiti-train').forEach(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = (x.emoji || '🎮') + ' ' + ((x.title && (x.title.ar || x.title.en)) || x.id); sel.append(o); }); sel.value = UOK ? UNDER : ''; }).catch(() => {});
+  g('sUnder').onchange = e => { const u = new URL(location.href); if (e.target.value) u.searchParams.set('under', e.target.value); else u.searchParams.delete('under'); location.href = u.toString(); };
+  g('sDur').onchange = e => upd('dur', Math.max(.4, Math.min(8, +e.target.value || .85))); g('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
   [['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sHint', 'hint']].forEach(p => g(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
   g('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); }; g('bClear').onclick = () => { queue.length = 0; };
   const fake = (name, kind, d, c) => { const k = name.toLowerCase(); if (c) pref[k] = c - 1; enqueue({ kind, name, uid: k, d: kind === 'gift' ? d : 0, url: '/api/avatar?demo=' + encodeURIComponent(name) }); };
