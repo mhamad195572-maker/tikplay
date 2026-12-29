@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Neon Wall — GutPlay</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07060b;font-family:Tajawal,"Segoe UI",system-ui,sans-serif}
+  #app{position:fixed;inset:0;overflow:hidden;color:#fff;direction:ltr}
+  #bgc,#nc{position:absolute;left:0;top:0;pointer-events:none}
+  #av{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;object-fit:cover;opacity:0;transition:opacity .35s;border:3px solid var(--c,#19e6ff);box-shadow:0 0 18px var(--c,#19e6ff),0 0 40px var(--c,#19e6ff)66;pointer-events:none;display:flex;align-items:center;justify-content:center;font:800 38px Tajawal,system-ui;background:#10101a;color:#fff}
+  #av.on{opacity:1}
+  #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
+  .admin #gear{display:block}.admin.bc #gear{transition:opacity .5s}.admin.bc #gear.dim{opacity:.2}
+  #panel{position:fixed;z-index:29;right:0;top:0;bottom:0;width:min(360px,100vw);background:#0d0818f2;border-inline-start:2px solid #ffd54a66;color:#fff;font:700 14px Tajawal,system-ui,sans-serif;padding:64px 14px 20px;overflow:auto;display:none;backdrop-filter:blur(6px);direction:ltr}
+  #panel.open{display:block}
+  #panel h3{margin:16px 0 8px;font-size:15px;color:#ffd54a;border-bottom:1px solid #ffffff22;padding-bottom:4px}
+  #panel label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+  #panel input[type=text],#panel input[type=number],#panel select{background:#1c1330;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:6px 8px;font:inherit;max-width:150px}
+  #panel .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  #panel button{flex:1;min-width:90px;background:linear-gradient(135deg,#fe2c55,#7b2cff);color:#fff;border:0;border-radius:10px;padding:9px 8px;font:800 13px Tajawal,system-ui,sans-serif;cursor:pointer}
+  #panel button.alt{background:#2a2142;border:1px solid #ffffff33}
+  #panel .stat{display:flex;justify-content:space-between;color:#cbb;margin:4px 0}
+  #panel textarea{width:100%;height:70px;background:#1c1330;color:#9fe;border:1px solid #ffffff33;border-radius:8px;font:12px monospace;direction:ltr}
+</style>
+</head>
+<body>
+<button id="gear" title="Admin">⚙</button><div id="panel"></div>
+<div id="app"><canvas id="bgc"></canvas><canvas id="nc"></canvas><div id="av"></div></div>
+<script src="/sdk/tp-i18n.js"></script>
+<script src="/sdk/tikplay.js"></script>
+<script>
+/* جدار النيون: شعاع ليزر يكتب اسم كل مشاهد بحروف نيون (خط مفرد يُستخرج من أي خط/لغة) ثم يمحوه حرفاً حرفاً.
+   الرابط: ?u=USER&k=KEY | ?demo=1 | &dur=2.2 &hold=1.6 &min=1 &follow=0 &share=0 &chat=0 &gift=0 &col=1 (لون واحد) */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
+let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
+const DEF = { dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0 };
+const S = Object.assign({}, DEF);
+try { Object.assign(S, JSON.parse(localStorage.getItem('nw-ps') || '{}')); } catch (e) {}
+for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = Number(v); }
+const save = () => { try { localStorage.setItem('nw-ps', JSON.stringify(S)); } catch (e) {} };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const COLS = ['#19e6ff', '#ff4fd8', '#7dff5a', '#ffb62e', '#b57bff', '#ff5a5a'];
+const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+let paused = false, W = 0, H = 0, DPR = 1;
+const bgc = $('bgc'), nc = $('nc'), bg = bgc.getContext('2d'), g = nc.getContext('2d'), av = $('av');
+
+/* ---------- الجدار: طوب داكن مضاء بضوء القمر (يُرسم مرة واحدة) ---------- */
+function drawWall() {
+  bg.setTransform(DPR, 0, 0, DPR, 0, 0); bg.fillStyle = '#0b0a10'; bg.fillRect(0, 0, W, H);
+  let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const bh = Math.max(26, W * .05), bw = bh * 2.6;
+  for (let y = 0, row = 0; y < H; y += bh, row++) for (let x = -(row % 2) * bw / 2; x < W; x += bw) {
+    const l = 16 + r() * 12, w = 4 + r() * 8; bg.fillStyle = `hsl(${18 + r() * 14} ${14 + r() * 10}% ${l}%)`; bg.fillRect(x + 1.5, y + 1.5, bw - 3, bh - 3);
+    bg.fillStyle = `rgba(255,255,255,${.015 + r() * .03})`; bg.fillRect(x + 2, y + 2, bw - 4, 2); bg.fillStyle = `rgba(0,0,0,${.15 + r() * .2})`; bg.fillRect(x + 2, y + bh - 5, bw - 4, 3);
+    if (r() < .35) { bg.fillStyle = `rgba(0,0,0,${.1 + r() * .15})`; bg.fillRect(x + r() * bw, y + r() * bh, w * 3, w); }
+  }
+  let gr = bg.createRadialGradient(W * .5, H * .3, W * .1, W * .5, H * .38, H * .75); gr.addColorStop(0, 'rgba(160,190,255,.10)'); gr.addColorStop(1, 'rgba(0,0,0,.78)'); bg.fillStyle = gr; bg.fillRect(0, 0, W, H);
+  gr = bg.createLinearGradient(0, H * .82, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.7)'); bg.fillStyle = gr; bg.fillRect(0, H * .82, W, H * .18);
+}
+function layout() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
+  [bgc, nc].forEach(c => { c.width = W * DPR; c.height = H * DPR; c.style.width = W + 'px'; c.style.height = H + 'px'; }); drawWall();
+  av.style.left = W / 2 + 'px';
+}
+addEventListener('resize', layout);
+
+/* ---------- من نص إلى مسار ليزر: نرسم الاسم بخط عادي، نرقّقه إلى هيكل بسماكة بكسل واحد، ثم نتتبّعه كخطوط متصلة ---------- */
+function thin(bm, w, h) {
+  const rm = []; let ch = true;
+  while (ch) {
+    ch = false;
+    for (let pass = 0; pass < 2; pass++) {
+      rm.length = 0;
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x; if (!bm[i]) continue;
+        const p2 = bm[i - w], p3 = bm[i - w + 1], p4 = bm[i + 1], p5 = bm[i + w + 1], p6 = bm[i + w], p7 = bm[i + w - 1], p8 = bm[i - 1], p9 = bm[i - w - 1];
+        const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9; if (B < 2 || B > 6) continue;
+        const A = (!p2 && p3) + (!p3 && p4) + (!p4 && p5) + (!p5 && p6) + (!p6 && p7) + (!p7 && p8) + (!p8 && p9) + (!p9 && p2); if (A !== 1) continue;
+        if (pass === 0) { if (p2 * p4 * p6 || p4 * p6 * p8) continue; } else if (p2 * p4 * p8 || p2 * p6 * p8) continue;
+        rm.push(i);
+      }
+      if (rm.length) { ch = true; for (const i of rm) bm[i] = 0; }
+    }
+  }
+}
+function trace(bm, w, h, rtl, lh) {
+  const N = [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1], seen = new Uint8Array(w * h), comps = [];
+  const nb = i => { const o = []; for (const d of N) { const j = i + d; if (j >= 0 && j < w * h && bm[j]) o.push(j); } return o; };
+  for (let i = 0; i < w * h; i++) {                                  // المكوّنات المتصلة
+    if (!bm[i] || seen[i]) continue; const st = [i], list = []; seen[i] = 1;
+    while (st.length) { const c = st.pop(); list.push(c); for (const j of nb(c)) if (!seen[j]) { seen[j] = 1; st.push(j); } }
+    comps.push(list);
+  }
+  const xOf = i => i % w; comps.forEach(c => { c.x = rtl ? -Math.max(...c.map(xOf)) : Math.min(...c.map(xOf)); c.row = Math.floor((c.reduce((s, i) => s + ((i / w) | 0), 0) / c.length - 15) / lh); }); comps.sort((a, b) => a.row - b.row || a.x - b.x);
+  const vis = new Uint8Array(w * h), strokes = [];
+  for (const c of comps) {
+    if (c.length < 3) continue; const ends = c.filter(i => nb(i).length === 1);
+    let start = (ends.length ? ends : c).reduce((a, b) => (rtl ? xOf(b) > xOf(a) : xOf(b) < xOf(a)) ? b : a);
+    const junc = []; let left = c.length;
+    while (left > 0) {
+      const s = []; let cur = start; vis[cur] = 1; s.push(cur); left--;
+      for (;;) {
+        const nn = nb(cur).filter(j => !vis[j]); if (!nn.length) break;
+        if (nn.length > 1) junc.push(cur);
+        nn.sort((a, b) => (Math.abs(a - cur) === 1 || Math.abs(a - cur) === w ? 0 : 1) - (Math.abs(b - cur) === 1 || Math.abs(b - cur) === w ? 0 : 1));
+        cur = nn[0]; vis[cur] = 1; s.push(cur); left--;
+      }
+      strokes.push(s); start = -1;
+      while (junc.length) { const j = junc.pop(); if (nb(j).some(k => !vis[k])) { start = j; break; } }
+      if (start < 0) { const rest = c.find(i => !vis[i]); if (rest === undefined) break; start = rest; }
+    }
+  }
+  return strokes.map(s => s.map(i => [i % w, (i / w) | 0]));
+}
+function smooth(p) {                                                // تنعيم + تخفيف النقاط
+  const o = []; for (let i = 0; i < p.length; i++) { let x = 0, y = 0, n = 0; for (let k = -2; k <= 2; k++) { const q = p[i + k]; if (q) { x += q[0]; y += q[1]; n++; } } o.push([x / n, y / n]); }
+  const r = o.filter((_, i) => i % 2 === 0 || i === o.length - 1); return r;
+}
+function buildPath(text) {
+  const FS = 100, rtl = /[\u0590-\u08FF]/.test(text), font = `500 ${FS}px Tajawal,"Segoe UI","Noto Sans Arabic","Noto Sans",Arial,sans-serif`;
+  const m = document.createElement('canvas').getContext('2d'); m.font = font; const wide = t => m.measureText(t).width;
+  const maxW = W * .9, baseFs = Math.min(W * .2, 150); let lines = [text], k = baseFs / FS;
+  if (wide(text) * k > maxW && maxW / wide(text) >= k * .66) k = maxW / wide(text);
+  else if (wide(text) * k > maxW) { const sp = text.split(' '); if (sp.length > 1) { let best = 1, bd = 1e9; for (let i = 1; i < sp.length; i++) { const d = Math.abs(wide(sp.slice(0, i).join(' ')) - wide(sp.slice(i).join(' '))); if (d < bd) { bd = d; best = i; } } lines = [sp.slice(0, best).join(' '), sp.slice(best).join(' ')]; } }
+  const lw = Math.max(...lines.map(wide)); if (lw * k > maxW) k = maxW / lw;
+  const cw = Math.ceil(lw) + 40, lh = FS * 1.35, chh = Math.ceil(lh * lines.length) + 30, c = document.createElement('canvas'); c.width = cw; c.height = chh;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.font = font; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = rtl ? 'rtl' : 'ltr';
+  lines.forEach((t, i) => x.fillText(t, cw / 2, 15 + lh * (i + .5)));
+  const d = x.getImageData(0, 0, cw, chh).data, bm = new Uint8Array(cw * chh); for (let i = 0; i < bm.length; i++) bm[i] = d[i * 4 + 3] > 120 ? 1 : 0;
+  thin(bm, cw, chh); const cy = H * .37;
+  const strokes = trace(bm, cw, chh, rtl, lh).map(smooth).filter(s => s.length > 1).map(s => s.map(p => [W / 2 + (p[0] - cw / 2) * k, cy + (p[1] - chh / 2) * k]));
+  const pts = []; strokes.forEach(s => s.forEach((p, i) => pts.push({ x: p[0], y: p[1], j: i === 0 }))); return { pts, top: cy - (chh / 2) * k };
+}
+
+/* ---------- الرسم: نيون بطبقات + شعاع الليزر + شرر ---------- */
+let cur = null, beamA = 0, tx = 0, ty = 0, parts = [], pulse = 0;
+function neon(pts, a, b, col, al) {
+  if (b <= a) return; g.lineCap = 'round'; g.lineJoin = 'round';
+  const passes = [[18, .10, col], [10, .22, col], [5.5, .9, col], [2.2, 1, '#eaffff']];
+  for (const [lw, A, c] of passes) {
+    g.beginPath(); for (let i = a; i < b; i++) { const p = pts[i]; if (p.j || i === a) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y); }
+    g.lineWidth = lw * (W / 540); g.strokeStyle = c; g.globalAlpha = A * al; g.stroke();
+  } g.globalAlpha = 1;
+}
+function frame(now) {
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+  if (cur) {
+    const fl = .94 + .06 * Math.sin(now / 37) * Math.sin(now / 91), al = fl * (1 + pulse * .25); if (pulse > 0) pulse = Math.max(0, pulse - .03);
+    const gl = g.createRadialGradient(W / 2, H * .37, 10, W / 2, H * .37, W * .75); gl.addColorStop(0, cur.col + '30'); gl.addColorStop(1, cur.col + '00'); g.fillStyle = gl; g.globalAlpha = cur.vis; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+    neon(cur.pts, cur.a, cur.b, cur.col, al * cur.vis);
+    const hp = cur.pts[Math.max(0, Math.min(cur.pts.length - 1, cur.head | 0))]; if (hp) { tx += (hp.x - tx) * .55; ty += (hp.y - ty) * .55; }
+  }
+  if (beamA > .01) {                                              // الشعاع من أسفل الشاشة إلى رأس الكتابة
+    const ex = W * .5, ey = H + 12, col = cur ? cur.col : '#19e6ff';
+    g.lineCap = 'round'; [[14, .10, col], [6, .25, col], [2.4, .95, '#eaffff']].forEach(([lw, A, c]) => { g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.lineWidth = lw * (W / 540); g.strokeStyle = c; g.globalAlpha = A * beamA; g.stroke(); });
+    const rg = g.createRadialGradient(tx, ty, 0, tx, ty, 26 * (W / 540)); rg.addColorStop(0, '#fff'); rg.addColorStop(.25, col + 'cc'); rg.addColorStop(1, col + '00'); g.globalAlpha = beamA; g.fillStyle = rg; g.beginPath(); g.arc(tx, ty, 26 * (W / 540), 0, 7); g.fill(); g.globalAlpha = 1;
+    if (cur && cur.on && Math.random() < .8) for (let i = 0; i < 2; i++) parts.push({ x: tx, y: ty, vx: (Math.random() - .5) * 220, vy: -Math.random() * 160 - 30, l: .5 + Math.random() * .4, t: 0, c: col });
+  }
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += .016; if (p.t > p.l) { parts.splice(i, 1); continue; } p.vy += 520 * .016; p.x += p.vx * .016; p.y += p.vy * .016; g.globalAlpha = 1 - p.t / p.l; g.fillStyle = p.c; g.fillRect(p.x, p.y, 2.5 * (W / 540), 2.5 * (W / 540)); } g.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+
+/* ---------- الطابور ---------- */
+const queue = [], seen = new Set(), recent = new Map();
+const clean = s => Array.from(String(s || '').replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e]/g, '').trim()).slice(0, 22).join('');
+function enqueue(j) {
+  j.name = clean(j.name); if (!j.name) return; const k = (j.uid || j.name) + ':' + j.kind, now = Date.now();
+  if (recent.get(k) && now - recent.get(k) < 4000) return; recent.set(k, now); if (recent.size > 500) recent.clear();
+  if (queue.length >= 25) return; queue.push(j); pump();
+}
+let busy = false;
+async function pump() {
+  if (busy || paused) return; busy = true;
+  try { while (queue.length && !paused) await doJob(queue.shift()); } finally { busy = false; }
+}
+const anim = (ms, fn) => new Promise(res => { const t0 = performance.now(); (function s(n) { const t = Math.min(1, (n - t0) / ms); fn(t); t < 1 ? requestAnimationFrame(s) : res(); })(t0); });
+function mkAv(j, col) {
+  av.style.setProperty('--c', col); av.textContent = ''; av.style.backgroundImage = ''; av.style.top = '0px'; av.textContent = (Array.from(j.name)[0] || '?').toUpperCase();
+  const u = j.url; if (u && (/^https:\/\//.test(u) || u.startsWith('/api/avatar'))) { const src = /^https:\/\//.test(u) ? '/api/avatar?u=' + encodeURIComponent(u) : u, i = new Image(); i.referrerPolicy = 'no-referrer'; i.onload = () => { av.textContent = ''; av.style.background = `url("${src}") center/cover`; }; i.src = src; }
+  else av.style.background = `hsl(${hue(j.name) % 360} 55% 40%)`;
+}
+async function doJob(j) {
+  const col = +S.col ? COLS[0] : COLS[hue(j.uid || j.name) % COLS.length], fast = queue.length > 3, sp = fast ? .55 : 1, p = buildPath(j.name);
+  if (p.pts.length < 2) return;
+  cur = { pts: p.pts, a: 0, b: 0, head: 0, col, vis: 1, on: true }; tx = W / 2; ty = H * .37; mkAv(j, col); av.style.top = Math.max(H * .15, p.top - 58) + 'px'; av.classList.add('on');
+  const M = p.pts.length, len = Math.min(1.35, .5 + Array.from(j.name).length * .09);
+  beamA = 1; await anim((+S.dur || 2.2) * 1000 * len * sp, t => { cur.b = Math.ceil(t * M); cur.head = t * M; });            // الكتابة
+  cur.b = M; pulse = 1; cur.on = false; await sleep(150); beamA = 0; await sleep(((+S.hold || 1.6) * (fast ? .5 : 1)) * 1000);       // سطوع ثم بقاء
+  av.classList.remove('on'); beamA = 1; cur.on = true; await anim((+S.dur || 2.2) * 1000 * len * sp * .55, t => { cur.a = Math.floor(t * M); cur.head = t * M; });     // المحو حرفاً حرفاً
+  beamA = 0; cur.on = false; cur = null; await sleep(fast ? 80 : 250);
+}
+
+/* ---------- الأحداث ---------- */
+const WANT = { get follow() { return +S.follow; }, get share() { return +S.share; }, get chat() { return +S.chat; }, get gift() { return +S.gift; } }, nm = e => e.nickname || e.uniqueId || '?', uid = e => e.uniqueId || e.nickname;
+TikPlay.start({
+  gift: e => { const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (WANT.gift && d >= +S.min) enqueue({ kind: 'gift', name: nm(e), uid: uid(e), url: e.profilePictureUrl }); },
+  follow: e => { if (WANT.follow) enqueue({ kind: 'follow', name: nm(e), uid: uid(e), url: e.profilePictureUrl }); },
+  share: e => { if (WANT.share) enqueue({ kind: 'share', name: nm(e), uid: uid(e), url: e.profilePictureUrl }); },
+  chat: e => { if (!WANT.chat || !e.comment) return; const k = uid(e); if (!k || seen.has(k)) return; seen.add(k); if (seen.size > 3000) seen.clear(); enqueue({ kind: 'chat', name: nm(e), uid: k, url: e.profilePictureUrl }); }
+});
+layout(); requestAnimationFrame(frame);
+
+/* ---------- لوحة الإدارة (للمشرف فقط) ---------- */
+function initAdmin() {
+  const P = $('panel'), NM = ['Mohammad', 'محمد علي', 'Rania_22', 'نور', 'Omar', 'ليلى حسن', 'Sara', 'Khaled'];
+  P.innerHTML = `
+  <h3>🎮 ${T('التحكم', 'Control')}</h3>
+  <div class="stat"><span>${T('في الانتظار', 'In queue')}</span><b id="stQ">0</b></div>
+  <div class="row"><button id="bPause">${T('إيقاف مؤقت', 'Pause')}</button><button class="alt" id="bClear">${T('تفريغ الطابور', 'Clear queue')}</button></div>
+  <h3>🧪 ${T('تجربة', 'Test')}</h3>
+  <label>${T('الاسم', 'Name')}<input type="text" id="tName" value="Mohammad"></label>
+  <div class="row"><button id="bSend">${T('إرسال', 'Send')}</button><button class="alt" id="bRand">${T('٨ عشوائية', '8 random')}</button></div>
+  <h3>⚙ ${T('إعدادات اللعبة', 'Game settings')}</h3>
+  <label>${T('مدة الكتابة (ث)', 'Write time (s)')}<input type="number" id="sDur" min=".8" max="8" step=".2" style="width:70px"></label>
+  <label>${T('مدة بقاء الاسم (ث)', 'Hold time (s)')}<input type="number" id="sHold" min=".2" max="10" step=".2" style="width:70px"></label>
+  <label>${T('أقل ماسات للهدية', 'Min gift diamonds')}<input type="number" id="sMin" min="1" style="width:70px"></label>
+  <label>${T('أسماء الهدايا', 'Gifts')}<input type="checkbox" id="sGift"></label>
+  <label>${T('أسماء المتابعين', 'Follows')}<input type="checkbox" id="sFollow"></label>
+  <label>${T('أسماء المشاركين', 'Shares')}<input type="checkbox" id="sShare"></label>
+  <label>${T('أسماء أول تعليق', 'First comment')}<input type="checkbox" id="sChat"></label>
+  <label>${T('لون واحد (سماوي)', 'Single colour (cyan)')}<input type="checkbox" id="sCol"></label>
+  <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
+  <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
+  const q = id => P.querySelector('#' + id);
+  const sync = () => {
+    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; q('sCol').checked = !!+S.col;
+    const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
+    q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
+  };
+  const upd = (k, v) => { S[k] = v; save(); sync(); };
+  q('sDur').onchange = e => upd('dur', Math.max(.8, Math.min(8, +e.target.value || 2.2))); q('sHold').onchange = e => upd('hold', Math.max(.2, Math.min(10, +e.target.value || 1.6))); q('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
+  [['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sCol', 'col']].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  q('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); }; q('bClear').onclick = () => { queue.length = 0; };
+  q('bSend').onclick = () => { const n = q('tName').value.trim() || 'GutPlay'; enqueue({ kind: 'chat', name: n, uid: n + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); };
+  q('bRand').onclick = () => { for (let i = 0; i < 8; i++) { const n = NM[i]; enqueue({ kind: 'chat', name: n, uid: n + i + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); } };
+  q('bCopy').onclick = e => { q('lnk').select(); try { navigator.clipboard.writeText(q('lnk').value); } catch (x) { document.execCommand('copy'); } e.target.textContent = T('تم النسخ ✓', 'Copied ✓'); setTimeout(() => e.target.textContent = T('نسخ الرابط', 'Copy link'), 1500); };
+  setInterval(() => { q('stQ').textContent = queue.length; }, 500); $('gear').onclick = () => P.classList.toggle('open'); sync();
+}
+if (ADMIN) { document.body.classList.add('admin'); initAdmin(); }
+else fetch('/auth/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (j && j.user && j.user.isAdmin) {
+    ADMIN = true; document.body.classList.add('admin');
+    if (Q.get('u')) { const gr = $('gear'); let tm; const wake = () => { gr.classList.remove('dim'); clearTimeout(tm); tm = setTimeout(() => gr.classList.add('dim'), 6000); }; document.body.classList.add('bc'); wake(); addEventListener('pointerdown', wake, true); }
+    initAdmin();
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>
