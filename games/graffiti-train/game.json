@@ -1,0 +1,26 @@
+{
+  "id": "graffiti-train",
+  "status": "live",
+  "category": "idle",
+  "emoji": "🎨",
+  "colors": [
+    "#ff3b3b",
+    "#2f7bff"
+  ],
+  "new": true,
+  "title": {
+    "ar": "قطار الغرافيتي",
+    "en": "Graffiti Train"
+  },
+  "desc": {
+    "ar": "رسّام بالبخّاخ يرسم صورة واسم كل مشارك أو داعم على عربات قطار يمرّ أمامه. المشاهد يختار لون بخّاخه بتعليق من 1 إلى 6، والهدايا الأكبر ترسم بطاقة أرفع مع شرارات. تلعب لوحدها أو تحت لعبة ورشة الجدّ.",
+    "en": "A spray-paint artist paints each supporter's photo and name onto the wagons of a passing train. Viewers pick their spray colour by typing 1 to 6, and bigger gifts paint a fancier piece with sparks. Plays alone or under the Grandpa's Card Workshop."
+  },
+  "tags": [
+    "chat",
+    "gifts",
+    "avatars"
+  ],
+  "addedAt": "2026-12-28",
+  "order": 4
+}
