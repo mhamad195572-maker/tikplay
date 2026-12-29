@@ -2,15 +2,25 @@
   "id": "neon-wall",
   "status": "live",
   "category": "idle",
-  "emoji": "💡",
-  "colors": ["#19e6ff", "#ff4fd8"],
+  "emoji": "🏰",
+  "colors": [
+    "#19e6ff",
+    "#ff4fd8"
+  ],
   "new": true,
-  "title": { "ar": "جدار النيون", "en": "Neon Wall" },
-  "desc": {
-    "ar": "شعاع ليزر يكتب اسم كل مشاهد (تعليق أو متابعة أو مشاركة أو هدية) بحروف نيون متوهجة على جدار حجري حرفاً حرفاً، ثم يمحوه ويكتب اسم التالي. يعمل مع الأسماء العربية والإنجليزية.",
-    "en": "A laser beam writes each viewer's name (chat, follow, share or gift) in glowing neon letters on a stone wall, letter by letter, then erases it and writes the next. Works with Arabic and Latin names."
+  "title": {
+    "ar": "ليزر القلعة",
+    "en": "Castle Laser"
   },
-  "tags": ["chat", "gifts", "avatars"],
+  "desc": {
+    "ar": "ليلاً وأنت في قارب على ماء الخندق: ليزر مشع ينطلق من مقدّمة القارب ويكتب اسم كل مشاهد (تعليق أو متابعة أو مشاركة أو هدية) بحروف نيون على سور قلعة مضاء، حرفاً حرفاً مع انعكاس على الماء، ثم يمحوه ويكتب اسم التالي. يعمل مع الأسماء العربية والإنجليزية.",
+    "en": "At night, from a boat on the moat: a radiant laser fires from the bow and writes each viewer's name (chat, follow, share or gift) in neon on a lit castle wall, letter by letter with a reflection on the water, then erases it and writes the next. Works with Arabic and Latin names."
+  },
+  "tags": [
+    "chat",
+    "gifts",
+    "avatars"
+  ],
   "addedAt": "2026-12-29",
   "order": 5
 }
