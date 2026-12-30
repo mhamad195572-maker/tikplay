@@ -11,7 +11,8 @@
   #bgc,#nc{position:absolute;left:0;top:0;pointer-events:none}
   #hand{position:absolute;pointer-events:none;will-change:transform}
   #boat,#boatr{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;transform-origin:50% 100%}
-  #boatr{opacity:.2;filter:blur(1.6px)}
+  #boat{filter:brightness(.84) saturate(.92) contrast(1.06);-webkit-mask-image:linear-gradient(#000 90%,transparent 100%);mask-image:linear-gradient(#000 90%,transparent 100%)}
+  #boatr{filter:blur(1.4px) brightness(.6) saturate(.9);-webkit-mask-image:linear-gradient(transparent 8%,rgba(0,0,0,.75) 100%);mask-image:linear-gradient(transparent 8%,rgba(0,0,0,.75) 100%)}
   #av{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;object-fit:cover;opacity:0;transition:opacity .35s;border:3px solid var(--c,#19e6ff);box-shadow:0 0 18px var(--c,#19e6ff),0 0 40px var(--c,#19e6ff)66;pointer-events:none;display:flex;align-items:center;justify-content:center;font:800 38px Tajawal,system-ui;background:#10101a;color:#fff}
   #av.on{opacity:1}
   #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
@@ -229,7 +230,7 @@ function reflect(al, now) {                                  // انعكاس: ن
 }
 /* ---------- قوارب بأشخاص تمرّ أمام القلعة كل دقيقة تقريباً (القارب الواقف في الماء يبقى ثابتاً) ---------- */
 const boatEl = $('boat'), boatR = $('boatr'), BSRC = ['img/boat1.png', 'img/boat2.png'], BRAT = [233 / 620, 236 / 620]; let BO = null, bIdx = 0, bDir = 1;
-function launchBoat() { if (BO || !G.sc) return; const i = bIdx++ % 2; bDir = -bDir; BO = { i, dir: bDir, t0: performance.now(), dur: 30000 + Math.random() * 6000 }; boatEl.src = boatR.src = BSRC[i]; boatEl.style.display = boatR.style.display = 'block'; }
+function launchBoat() { if (BO || !G.sc) return; const i = bIdx++ % 2; BO = { i, dir: i === 0 ? 1 : -1, t0: performance.now(), dur: 30000 + Math.random() * 6000 }; boatEl.src = boatR.src = BSRC[i]; boatEl.style.display = boatR.style.display = 'block'; }
 function nextBoat() { setTimeout(() => { if (+S.boats && !paused && document.visibilityState !== 'hidden') launchBoat(); nextBoat(); }, 52000 + Math.random() * 16000); }
 setTimeout(() => { if (+S.boats) launchBoat(); nextBoat(); }, 9000);
 function moveBoat(now) {
@@ -237,9 +238,10 @@ function moveBoat(now) {
   const bw = 520 * sc, bh = bw * BRAT[BO.i], base = 1062 * sc, t = now / 1000, x = BO.dir > 0 ? -bw * 1.05 + p * (W + bw * 1.1) : W + bw * .05 - p * (W + bw * 1.1), bob = Math.sin(t * 1.7) * 2.2 * sc + Math.sin(t * 3.1) * .8, rot = Math.sin(t * 1.3) * 1.3;
   boatEl.style.width = boatR.style.width = bw + 'px'; const fl = BO.dir > 0 ? 1 : -1, fade = Math.min(1, p * 12, (1 - p) * 12); boatEl.style.opacity = fade;
   boatEl.style.transform = `translate(${x}px,${base - bh + bob}px) rotate(${rot}deg) scaleX(${fl})`;
-  boatR.style.opacity = .2 * fade; boatR.style.transform = `translate(${x}px,${base - bh + bob}px) scaleY(-.5) scaleX(${fl})`;
-  g.save(); g.globalCompositeOperation = 'lighter'; const wx = x + (BO.dir > 0 ? bw * .08 : bw * .92), wy = base - 4 * sc + bob * .5;
-  for (let i = 0; i < 9; i++) { const d = i * 22 * sc * BO.dir * -1, a = (1 - i / 9) * .35 * fade; g.globalAlpha = a; g.fillStyle = '#e8e0ff'; g.beginPath(); g.ellipse(wx + d, wy + Math.sin(i + t * 3) * 1.2, (16 + i * 5) * sc, (1.4 + i * .25) * sc, 0, 0, 7); g.fill(); }
+  boatR.style.opacity = .5 * fade; boatR.style.transform = `translate(${x + Math.sin(t * 2.1) * 3 * sc}px,${base - bh + bob * .6}px) scaleY(-.55) scaleX(${fl}) skewX(${Math.sin(t * 1.6) * 2}deg)`;
+  g.save(); g.globalCompositeOperation = 'lighter'; const wy = base - 3 * sc + bob * .5, dd = BO.dir;
+  g.globalAlpha = .22 * fade; g.fillStyle = '#d8cfff'; g.beginPath(); g.ellipse(x + bw * .5, wy, bw * .46, 2.2 * sc, 0, 0, 7); g.fill();
+  for (let i = 0; i < 14; i++) { const k2 = i / 13, bx = x + bw * (dd > 0 ? .1 : .9) - dd * k2 * bw * .55, off = (3 + k2 * 22) * sc; g.globalAlpha = (1 - k2) * .3 * fade; g.fillStyle = '#efe9ff'; for (const sg of [-1, 1]) { g.beginPath(); g.ellipse(bx, wy + sg * off * .35 + 1, (10 + k2 * 16) * sc, (1.1 + k2 * .5) * sc, 0, 0, 7); g.fill(); } }
   g.restore(); g.globalAlpha = 1;
 }
 let raysA = 0;
