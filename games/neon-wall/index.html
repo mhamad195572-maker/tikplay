@@ -10,6 +10,9 @@
   #app{position:fixed;inset:0;overflow:hidden;color:#fff;direction:ltr}
   #bgc,#nc{position:absolute;left:0;top:0;pointer-events:none}
   #hand{position:absolute;pointer-events:none;will-change:transform}
+  #boat,#boatr{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;transform-origin:50% 100%}
+  #boat{filter:brightness(.84) saturate(.92) contrast(1.06);-webkit-mask-image:linear-gradient(#000 90%,transparent 100%);mask-image:linear-gradient(#000 90%,transparent 100%)}
+  #boatr{filter:blur(1.4px) brightness(.6) saturate(.9);-webkit-mask-image:linear-gradient(transparent 8%,rgba(0,0,0,.75) 100%);mask-image:linear-gradient(transparent 8%,rgba(0,0,0,.75) 100%)}
   #av{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;object-fit:cover;opacity:0;transition:opacity .35s;border:3px solid var(--c,#19e6ff);box-shadow:0 0 18px var(--c,#19e6ff),0 0 40px var(--c,#19e6ff)66;pointer-events:none;display:flex;align-items:center;justify-content:center;font:800 38px Tajawal,system-ui;background:#10101a;color:#fff}
   #av.on{opacity:1}
   #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
@@ -28,7 +31,7 @@
 </head>
 <body>
 <button id="gear" title="Admin">⚙</button><div id="panel"></div>
-<div id="app"><canvas id="bgc"></canvas><img id="hand" src="img/hand.png" alt=""><canvas id="nc"></canvas><div id="av"></div></div>
+<div id="app"><canvas id="bgc"></canvas><img id="boatr" src="img/boat1.png" alt="" style="display:none"><img id="boat" src="img/boat1.png" alt="" style="display:none"><img id="hand" src="img/hand.png" alt=""><canvas id="nc"></canvas><div id="av"></div></div>
 <script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
@@ -36,7 +39,7 @@
    الرابط: ?u=USER&k=KEY | ?demo=1 | &dur=2.2 &hold=1.6 &min=1 &follow=0 &share=0 &chat=0 &gift=0 &col=1 (لون واحد) */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { idle: 1, pal: 'mix', dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6 };
+const DEF = { boats: 1, idle: 1, pal: 'mix', dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6 };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('nw-ps') || '{}')); } catch (e) {}
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'string' ? v : Number(v); }
@@ -225,6 +228,22 @@ function reflect(al, now) {                                  // انعكاس: ن
   }
   g.restore();
 }
+/* ---------- قوارب بأشخاص تمرّ أمام القلعة كل دقيقة تقريباً (القارب الواقف في الماء يبقى ثابتاً) ---------- */
+const boatEl = $('boat'), boatR = $('boatr'), BSRC = ['img/boat1.png', 'img/boat2.png'], BRAT = [233 / 620, 236 / 620]; let BO = null, bIdx = 0, bDir = 1;
+function launchBoat() { if (BO || !G.sc) return; const i = bIdx++ % 2; BO = { i, dir: i === 0 ? 1 : -1, t0: performance.now(), dur: 30000 + Math.random() * 6000 }; boatEl.src = boatR.src = BSRC[i]; boatEl.style.display = boatR.style.display = 'block'; }
+function nextBoat() { setTimeout(() => { if (+S.boats && !paused && document.visibilityState !== 'hidden') launchBoat(); nextBoat(); }, 52000 + Math.random() * 16000); }
+setTimeout(() => { if (+S.boats) launchBoat(); nextBoat(); }, 9000);
+function moveBoat(now) {
+  if (!BO) return; const p = (now - BO.t0) / BO.dur, sc = G.sc; if (p >= 1) { BO = null; boatEl.style.display = boatR.style.display = 'none'; return; }
+  const bw = 520 * sc, bh = bw * BRAT[BO.i], base = 1062 * sc, t = now / 1000, x = BO.dir > 0 ? -bw * 1.05 + p * (W + bw * 1.1) : W + bw * .05 - p * (W + bw * 1.1), bob = Math.sin(t * 1.7) * 2.2 * sc + Math.sin(t * 3.1) * .8, rot = Math.sin(t * 1.3) * 1.3;
+  boatEl.style.width = boatR.style.width = bw + 'px'; const fl = BO.dir > 0 ? 1 : -1, fade = Math.min(1, p * 12, (1 - p) * 12); boatEl.style.opacity = fade;
+  boatEl.style.transform = `translate(${x}px,${base - bh + bob}px) rotate(${rot}deg) scaleX(${fl})`;
+  boatR.style.opacity = .5 * fade; boatR.style.transform = `translate(${x + Math.sin(t * 2.1) * 3 * sc}px,${base - bh + bob * .6}px) scaleY(-.55) scaleX(${fl}) skewX(${Math.sin(t * 1.6) * 2}deg)`;
+  g.save(); g.globalCompositeOperation = 'lighter'; const wy = base - 3 * sc + bob * .5, dd = BO.dir;
+  g.globalAlpha = .22 * fade; g.fillStyle = '#d8cfff'; g.beginPath(); g.ellipse(x + bw * .5, wy, bw * .46, 2.2 * sc, 0, 0, 7); g.fill();
+  for (let i = 0; i < 14; i++) { const k2 = i / 13, bx = x + bw * (dd > 0 ? .1 : .9) - dd * k2 * bw * .55, off = (3 + k2 * 22) * sc; g.globalAlpha = (1 - k2) * .3 * fade; g.fillStyle = '#efe9ff'; for (const sg of [-1, 1]) { g.beginPath(); g.ellipse(bx, wy + sg * off * .35 + 1, (10 + k2 * 16) * sc, (1.1 + k2 * .5) * sc, 0, 0, 7); g.fill(); } }
+  g.restore(); g.globalAlpha = 1;
+}
 let raysA = 0;
 function rays(now) {                                         // أشعة ليزر تنطلق من أعلى السور نحو السماء أثناء الرسم
   raysA += ((cur ? 1 : 0) - raysA) * .05; if (raysA < .02) return; const sc = G.sc, t = now / 1000, col = cur ? cur.col : '#b45cff', c2 = cur && cur.col2 || '#4f8bff';
@@ -239,7 +258,7 @@ function rays(now) {                                         // أشعة ليز�
 }
 function frame(now) {
   drawWater(now);
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); twinkle(now); rays(now); g.globalCompositeOperation = 'lighter';
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); twinkle(now); moveBoat(now); rays(now); g.globalCompositeOperation = 'lighter';
   if (cur) {
     const fl = .94 + .06 * Math.sin(now / 37) * Math.sin(now / 91), al = fl * (1 + pulse * .25); if (pulse > 0) pulse = Math.max(0, pulse - .03);
     reflect(al * cur.vis, now);
@@ -357,6 +376,8 @@ function initAdmin() {
   <label>${T('أسماء المشاركين', 'Shares')}<input type="checkbox" id="sShare"></label>
   <label>${T('أسماء أول تعليق', 'First comment')}<input type="checkbox" id="sChat"></label>
   <label>${T('رسومات تلقائية بدون داعمين', 'Auto drawings when idle')}<input type="checkbox" id="sIdle"></label>
+  <label>${T('قوارب تمرّ أمام القلعة', 'Boats passing by')}<input type="checkbox" id="sBoats"></label>
+  <div class="row"><button class="alt" id="bBoat">${T('مرّر قارباً الآن', 'Send a boat now')}</button></div>
   <label>${T('لون الليزر', 'Laser colour')}<select id="sPal">${Object.keys(PALN).map(k => `<option value="${k}">${T(PALN[k][0], PALN[k][1])}</option>`).join('')}</select></label>
   <label>${T('لون مخصص', 'Custom colour')}<input type="color" id="sPc" value="#19e6ff" style="width:60px;height:32px;padding:0;border:0;background:none"></label>
   <label>${T('صوت الماء', 'Water sound')}<input type="checkbox" id="sSnd"></label>
@@ -368,18 +389,19 @@ function initAdmin() {
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
   const q = id => P.querySelector('#' + id);
   const sync = () => {
-    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; { const cs = /^#[0-9a-f]{6}$/i.test(S.pal); q('sPal').value = cs ? 'custom' : (PALN[S.pal] ? S.pal : 'mix'); if (cs) q('sPc').value = S.pal; } q('sSnd').checked = !!+S.snd; q('sIdle').checked = !!+S.idle; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
+    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; { const cs = /^#[0-9a-f]{6}$/i.test(S.pal); q('sPal').value = cs ? 'custom' : (PALN[S.pal] ? S.pal : 'mix'); if (cs) q('sPc').value = S.pal; } q('sSnd').checked = !!+S.snd; q('sIdle').checked = !!+S.idle; q('sBoats').checked = !!+S.boats; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); };
   q('sDur').onchange = e => upd('dur', Math.max(.8, Math.min(8, +e.target.value || 2.2))); q('sHold').onchange = e => upd('hold', Math.max(.2, Math.min(10, +e.target.value || 1.6))); q('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
-  [['sSnd', 'snd'], ['sIdle', 'idle'], ['sLs', 'lsnd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'],].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  [['sSnd', 'snd'], ['sIdle', 'idle'], ['sBoats', 'boats'], ['sLs', 'lsnd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'],].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
   q('sPal').onchange = e => { const v = e.target.value; upd('pal', v === 'custom' ? q('sPc').value : v); };
   q('sPc').oninput = e => { q('sPal').value = 'custom'; upd('pal', e.target.value); };
   q('sVol').oninput = e => { S.vol = +e.target.value; save(); applyVol(); sync(); };
   q('sSnd').addEventListener('change', () => { startWater(); applyVol(); });
   q('sLv').oninput = e => { S.lvol = +e.target.value; save(); sync(); }; q('bLz').onclick = () => { laserOn(); setTimeout(() => laserOff(), 900); };
+  q('bBoat').onclick = () => launchBoat();
   q('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); }; q('bClear').onclick = () => { queue.length = 0; };
   q('bSend').onclick = () => { const n = q('tName').value.trim() || 'GutPlay'; enqueue({ kind: 'chat', name: n, uid: n + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); };
   q('bRand').onclick = () => { for (let i = 0; i < 8; i++) { const n = NM[i]; enqueue({ kind: 'chat', name: n, uid: n + i + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); } };
