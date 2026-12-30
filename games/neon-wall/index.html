@@ -9,6 +9,7 @@
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07060b;font-family:Tajawal,"Segoe UI",system-ui,sans-serif}
   #app{position:fixed;inset:0;overflow:hidden;color:#fff;direction:ltr}
   #bgc,#nc{position:absolute;left:0;top:0;pointer-events:none}
+  #hand{position:absolute;pointer-events:none;will-change:transform}
   #av{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;object-fit:cover;opacity:0;transition:opacity .35s;border:3px solid var(--c,#19e6ff);box-shadow:0 0 18px var(--c,#19e6ff),0 0 40px var(--c,#19e6ff)66;pointer-events:none;display:flex;align-items:center;justify-content:center;font:800 38px Tajawal,system-ui;background:#10101a;color:#fff}
   #av.on{opacity:1}
   #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
@@ -27,7 +28,7 @@
 </head>
 <body>
 <button id="gear" title="Admin">⚙</button><div id="panel"></div>
-<div id="app"><canvas id="bgc"></canvas><canvas id="nc"></canvas><div id="av"></div></div>
+<div id="app"><canvas id="bgc"></canvas><img id="hand" src="img/hand.png" alt=""><canvas id="nc"></canvas><div id="av"></div></div>
 <script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
@@ -41,50 +42,25 @@ try { Object.assign(S, JSON.parse(localStorage.getItem('nw-ps') || '{}')); } cat
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = Number(v); }
 const save = () => { try { localStorage.setItem('nw-ps', JSON.stringify(S)); } catch (e) {} };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const COLS = ['#19e6ff', '#2effc4', '#ff4fd8', '#7fa8ff', '#c77dff', '#19e6ff'];
+const COLS = ['#2f8bff', '#19e6ff', '#7a5cff', '#3df0ff', '#ff4fd8', '#2effc4'];
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 let paused = false, W = 0, H = 0, DPR = 1;
-const bgc = $('bgc'), nc = $('nc'), bg = bgc.getContext('2d'), g = nc.getContext('2d'), av = $('av');
+const hand = $('hand'), bgc = $('bgc'), nc = $('nc'), bg = bgc.getContext('2d'), g = nc.getContext('2d'), av = $('av');
 
 /* ---------- المشهد: ليلاً، سور قلعة مضاء بدفء فوق ماء الخندق، ونحن في مقدّمة قارب يخرج منه الليزر (يُرسم مرة واحدة) ---------- */
 let G = {};
+const IMGW = 941, IMGH = 1672, TIP = [285, 140], PIV = [60, 560], HX = [0, 1100], HW = 400;
+const bgImg = new Image(); bgImg.src = 'img/castle-bg.jpg'; bgImg.onload = () => drawWall();
 function drawWall() {
-  bg.setTransform(DPR, 0, 0, DPR, 0, 0); bg.globalAlpha = 1; bg.filter = 'none';
-  let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const yT = H * .37, yB = H * .545, xL = W * .10, xR = W * 1.02, yW = yB + H * .03; G = { yB, yW, yT, ax: W * .5, ay: H * .79 };
-  let gr = bg.createLinearGradient(0, 0, 0, H * .56); gr.addColorStop(0, '#010208'); gr.addColorStop(1, '#0b0d1e'); bg.fillStyle = gr; bg.fillRect(0, 0, W, H);
-  for (let i = 0; i < 46; i++) { bg.fillStyle = `rgba(255,255,255,${.08 + r() * .3})`; bg.fillRect(r() * W, r() * H * .32, 1.5, 1.5); }
-  const stone = (x, y, w, h, lt) => {
-    const g2 = bg.createLinearGradient(0, y, 0, y + h); g2.addColorStop(0, `hsl(30 40% ${21 * lt}%)`); g2.addColorStop(.55, `hsl(32 50% ${38 * lt}%)`); g2.addColorStop(1, `hsl(34 58% ${46 * lt}%)`); bg.fillStyle = g2; bg.fillRect(x, y, w, h);
-    for (let i = 0; i < w * h / 160; i++) { bg.fillStyle = r() < .5 ? `rgba(0,0,0,${r() * .08})` : `rgba(255,205,130,${r() * .06})`; bg.beginPath(); bg.ellipse(x + r() * w, y + r() * h, 3 + r() * 14, 2 + r() * 7, 0, 0, 7); bg.fill(); }
-    bg.strokeStyle = 'rgba(25,12,0,.26)'; bg.lineWidth = 1.2; const ch = Math.max(14, h / 5.5);
-    for (let yy = y + ch; yy < y + h - 4; yy += ch) { bg.beginPath(); bg.moveTo(x, yy + r() * 3); bg.lineTo(x + w, yy + r() * 3); bg.stroke(); for (let xx = x + r() * 40; xx < x + w; xx += 45 + r() * 50) { bg.beginPath(); bg.moveTo(xx, yy); bg.lineTo(xx + r() * 3, yy + ch); bg.stroke(); } }
-  };
-  stone(xL, yT, xR - xL, yB - yT, 1);
-  const mw = W * .034, mh = H * .016; for (let x = xL + W * .03; x < xR; x += mw * 2) stone(x, yT - mh, mw, mh + 2, .92);
-  const tx0 = W * .03, tw = W * .13, tT = H * .335;                       // البرج الأيسر المدوّر
-  stone(tx0, tT, tw, yB - tT, 1.05);
-  const cg = bg.createLinearGradient(tx0, 0, tx0 + tw, 0); cg.addColorStop(0, 'rgba(0,0,0,.6)'); cg.addColorStop(.38, 'rgba(0,0,0,0)'); cg.addColorStop(1, 'rgba(0,0,0,.5)'); bg.fillStyle = cg; bg.fillRect(tx0, tT, tw, yB - tT);
-  stone(tx0 - W * .012, tT - H * .014, tw + W * .024, H * .016, .8); for (let x = tx0 - W * .012; x < tx0 + tw + W * .01; x += W * .03) stone(x, tT - H * .027, W * .017, H * .014, .85);
-  stone(W * .93, H * .345, W * .1, yB - H * .345, .9); for (let x = W * .93; x < W; x += W * .03) stone(x, H * .345 - H * .013, W * .016, H * .014, .85);   // برج يمين جزئي
-  bg.fillStyle = '#020203'; bg.beginPath(); bg.moveTo(0, yB); for (let x = 0; x <= W; x += 9) bg.lineTo(x, yB - r() * 5); bg.lineTo(W, yW); bg.lineTo(0, yW); bg.fill();           // ضفة داكنة
-  gr = bg.createLinearGradient(0, yT, 0, yB); gr.addColorStop(0, 'rgba(0,0,0,.4)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); bg.fillStyle = gr; bg.fillRect(0, yT, W, yB - yT);
-  const vg = bg.createLinearGradient(0, 0, W, 0); vg.addColorStop(0, 'rgba(0,0,0,.45)'); vg.addColorStop(.18, 'rgba(0,0,0,0)'); vg.addColorStop(.85, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.4)'); bg.fillStyle = vg; bg.fillRect(0, yT, W, yB - yT);
-  // الماء: انعكاس مموّه للسور + خطوط تموّج دافئة تخفت للأسفل
-  gr = bg.createLinearGradient(0, yW, 0, H); gr.addColorStop(0, '#2a1c0c'); gr.addColorStop(.5, '#0d0905'); gr.addColorStop(1, '#030203'); bg.fillStyle = gr; bg.fillRect(0, yW, W, H - yW);
-  const rh = yB - (yT - H * .045); bg.save(); bg.beginPath(); bg.rect(0, yW, W, H - yW); bg.clip(); bg.filter = 'blur(5px)'; bg.globalAlpha = .6; bg.translate(0, yW); bg.scale(1, -1); bg.drawImage(bgc, 0, (yT - H * .045) * DPR, W * DPR, rh * DPR, 0, -rh, W, rh); bg.restore(); bg.filter = 'none'; bg.globalAlpha = 1;
-  gr = bg.createLinearGradient(0, yW, 0, yW + rh * 1.1); gr.addColorStop(0, 'rgba(8,5,2,.05)'); gr.addColorStop(1, 'rgba(3,2,3,.97)'); bg.fillStyle = gr; bg.fillRect(0, yW, W, H - yW);
-  for (let i = 0; i < 520; i++) { const y = yW + Math.pow(r(), 1.6) * (H - yW), f = 1 - (y - yW) / (H - yW), x = r() * W, l = 14 + r() * 90 * (1 - f * .3); bg.strokeStyle = r() < .55 ? `rgba(255,170,80,${r() * .22 * f})` : `rgba(0,0,0,${.2 + r() * .3})`; bg.lineWidth = 1 + r() * 2.2; bg.beginPath(); bg.moveTo(x, y); bg.lineTo(x + l, y + r() * 2); bg.stroke(); }
-  // مقدّمة القارب في الأسفل (ظلّ داكن بحافّتين رفيعتين) ومنها ينطلق الليزر
-  const ax = G.ax, ay = G.ay; bg.fillStyle = '#010102'; bg.beginPath(); bg.moveTo(ax, ay); bg.quadraticCurveTo(W * .36, H * .86, -W * .08, H * 1.02); bg.lineTo(W * 1.08, H * 1.02); bg.quadraticCurveTo(W * .64, H * .86, ax, ay); bg.fill();
-  bg.strokeStyle = 'rgba(170,110,55,.30)'; bg.lineWidth = 2.2; bg.beginPath(); bg.moveTo(ax, ay); bg.quadraticCurveTo(W * .36, H * .86, -W * .08, H * 1.02); bg.moveTo(ax, ay); bg.quadraticCurveTo(W * .64, H * .86, W * 1.08, H * 1.02); bg.stroke();
-  bg.strokeStyle = 'rgba(170,110,55,.14)'; bg.lineWidth = 1.5; bg.beginPath(); bg.moveTo(ax, ay + H * .02); bg.quadraticCurveTo(W * .38, H * .885, -W * .04, H * 1.02); bg.moveTo(ax, ay + H * .02); bg.quadraticCurveTo(W * .62, H * .885, W * 1.04, H * 1.02); bg.stroke();
-  bg.fillStyle = '#07060a'; bg.fillRect(ax - 11, ay - 11, 6, 13); bg.fillRect(ax + 5, ay - 11, 6, 13);
+  bg.setTransform(DPR, 0, 0, DPR, 0, 0); bg.fillStyle = '#02030a'; bg.fillRect(0, 0, W, H);
+  const sc = H / IMGH, ox = (W - IMGW * sc) / 2; if (bgImg.complete && bgImg.naturalWidth) bg.drawImage(bgImg, ox, 0, IMGW * sc, IMGH * sc);
+  G = { sc, ox, yB: 738 * sc, cx: ox + 470 * sc, cy: 575 * sc, avY: 190 * sc, hx: ox + HX[0] * sc, hy: HX[1] * sc };
+  hand.style.cssText = `left:${G.hx}px;top:${G.hy}px;width:${HW * sc}px;transform-origin:${PIV[0] * sc}px ${PIV[1] * sc}px`;
 }
 function layout() {
   W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
   [bgc, nc].forEach(c => { c.width = W * DPR; c.height = H * DPR; c.style.width = W + 'px'; c.style.height = H + 'px'; }); drawWall();
-  av.style.left = W / 2 + 'px';
+  av.style.left = G.cx + 'px';
 }
 addEventListener('resize', layout);
 
@@ -143,7 +119,7 @@ function smooth(p) {                                                // تنعي�
 function buildPath(text) {
   const FS = 100, rtl = /[\u0590-\u08FF]/.test(text), font = `500 ${FS}px Tajawal,"Segoe UI","Noto Sans Arabic","Noto Sans",Arial,sans-serif`;
   const m = document.createElement('canvas').getContext('2d'); m.font = font; const wide = t => m.measureText(t).width;
-  const maxW = W * .8, baseFs = Math.min(W * .2, 150); let lines = [text], k = baseFs / FS;
+  const maxW = W * .84, baseFs = Math.min(W * .2, 150); let lines = [text], k = baseFs / FS;
   if (wide(text) * k > maxW && maxW / wide(text) >= k * .5) k = maxW / wide(text);
   else if (wide(text) * k > maxW) { const sp = text.split(' '); if (sp.length > 1) { let best = 1, bd = 1e9; for (let i = 1; i < sp.length; i++) { const d = Math.abs(wide(sp.slice(0, i).join(' ')) - wide(sp.slice(i).join(' '))); if (d < bd) { bd = d; best = i; } } lines = [sp.slice(0, best).join(' '), sp.slice(best).join(' ')]; } }
   const lw = Math.max(...lines.map(wide)); if (lw * k > maxW) k = maxW / lw;
@@ -151,16 +127,16 @@ function buildPath(text) {
   const x = c.getContext('2d', { willReadFrequently: true }); x.font = font; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = rtl ? 'rtl' : 'ltr';
   lines.forEach((t, i) => x.fillText(t, cw / 2, 15 + lh * (i + .5)));
   const d = x.getImageData(0, 0, cw, chh).data, bm = new Uint8Array(cw * chh); for (let i = 0; i < bm.length; i++) bm[i] = d[i * 4 + 3] > 120 ? 1 : 0;
-  thin(bm, cw, chh); const cy = H * .45;
-  const strokes = trace(bm, cw, chh, rtl, lh).map(smooth).filter(s => s.length > 1).map(s => s.map(p => [W / 2 + (p[0] - cw / 2) * k, cy + (p[1] - chh / 2) * k]));
+  thin(bm, cw, chh); const cy = G.cy;
+  const strokes = trace(bm, cw, chh, rtl, lh).map(smooth).filter(s => s.length > 1).map(s => s.map(p => [G.cx + (p[0] - cw / 2) * k, cy + (p[1] - chh / 2) * k]));
   const pts = []; strokes.forEach(s => s.forEach((p, i) => pts.push({ x: p[0], y: p[1], j: i === 0 }))); return { pts, top: cy - (chh / 2) * k };
 }
 
 /* ---------- الرسم: نيون بطبقات + شعاع الليزر + شرر ---------- */
-let cur = null, beamA = 0, tx = 0, ty = 0, parts = [], pulse = 0;
+let hd = 0, cur = null, beamA = 0, tx = 0, ty = 0, parts = [], pulse = 0;
 function neon(pts, a, b, col, al, refl, now) {
   if (b <= a) return; g.lineCap = 'round'; g.lineJoin = 'round';
-  const passes = refl ? [[22, .10, col], [12, .20, col], [6, .45, col]] : [[26, .10, col], [14, .22, col], [6.5, .9, col], [2.4, 1, '#f2ffff']];
+  const passes = refl ? [[22, .10, col], [12, .20, col], [6, .45, col]] : [[15, .55, '#000814'], [11, .35, col], [6.5, .95, col], [2.4, 1, '#f2ffff']];
   const mp = refl ? p => [p.x + Math.sin(p.y * .09 + now / 260) * 3.2, G.yB + (G.yB - p.y) * .9 + Math.sin(p.x * .05 + now / 330) * 2.5] : p => [p.x, p.y];
   for (const [lw, A, c] of passes) {
     g.beginPath(); for (let i = a; i < b; i++) { const p = pts[i], q = mp(p); if (p.j || i === a) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
@@ -169,18 +145,21 @@ function neon(pts, a, b, col, al, refl, now) {
 }
 function frame(now) {
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
-  const f0 = (G.yW || H * .6), wh = H - f0;
-  for (let i = 0; i < 38; i++) { const y = f0 + ((i * 37) % 100) / 100 * wh * .75, f = 1 - (y - f0) / wh, x = ((i * 173 + now * .012 * (1 + i % 3)) % (W + 240)) - 120; g.globalAlpha = (.06 + .06 * Math.sin(now / 700 + i)) * f; g.fillStyle = '#ffb060'; g.fillRect(x, y, 30 + (i % 5) * 14, 1.6); } g.globalAlpha = 1;
   if (cur) {
     const fl = .94 + .06 * Math.sin(now / 37) * Math.sin(now / 91), al = fl * (1 + pulse * .25); if (pulse > 0) pulse = Math.max(0, pulse - .03);
-    g.save(); g.translate(W / 2, H * .45); g.scale(W * .62, H * .15); const gl = g.createRadialGradient(0, 0, 0, 0, 0, 1); gl.addColorStop(0, cur.col + '38'); gl.addColorStop(1, cur.col + '00'); g.fillStyle = gl; g.globalAlpha = cur.vis; g.fillRect(-1, -1, 2, 2); g.restore(); g.globalAlpha = 1;
-    neon(cur.pts, cur.a, cur.b, cur.col, al * cur.vis, true, now);
-    neon(cur.pts, cur.a, cur.b, cur.col, al * cur.vis, false, now);
+    g.globalCompositeOperation = 'lighter'; neon(cur.pts, cur.a, cur.b, cur.col, al * cur.vis, true, now);
+    g.save(); g.globalCompositeOperation = 'source-over'; g.translate(G.cx, G.cy); g.scale(W * .5, H * .1); const gl = g.createRadialGradient(0, 0, 0, 0, 0, 1); gl.addColorStop(0, 'rgba(0,4,16,.5)'); gl.addColorStop(1, 'rgba(0,4,16,0)'); g.fillStyle = gl; g.globalAlpha = cur.vis; g.fillRect(-1, -1, 2, 2); g.restore(); g.globalAlpha = 1;
+    neon(cur.pts, cur.a, cur.b, cur.col, al * cur.vis, false, now); g.globalCompositeOperation = 'lighter';
     const hp = cur.pts[Math.max(0, Math.min(cur.pts.length - 1, cur.head | 0))]; if (hp) { tx += (hp.x - tx) * .55; ty += (hp.y - ty) * .55; }
   }
-  if (beamA > .01) {                                              // الليزر المشعّ من مقدّمة القارب إلى رأس الكتابة
-    const ex = G.ax, ey = G.ay - 6, col = cur ? cur.col : '#19e6ff', k = W / 540;
-    g.lineCap = 'round'; [[46, .05, col], [26, .10, col], [12, .26, col], [5, .6, '#aef6ff'], [2.2, 1, '#ffffff']].forEach(([lw, A, c]) => { g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.lineWidth = lw * k; g.strokeStyle = c; g.globalAlpha = A * beamA * (.95 + .05 * Math.sin(now / 23)); g.stroke(); });
+  // اليد: تدور حول المعصم لتوجّه المؤشّر نحو رأس الكتابة
+  const sc = G.sc || 1, pvx = G.hx + PIV[0] * sc, pvy = G.hy + PIV[1] * sc, tvx = G.hx + TIP[0] * sc - pvx, tvy = G.hy + TIP[1] * sc - pvy;
+  let want = 0; if (beamA > .01) { const dx = tx - (pvx + tvx), dy = ty - (pvy + tvy), al2 = Math.atan2(dx, -dy) * 180 / Math.PI; want = Math.max(-16, Math.min(16, (al2 - 3.8) * .7)) + Math.sin(now / 95) * .7 + Math.sin(now / 41) * .35; }
+  hd += (want - hd) * .18; hand.style.transform = `rotate(${hd}deg)`;
+  const rr = hd * Math.PI / 180, hx0 = pvx + tvx * Math.cos(rr) - tvy * Math.sin(rr), hy0 = pvy + tvx * Math.sin(rr) + tvy * Math.cos(rr);
+  if (beamA > .01) {
+    const ex = hx0, ey = hy0, col = cur ? cur.col : '#19e6ff', k = W / 540;
+    g.lineCap = 'round'; [[34, .06, col], [16, .16, col], [7, .45, "#7fc8ff"], [2.4, 1, "#ffffff"]].forEach(([lw, A, c]) => { g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.lineWidth = lw * k; g.strokeStyle = c; g.globalAlpha = A * beamA * (.95 + .05 * Math.sin(now / 23)); g.stroke(); });
     let rg = g.createRadialGradient(ex, ey, 0, ex, ey, 40 * k); rg.addColorStop(0, '#fff'); rg.addColorStop(.3, col + 'cc'); rg.addColorStop(1, col + '00'); g.globalAlpha = beamA; g.fillStyle = rg; g.beginPath(); g.arc(ex, ey, 40 * k, 0, 7); g.fill();
     rg = g.createRadialGradient(tx, ty, 0, tx, ty, 70 * k); rg.addColorStop(0, '#fff'); rg.addColorStop(.18, col + 'dd'); rg.addColorStop(.5, col + '40'); rg.addColorStop(1, col + '00'); g.fillStyle = rg; g.beginPath(); g.arc(tx, ty, 70 * k, 0, 7); g.fill(); g.globalAlpha = 1;
     if (cur && cur.on) for (let i = 0; i < 3; i++) parts.push({ x: tx, y: ty, vx: (Math.random() - .5) * 260, vy: -Math.random() * 180 - 30, l: .5 + Math.random() * .5, t: 0, c: col });
@@ -211,7 +190,7 @@ function mkAv(j, col) {
 async function doJob(j) {
   const col = +S.col ? COLS[0] : COLS[hue(j.uid || j.name) % COLS.length], fast = queue.length > 3, sp = fast ? .55 : 1, p = buildPath(j.name);
   if (p.pts.length < 2) return;
-  cur = { pts: p.pts, a: 0, b: 0, head: 0, col, vis: 1, on: true }; tx = W / 2; ty = H * .45; mkAv(j, col); av.style.top = H * .27 + 'px'; av.classList.add('on');
+  cur = { pts: p.pts, a: 0, b: 0, head: 0, col, vis: 1, on: true }; tx = G.cx; ty = G.cy; mkAv(j, col); av.style.top = G.avY + 'px'; av.classList.add('on');
   const M = p.pts.length, len = Math.min(1.35, .5 + Array.from(j.name).length * .09);
   beamA = 1; await anim((+S.dur || 2.2) * 1000 * len * sp, t => { cur.b = Math.ceil(t * M); cur.head = t * M; });            // الكتابة
   cur.b = M; pulse = 1; cur.on = false; await sleep(150); beamA = 0; await sleep(((+S.hold || 1.6) * (fast ? .5 : 1)) * 1000);       // سطوع ثم بقاء
