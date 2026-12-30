@@ -206,9 +206,10 @@ function neon(pts, a, b, col, al, refl, now, c2) {
   if (b <= a) return; g.lineCap = 'round'; g.lineJoin = 'round';
   const passes = c2 ? [[26, .4, col], [13, .75, col], [6, 1, col], [2.4, .5, col]] : refl ? [[30, .14, col], [16, .30, col], [8, .65, col], [3, .5, '#dff6ff']] : [[15, .55, '#000814'], [11, .35, col], [6.5, .95, col], [2.4, 1, '#f2ffff']];
   const mp = refl ? p => { const dd = Math.max(0, G.yB - p.y); return [p.x + Math.sin(dd * .11 + now / 240) * (3 + dd * .02) * (W / 540), G.yB + dd * .95 + Math.sin(p.x * .06 + now / 300) * 3]; } : p => [p.x, p.y];
-  for (const [lw, A, c] of passes) {
-    g.beginPath(); for (let i = a; i < b; i++) { const p = pts[i]; if (!p) continue; const q = mp(p); if (p.j || i === a) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
-    g.lineWidth = lw * (W / 540) * (refl ? 1.3 : 1) * ((cur && cur.lw) || 1); g.strokeStyle = c; g.globalAlpha = A * al * (refl ? .85 : 1); g.stroke();
+  const col2 = (cur && cur.col2) || col, two = col2 !== col;
+  for (const [lw, A, c] of passes) for (let ci = 0; ci < (two ? 2 : 1); ci++) {
+    g.beginPath(); let prev = -2; for (let i = a; i < b; i++) { const p = pts[i]; if (!p) continue; if (two && (p.k || 0) !== ci) continue; const q = mp(p); if (p.j || prev !== i - 1) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); prev = i; }
+    g.lineWidth = lw * (W / 540) * (refl ? 1.3 : 1) * ((cur && cur.lw) || 1); g.strokeStyle = ci && c === col ? col2 : c; g.globalAlpha = A * al * (refl ? .85 : 1); g.stroke();
   } g.globalAlpha = 1;
 }
 function reflect(al, now) {                                  // انعكاس: نص النيون يُقلب على سطح الماء، يُمطّ ويتموّج كخطوط
@@ -224,9 +225,21 @@ function reflect(al, now) {                                  // انعكاس: ن
   }
   g.restore();
 }
+let raysA = 0;
+function rays(now) {                                         // أشعة ليزر تنطلق من أعلى السور نحو السماء أثناء الرسم
+  raysA += ((cur ? 1 : 0) - raysA) * .05; if (raysA < .02) return; const sc = G.sc, t = now / 1000, col = cur ? cur.col : '#b45cff', c2 = cur && cur.col2 || '#4f8bff';
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const f = i / 8, ox = G.ox + (270 + f * 360) * sc, oy = 408 * sc - Math.sin(f * Math.PI) * 6 * sc, ang = (-.62 + f * 1.24) + Math.sin(t * .8 + i) * .035, L = (170 + 90 * Math.sin(f * Math.PI)) * (W / 540) * 1.2, ex = ox + Math.sin(ang) * L, ey = oy - Math.cos(ang) * L, c = i % 2 ? c2 : col;
+    const gr = g.createLinearGradient(ox, oy, ex, ey); gr.addColorStop(0, c + 'cc'); gr.addColorStop(1, c + '00'); g.strokeStyle = gr;
+    g.globalAlpha = raysA * .55; g.lineWidth = 7 * (W / 540); g.beginPath(); g.moveTo(ox, oy); g.lineTo(ex, ey); g.stroke(); g.globalAlpha = raysA * .8; g.lineWidth = 2 * (W / 540); g.stroke();
+    g.globalAlpha = raysA * .9; g.fillStyle = c; g.beginPath(); g.arc(ox, oy, 2.4 * (W / 540), 0, 7); g.fill();
+  }
+  g.restore();
+}
 function frame(now) {
   drawWater(now);
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); twinkle(now); g.globalCompositeOperation = 'lighter';
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); twinkle(now); rays(now); g.globalCompositeOperation = 'lighter';
   if (cur) {
     const fl = .94 + .06 * Math.sin(now / 37) * Math.sin(now / 91), al = fl * (1 + pulse * .25); if (pulse > 0) pulse = Math.max(0, pulse - .03);
     reflect(al * cur.vis, now);
@@ -252,20 +265,36 @@ function frame(now) {
 
 /* ---------- رسومات تلقائية على الجدار عند عدم وجود داعمين: ورد، قلوب، نجوم، تاج، زخارف ---------- */
 const TAU = Math.PI * 2, bez = (p0, p1, p2, p3, n = 30) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; });
-const SHP = {
-  heart: () => [Array.from({ length: 70 }, (_, i) => { const t = i / 69 * TAU; return [16 * Math.sin(t) ** 3 / 17, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17 + .05]; })],
-  star: () => [Array.from({ length: 6 }, (_, i) => { const a = -Math.PI / 2 + i * 2 * TAU / 5; return [Math.cos(a) * .95, Math.sin(a) * .95 + .05]; })],
-  rose: () => { const bloom = Array.from({ length: 180 }, (_, i) => { const t = i / 179, th = t * TAU * 3, r = (.05 + .42 * t) * (1 + .15 * Math.sin(5 * th)); return [r * Math.cos(th), r * Math.sin(th) - .4]; });
-    return [bloom, bez([0, .02], [.06, .3], [-.06, .55], [0, .98]), bez([0, .45], [.18, .3], [.38, .32], [.42, .5], 14).concat(bez([.42, .5], [.28, .62], [.1, .56], [0, .45], 14)), bez([0, .68], [-.16, .52], [-.36, .54], [-.4, .7], 14).concat(bez([-.4, .7], [-.26, .82], [-.08, .76], [0, .68], 14))]; },
-  crown: () => [[[-.9, .45], [-.9, -.3], [-.45, .1], [0, -.6], [.45, .1], [.9, -.3], [.9, .45], [-.9, .45]], [[-.9, .6], [.9, .6]], ...[[-.9, -.38], [0, -.7], [.9, -.38]].map(c => Array.from({ length: 18 }, (_, i) => [c[0] + .08 * Math.cos(i / 17 * TAU), c[1] + .08 * Math.sin(i / 17 * TAU)]))],
-  flourish: () => { const half = bez([0, .1], [.2, -.15], [.5, -.2], [.9, .05], 30).concat(bez([.9, .05], [.5, .2], [.3, .3], [.2, .1], 20)); return [half, half.map(p => [-p[0], p[1]]), bez([0, .1], [-.05, .35], [.05, .5], [0, .62], 12)]; }
+const circ = (cx, cy, r, n = 20) => Array.from({ length: n + 1 }, (_, i) => [cx + r * Math.cos(i / n * TAU), cy + r * Math.sin(i / n * TAU)]);
+const sc2 = (st, cx, cy, k, rot = 0) => st.map(q => { const x = q[0] * k, y = q[1] * k, c = Math.cos(rot), s = Math.sin(rot); return [cx + x * c - y * s, cy + x * s + y * c]; });
+const SHP = {                                                           // رسومات بوحدات قياسية (نصف العرض = 1)، كل شكل = مجموعة خطوط [[نقاط], لون 0/1]
+  heart: () => { const h = (k, dy) => Array.from({ length: 80 }, (_, i) => { const t = i / 79 * TAU; return [k * 16 * Math.sin(t) ** 3 / 17, -k * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17 + dy]; }); return [[h(1, .05), 0], [h(.62, .06), 0]]; },
+  star: () => { const st = k => Array.from({ length: 6 }, (_, i) => { const a = -Math.PI / 2 + i * 2 * TAU / 5; return [Math.cos(a) * k, Math.sin(a) * k + .08]; }); const pent = k => Array.from({ length: 6 }, (_, i) => { const a = -Math.PI / 2 + i * TAU / 5 + Math.PI; return [Math.cos(a) * k, Math.sin(a) * k + .08]; }); return [[st(.97), 1], [pent(.38), 1]]; },
+  sparkle: () => [[[[0, -1], [.18, -.18], [1, 0], [.18, .18], [0, 1], [-.18, .18], [-1, 0], [-.18, -.18], [0, -1]], 1]],
+  rose: () => {
+    const ring = (r0, amp, kk, ph, n = 90) => Array.from({ length: n + 1 }, (_, i) => { const th = i / n * TAU; return [r0 * (1 + amp * Math.cos(kk * th + ph)) * Math.cos(th), r0 * (1 + amp * Math.cos(kk * th + ph)) * Math.sin(th) - .42]; });
+    const spiral = Array.from({ length: 90 }, (_, i) => { const t = i / 89, th = t * TAU * 2.3, r = .03 + .2 * t; return [r * Math.cos(th + 1), r * Math.sin(th + 1) - .42]; });
+    const sep = Array.from({ length: 5 }, (_, i) => { const a = i * TAU / 5 + .3; return [[.17 * Math.cos(a), .17 * Math.sin(a) - .42], [.36 * Math.cos(a + .35), .36 * Math.sin(a + .35) - .42]]; });
+    const leaf = (sx) => { const L = bez([0, .55], [sx * .2, .38], [sx * .45, .42], [sx * .5, .62], 16).concat(bez([sx * .5, .62], [sx * .32, .78], [sx * .08, .72], [0, .55], 16)); return [[L, 1], [bez([0, .56], [sx * .15, .55], [sx * .3, .58], [sx * .44, .62], 10), 1]]; };
+    return [[ring(.46, .16, 5, .3), 0], [ring(.31, .2, 5, 1.2, 70), 0], [spiral, 0], ...sep.map(x => [x, 0]), [bez([0, .04], [.07, .3], [-.07, .55], [0, .98], 26), 1], ...leaf(1), ...leaf(-1)]; },
+  crown: () => [[[[-1, .5], [-1, -.25], [-.75, .1], [-.5, -.4], [-.25, .1], [0, -.6], [.25, .1], [.5, -.4], [.75, .1], [1, -.25], [1, .5], [-1, .5]], 0], [[[-1, .32], [1, .32]], 0], ...[[-1, -.34], [-.5, -.5], [0, -.72], [.5, -.5], [1, -.34]].map(c => [circ(c[0], c[1], .075, 14), 1]), ...[-.6, -.2, .2, .6].map(x => [[[x, .41], [x + .06, .36], [x, .31], [x - .06, .36], [x, .41]].slice(0, 5), 1])],
+  flourish: () => { const curl = (sx) => { const sw = bez([0, .02], [sx * .22, -.2], [sx * .55, .18], [sx * .86, -.02], 34), sp = Array.from({ length: 30 }, (_, i) => { const t = i / 29, th = -Math.PI / 2 + sx * t * TAU * 1.05, r = .16 * (1 - t * .8); return [sx * .86 + sx * .0 + r * Math.cos(th) * sx * -1 * -1 - sx * .0, .1 + r * Math.sin(th)]; }); return [[sw.concat(sp.slice(1)), 0], [bez([0, .04], [sx * .16, .22], [sx * .4, .32], [sx * .6, .24], 20), 0]]; };
+    const leaf = bez([0, .0], [.1, -.14], [.1, -.32], [0, -.46], 14).concat(bez([0, -.46], [-.1, -.32], [-.1, -.14], [0, 0], 14)); return [...curl(1), ...curl(-1), [leaf, 1], [circ(0, .1, .045, 10), 1]]; },
+  swoosh: sx => [[bez([sx * .5, .46], [sx * .66, .44], [sx * .88, .3], [sx * 1.04, -.12], 34), 0], [bez([sx * .55, .52], [sx * .7, .5], [sx * .9, .38], [sx * 1.0, .04], 34), 1], [bez([sx * .6, .58], [sx * .74, .56], [sx * .9, .46], [sx * .96, .2], 34), 0]]
 };
-const COMPS = [['rose'], ['heart'], ['star'], ['crown', 'flourish'], ['heart', 'rose', 'heart'], ['star', 'crown', 'star'], ['rose', 'rose'], ['heart', 'star', 'heart']];
+const SCENES = [
+  [['crown', 0, -.36, .17], ['rose', 0, -.0, .27], ['flourish', 0, .33, .34], ['heart', -.3, -.17, .1], ['heart', .3, -.17, .1], ['star', -.42, -.3, .085], ['star', .42, -.3, .085], ['swoosh', 0, .0, .46, -1], ['swoosh', 0, .0, .46, 1]],
+  [['crown', 0, -.43, .15], ['heart', 0, -.03, .3], ['star', 0, -.05, .1], ['flourish', 0, .35, .32], ['rose', -.38, .0, .14], ['rose', .38, .0, .14], ['swoosh', 0, .05, .46, -1], ['swoosh', 0, .05, .46, 1]],
+  [['crown', 0, -.4, .16], ['rose', -.17, .0, .21], ['rose', .17, .0, .21], ['flourish', 0, .33, .34], ['heart', -.38, -.2, .08], ['heart', .38, -.2, .08], ['star', -.2, -.34, .06], ['star', .2, -.34, .06], ['swoosh', 0, .02, .46, -1], ['swoosh', 0, .02, .46, 1]],
+  [['star', 0, -.04, .25], ['heart', -.33, -.04, .12], ['heart', .33, -.04, .12], ['crown', 0, -.38, .12], ['flourish', 0, .32, .3], ['sparkle', -.4, -.3, .04], ['sparkle', .4, -.3, .04], ['swoosh', 0, .0, .46, -1], ['swoosh', 0, .0, .46, 1]]
+];
+const SPK = [[-.12, -.3, .03], [.14, -.32, .025], [-.44, .08, .03], [.45, .1, .03], [-.2, .12, .02], [.2, .14, .022], [-.05, -.2, .02]];
 function ambientJob() {
-  const comp = COMPS[Math.random() * COMPS.length | 0], U = G.ww * (comp.length === 1 ? .3 : comp.length === 2 ? .22 : .15), strokes = [], cx0 = G.cx, cy0 = G.cy + 10 * G.sc, gap = U * 2.05;
-  comp.forEach((nm, i) => { const ox = cx0 + (i - (comp.length - 1) / 2) * gap, sc2 = nm === 'flourish' ? U * 1.5 : nm === 'crown' ? U * .9 : U, oy = nm === 'flourish' ? cy0 + U * 1.15 : nm === 'crown' ? cy0 - U * .1 : cy0; SHP[nm]().forEach(st => strokes.push(st.map(q => [ox + q[0] * sc2, oy + q[1] * sc2]))); });
-  const pts = []; strokes.forEach(st => { let acc = 0, last = st[0]; pts.push({ x: last[0], y: last[1], j: true }); const step = 3 * (W / 540); for (let i = 1; i < st.length; i++) { const q = st[i], d = Math.hypot(q[0] - last[0], q[1] - last[1]); let rem = d; while (acc + rem >= step) { const f = (step - acc) / rem; last = [last[0] + (q[0] - last[0]) * f, last[1] + (q[1] - last[1]) * f]; pts.push({ x: last[0], y: last[1] }); rem -= step - acc; acc = 0; } acc += rem; last = q; } });
-  return { kind: 'amb', lw: .55, name: '', uid: 'amb' + Math.random(), pts, amb: 1, col: /rose|heart/.test(comp[0]) ? '#ff4fd8' : comp[0] === 'crown' ? '#ffc83a' : '#9a5cff' };
+  const u = G.ww, cx0 = G.cx, cy0 = G.cy + .02 * u, sc = SCENES[Math.random() * SCENES.length | 0], strokes = [];
+  sc.forEach(([nm, x, y, sz, sx]) => { const sh = nm === 'swoosh' ? SHP.swoosh(sx) : SHP[nm](), k = nm === 'swoosh' ? sz * u : sz * u; sh.forEach(([st, kk]) => { if (nm === 'swoosh') strokes.push([st.map(q => [cx0 + q[0] * k, cy0 + q[1] * u * .6 + 0]), kk]); else strokes.push([sc2(st, cx0 + x * u, cy0 + y * u, k), kk]); }); });
+  SPK.forEach(([x, y, z]) => SHP.sparkle().forEach(([st, kk]) => strokes.push([sc2(st, cx0 + x * u, cy0 + y * u, z * u), kk])));
+  const pts = [], step = 2.6 * (W / 540); strokes.forEach(([st, kk]) => { let acc = 0, last = st[0]; pts.push({ x: last[0], y: last[1], j: true, k: kk }); for (let i = 1; i < st.length; i++) { const q = st[i], d = Math.hypot(q[0] - last[0], q[1] - last[1]); let rem = d; while (acc + rem >= step) { const f = (step - acc) / rem; last = [last[0] + (q[0] - last[0]) * f, last[1] + (q[1] - last[1]) * f]; pts.push({ x: last[0], y: last[1], k: kk }); rem -= step - acc; acc = 0; } acc += rem; last = q; } });
+  return { kind: 'amb', lw: .5, name: '', uid: 'amb' + Math.random(), pts, amb: 1, col: '#b45cff', col2: '#4f8bff' };
 }
 setInterval(() => { if (+S.idle && !paused && !busy && !queue.length && !cur && document.visibilityState !== 'hidden' && G.sc) { const j = ambientJob(); if (j.pts.length > 5) { queue.push(j); pump(); } } }, 2500);
 
@@ -289,10 +318,10 @@ function mkAv(j, col) {
   else av.style.background = `hsl(${hue(j.name) % 360} 55% 40%)`;
 }
 async function doJob(j) {
-  const col = j.amb ? (S.pal === 'mix' ? j.col : palCol(j)) : palCol(j), fast = queue.length > 3, sp = fast ? .55 : 1, p = j.amb ? { pts: j.pts } : buildPath(j.name);
+  const col = j.amb ? (S.pal === 'mix' ? j.col : palCol(j)) : palCol(j), col2 = j.amb && S.pal === 'mix' ? j.col2 : col, fast = queue.length > 3, sp = fast ? .55 : 1, p = j.amb ? { pts: j.pts } : buildPath(j.name);
   if (p.pts.length < 2) return;
-  cur = { pts: p.pts, a: 0, b: 0, head: 0, col, vis: 1, on: true, lw: j.lw || 1 }; tx = G.cx; ty = G.cy; if (!j.amb) { mkAv(j, col); av.style.top = G.avY + 'px'; av.classList.add('on'); }
-  const M = p.pts.length, len = j.amb ? 1.6 : Math.min(1.35, .5 + Array.from(j.name).length * .09);
+  cur = { pts: p.pts, a: 0, b: 0, head: 0, col, vis: 1, on: true, lw: j.lw || 1, col2 }; tx = G.cx; ty = G.cy; if (!j.amb) { mkAv(j, col); av.style.top = G.avY + 'px'; av.classList.add('on'); }
+  const M = p.pts.length, len = j.amb ? 2.6 : Math.min(1.35, .5 + Array.from(j.name).length * .09);
   beamA = 1; laserOn(); await anim((+S.dur || 2.2) * 1000 * len * sp, t => { cur.b = Math.ceil(t * M); cur.head = t * M; });            // الكتابة
   cur.b = M; pulse = 1; cur.on = false; laserOff(); await sleep(150); beamA = 0; await sleep(((+S.hold || 1.6) * (fast || (j.amb && queue.length) ? .5 : 1) * (j.amb ? 1.3 : 1)) * 1000);       // سطوع ثم بقاء
   av.classList.remove('on'); beamA = 1; laserOn(true); cur.on = true; await anim((+S.dur || 2.2) * 1000 * len * sp * .55, t => { cur.a = Math.floor(t * M); cur.head = t * M; });     // المحو حرفاً حرفاً
