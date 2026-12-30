@@ -39,7 +39,7 @@
    الرابط: ?u=USER&k=KEY | ?demo=1 | &dur=2.2 &hold=1.6 &min=1 &follow=0 &share=0 &chat=0 &gift=0 &col=1 (لون واحد) */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { boats: 1, idle: 1, pal: 'mix', dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6 };
+const DEF = { boats: 1, idle: 1, pal: 'mix', dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6, music: 0, mvol: .4, mstyle: 'calm', murl: '' };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('nw-ps') || '{}')); } catch (e) {}
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'string' ? v : Number(v); }
@@ -199,6 +199,44 @@ function startWater() {
 }
 function applyVol() { if (WG && AC) WG.gain.setTargetAtTime(+S.snd ? Math.max(0, Math.min(1, +S.vol)) * .5 : 0, AC.currentTime, .15); }
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { startWater(); if (AC && AC.state === 'suspended') AC.resume(); applyVol(); }, { passive: true }));
+
+/* ---------- الموسيقى (مولّدة بالكود، أو ملف صوت خاص بك عبر رابط) ---------- */
+const MST = { calm: { ch: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], bpm: 62, ar: .5 }, dreamy: { ch: [[48, 55, 59, 64], [57, 60, 64, 67], [53, 60, 64, 69], [55, 59, 62, 66]], bpm: 56, ar: .5 }, epic: { ch: [[50, 57, 62], [46, 53, 58], [53, 57, 60], [48, 55, 60]], bpm: 88, ar: .25 } };
+let MG = null, MTM = null, MNEXT = 0, MCH = 0, MBEAT = 0, MUA = null, MUK = '';
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function musicNode() {
+  if (MG) return; getAC(); MG = AC.createGain(); MG.gain.value = 0; const dl = AC.createDelay(1), fb = AC.createGain(), wet = AC.createGain(); dl.delayTime.value = .42; fb.gain.value = .38; wet.gain.value = .4;
+  MG.connect(AC.destination); MG.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(AC.destination);
+}
+function mNote(m, t, dur, type, vol, atk, lp) {
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(); o.type = o2.type = type; o.frequency.value = mtof(m); o2.frequency.value = mtof(m) * 1.004; f.type = 'lowpass'; f.frequency.value = lp;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(f); o2.connect(f); f.connect(g); g.connect(MG); o.start(t); o2.start(t); o.stop(t + dur + .1); o2.stop(t + dur + .1);
+}
+function musicTick() {
+  if (!AC || !MG || AC.state !== 'running') return; const st = MST[S.mstyle] || MST.calm, beat = 60 / st.bpm;
+  while (MNEXT < AC.currentTime + 1.2) {
+    const ch = st.ch[MCH % st.ch.length], t = Math.max(MNEXT, AC.currentTime + .05);
+    if (MBEAT % 8 === 0) { ch.forEach(n => mNote(n, t, beat * 8.5, 'sawtooth', .035, beat * 2, 700)); mNote(ch[0] - 12, t, beat * 8, 'sine', .22, .08, 400); }
+    const n = ch[(MBEAT * (S.mstyle === 'epic' ? 1 : 2) + (MBEAT >> 2)) % ch.length] + 12 + (MBEAT % 5 === 4 ? 12 : 0);
+    mNote(n, t, beat * 1.6, 'triangle', .1, .01, 3200);
+    if (S.mstyle === 'epic' && MBEAT % 2 === 0) mNote(24 + (ch[0] % 12), t, .35, 'sine', .35, .005, 200);
+    MNEXT += beat * st.ar * 2; MBEAT++; if (MBEAT % 8 === 0) MCH++;
+  }
+}
+function musicApply() {
+  const on = +S.music, v = Math.max(0, Math.min(1, +S.mvol)) * .7;
+  if (S.murl) {                                                     // ملف صوت خاص
+    if (MUK !== S.murl) { if (MUA) { MUA.pause(); MUA = null; } MUK = S.murl; if (on) { MUA = new Audio(S.murl); MUA.loop = true; } }
+    if (!on && MUA) MUA.pause(); if (on && !MUA) { MUA = new Audio(S.murl); MUA.loop = true; }
+    if (MUA) { MUA.volume = Math.max(0, Math.min(1, +S.mvol)); if (on) MUA.play().catch(() => {}); }
+    if (MG) MG.gain.value = 0; clearInterval(MTM); MTM = null; return;
+  }
+  if (MUA) { MUA.pause(); MUA = null; MUK = ''; }
+  if (!on) { if (MG && AC) MG.gain.setTargetAtTime(0, AC.currentTime, .3); clearInterval(MTM); MTM = null; return; }
+  try { musicNode(); if (AC.state === 'suspended') AC.resume(); MG.gain.setTargetAtTime(v, AC.currentTime, .4); if (!MTM) { MNEXT = AC.currentTime + .1; MBEAT = 0; MCH = 0; MTM = setInterval(musicTick, 250); } } catch (e) {}
+}
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { if (+S.music) musicApply(); }, { passive: true }));
+setTimeout(musicApply, 400);
 startWater(); setInterval(() => { if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }, 2000);
 
 /* ---------- الرسم: نيون بطبقات + شعاع الليزر + شرر ---------- */
@@ -440,12 +478,17 @@ function initAdmin() {
   <label>${T('مستوى الصوت', 'Volume')}<input type="range" id="sVol" min="0" max="1" step=".05" style="width:110px"></label>
   <label>${T('صوت الليزر', 'Laser sound')}<input type="checkbox" id="sLs"></label>
   <label>${T('مستوى الليزر', 'Laser volume')}<input type="range" id="sLv" min="0" max="1" step=".05" style="width:110px"></label>
+  <h3>🎵 ${T('الموسيقى', 'Music')}</h3>
+  <label>${T('تشغيل الموسيقى', 'Play music')}<input type="checkbox" id="sMus"></label>
+  <label>${T('النمط', 'Style')}<select id="sMst"><option value="calm">${T('هادئ', 'Calm')}</option><option value="dreamy">${T('حالم', 'Dreamy')}</option><option value="epic">${T('ملحمي', 'Epic')}</option></select></label>
+  <label>${T('مستوى الموسيقى', 'Music volume')}<input type="range" id="sMv" min="0" max="1" step=".05" style="width:110px"></label>
+  <label>${T('رابط ملف صوتي خاص بك', 'Your own audio URL')}<input type="text" id="sMu" placeholder="https://…mp3"></label>
   <div class="row"><button class="alt" id="bLz">${T('تجربة صوت الليزر', 'Test laser sound')}</button></div>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
   const q = id => P.querySelector('#' + id);
   const sync = () => {
-    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; { const cs = /^#[0-9a-f]{6}$/i.test(S.pal); q('sPal').value = cs ? 'custom' : (PALN[S.pal] ? S.pal : 'mix'); if (cs) q('sPc').value = S.pal; } q('sSnd').checked = !!+S.snd; q('sIdle').checked = !!+S.idle; q('sBoats').checked = !!+S.boats; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
+    q('sMus').checked = !!+S.music; q('sMst').value = S.mstyle; q('sMv').value = S.mvol; q('sMu').value = S.murl; q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; { const cs = /^#[0-9a-f]{6}$/i.test(S.pal); q('sPal').value = cs ? 'custom' : (PALN[S.pal] ? S.pal : 'mix'); if (cs) q('sPc').value = S.pal; } q('sSnd').checked = !!+S.snd; q('sIdle').checked = !!+S.idle; q('sBoats').checked = !!+S.boats; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
@@ -457,6 +500,8 @@ function initAdmin() {
   q('sVol').oninput = e => { S.vol = +e.target.value; save(); applyVol(); sync(); };
   q('sSnd').addEventListener('change', () => { startWater(); applyVol(); });
   q('sLv').oninput = e => { S.lvol = +e.target.value; save(); sync(); }; q('bLz').onclick = () => { laserOn(); setTimeout(() => laserOff(), 900); };
+  q('sMus').onchange = e => { upd('music', e.target.checked ? 1 : 0); musicApply(); }; q('sMst').onchange = e => { upd('mstyle', e.target.value); MBEAT = 0; MCH = 0; musicApply(); };
+  q('sMv').oninput = e => { S.mvol = +e.target.value; save(); sync(); musicApply(); }; q('sMu').onchange = e => { upd('murl', e.target.value.trim()); musicApply(); };
   q('bBoat').onclick = () => launchBoat();
   q('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); }; q('bClear').onclick = () => { queue.length = 0; };
   q('bSend').onclick = () => { const n = q('tName').value.trim() || 'GutPlay'; enqueue({ kind: 'chat', name: n, uid: n + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); };
