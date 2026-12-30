@@ -1,0 +1,16 @@
+{
+  "id": "new-year-fireworks",
+  "status": "live",
+  "category": "idle",
+  "emoji": "🎆",
+  "colors": ["#ffd54a", "#ff3d6e"],
+  "new": true,
+  "title": { "ar": "ألعاب رأس السنة", "en": "New Year Fireworks" },
+  "desc": {
+    "ar": "ليلة رأس السنة أمام قصر شونبرون: كل مشاهد يضيف ألعاباً نارية في السماء، واسمه يُكتب بالألعاب النارية فوق القصر مع الجمهور المحتفل وصوت التفرقع. يعمل مع الأسماء العربية والإنجليزية.",
+    "en": "New Year's Eve in front of Schönbrunn Palace: every viewer adds fireworks to the sky and their name is written in fireworks above the palace, with a cheering crowd and crackling sound. Works with Arabic and Latin names."
+  },
+  "tags": ["chat", "gifts", "names"],
+  "addedAt": "2026-12-30",
+  "order": 6
+}

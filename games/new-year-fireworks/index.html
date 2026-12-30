@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>New Year Fireworks — GutPlay</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04050c;font-family:Tajawal,"Segoe UI",system-ui,sans-serif}
+  #app{position:fixed;inset:0;overflow:hidden;color:#fff;direction:ltr}
+  #cv{position:absolute;left:0;top:0;pointer-events:none}
+  #tap{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:20;background:#000a;color:#ffd54a;border:1px solid #ffd54a88;border-radius:20px;padding:6px 14px;font:700 13px Tajawal,system-ui,sans-serif;display:none}
+  #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
+  .admin #gear{display:block}.admin.bc #gear{transition:opacity .5s}.admin.bc #gear.dim{opacity:.2}
+  #panel{position:fixed;z-index:29;right:0;top:0;bottom:0;width:min(360px,100vw);background:#0d0818f2;border-inline-start:2px solid #ffd54a66;color:#fff;font:700 14px Tajawal,system-ui,sans-serif;padding:64px 14px 20px;overflow:auto;display:none;backdrop-filter:blur(6px);direction:ltr}
+  #panel.open{display:block}
+  #panel h3{margin:16px 0 8px;font-size:15px;color:#ffd54a;border-bottom:1px solid #ffffff22;padding-bottom:4px}
+  #panel label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+  #panel input[type=text],#panel input[type=number],#panel select{background:#1c1330;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:6px 8px;font:inherit;max-width:150px}
+  #panel .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  #panel button{flex:1;min-width:90px;background:linear-gradient(135deg,#fe2c55,#7b2cff);color:#fff;border:0;border-radius:10px;padding:9px 8px;font:800 13px Tajawal,system-ui,sans-serif;cursor:pointer}
+  #panel button.alt{background:#2a2142;border:1px solid #ffffff33}
+  #panel .stat{display:flex;justify-content:space-between;color:#cbb;margin:4px 0}
+  #panel textarea{width:100%;height:70px;background:#1c1330;color:#9fe;border:1px solid #ffffff33;border-radius:8px;font:12px monospace;direction:ltr}
+
+</style>
+</head>
+<body>
+<button id="gear" title="Admin">⚙</button><div id="panel"></div>
+<div id="app"><canvas id="cv"></canvas></div>
+<div id="tap"></div>
+<script src="/sdk/tp-i18n.js"></script>
+<script src="/sdk/tikplay.js"></script>
+<script>
+/* ألعاب رأس السنة: قصر شونبرون ليلة رأس السنة. كل مشاهد = ألعاب نارية، واسمه يُكتب بالألعاب فوق القصر.
+   الرابط: ?u=USER&k=KEY | ?demo=1 | &vol=.5 &snd=0 &idle=0 &chat=0 &follow=0 &share=0 &gift=0 &min=1 &hold=2.8 */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
+let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
+const DEF = { idle: 1, chat: 1, follow: 1, share: 1, gift: 1, min: 1, hold: 2.8, greet: 1, snd: 1, vol: .6, crowd: 1 };
+const S = Object.assign({}, DEF);
+try { Object.assign(S, JSON.parse(localStorage.getItem('ny-ps') || '{}')); } catch (e) {}
+for (const k of Object.keys(DEF)) if (Q.has(k)) S[k] = typeof DEF[k] === 'string' ? Q.get(k) : +Q.get(k);
+const save = () => { try { localStorage.setItem('ny-ps', JSON.stringify(S)); } catch (e) {} };
+const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, sc = 1, ox = 0, oy = 0, sceneC = null, skyC = null;
+const IMG = new Image(); IMG.src = 'img/palace.jpg'; let imgOk = false; IMG.onload = () => { imgOk = true; layout(); };
+const IW = 1672, IH = 941, CX0 = 1040;           // مركز النافذة في الصورة
+const CROW = { y0: 580, y1: 785 };              // شريط الجمهور في الصورة
+const FOUNT = { x: 788, y: 822 };               // قاعدة النافورة
+const gx = x => ox + x * sc, gy = y => oy + y * sc;
+const yr = new Date().getMonth() === 11 ? new Date().getFullYear() + 1 : new Date().getFullYear();
+
+/* ---------- المشهد ---------- */
+function layout() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  sc = W / 730; ox = W / 2 - CX0 * sc; oy = H * .64 - 600 * sc;
+  // سماء ليلية مع نجوم
+  skyC = document.createElement('canvas'); skyC.width = W; skyC.height = H; const s = skyC.getContext('2d');
+  const g = s.createLinearGradient(0, 0, 0, H * .62); g.addColorStop(0, '#02030a'); g.addColorStop(.6, '#071029'); g.addColorStop(1, '#14193a');
+  s.fillStyle = g; s.fillRect(0, 0, W, H); s.fillStyle = '#0a0809'; s.fillRect(0, H * .64, W, H);
+  for (let i = 0; i < 160; i++) { const y = Math.pow(R(), 1.3) * H * .55; s.globalAlpha = rr(.25, .9); s.fillStyle = '#fff'; s.beginPath(); s.arc(R() * W, y, rr(.4, 1.1), 0, TAU); s.fill(); }
+  s.globalAlpha = 1;
+  if (!imgOk) return;
+  // الصورة بدقتها الكاملة مع تلاشي الأعلى (لإخفاء الألعاب المرسومة) والأسفل
+  sceneC = document.createElement('canvas'); sceneC.width = W * DPR; sceneC.height = H * DPR; const c = sceneC.getContext('2d');
+  c.scale(DPR, DPR); c.imageSmoothingQuality = 'high';
+  c.drawImage(IMG, ox, oy, IW * sc, IH * sc);
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = .17; c.drawImage(IMG, ox, oy, IW * sc, IH * sc);       // أفتح قليلاً
+  c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out';
+  const f1 = c.createLinearGradient(0, gy(0), 0, gy(330)); f1.addColorStop(0, 'rgba(0,0,0,1)'); f1.addColorStop(.86, 'rgba(0,0,0,1)'); f1.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = f1; c.fillRect(0, gy(0), W, gy(330) - gy(0));
+  const f2 = c.createLinearGradient(0, gy(IH - 90), 0, gy(IH)); f2.addColorStop(0, 'rgba(0,0,0,0)'); f2.addColorStop(1, 'rgba(0,0,0,1)');
+  c.fillStyle = f2; c.fillRect(0, gy(IH - 90), W, gy(IH) - gy(IH - 90) + 2);
+  c.globalCompositeOperation = 'source-over';
+}
+addEventListener('resize', layout);
+
+/* ---------- الجمهور يتحرك ---------- */
+const CG = []; for (let i = 0; i < 70; i++) CG.push({ ph: R() * TAU, f: rr(2.2, 4.2), a: rr(.4, 1.5), act: rr(.25, 1), sw: rr(.2, .7) });
+let cheer = 0;                                    // يرتفع عند الانفجارات الكبيرة
+function drawCrowd(t) {
+  if (!sceneC || !+S.crowd) return;
+  const N = CG.length, x0 = Math.max(0, ox), x1 = Math.min(W, ox + IW * sc), cw = (x1 - x0) / N, sy = CROW.y0, sh = CROW.y1 - CROW.y0;
+  ctx.save(); ctx.scale(1 / DPR, 1 / DPR);
+  for (let i = 0; i < N; i++) {
+    const g = CG[i], sx = x0 + i * cw, amp = (g.a * g.act + cheer * 2.2) * sc * 1.9;
+    const b = Math.abs(Math.sin(t * g.f + g.ph)), jump = amp * (b > .5 ? b : b * .4);
+    const dx = Math.sin(t * g.f * .5 + g.ph) * g.sw;
+    ctx.drawImage(sceneC, sx * DPR, gy(sy) * DPR, cw * DPR + 1, sh * sc * DPR, (sx + dx) * DPR, (gy(sy) - jump) * DPR, cw * DPR + 1, sh * sc * DPR);
+  }
+  ctx.restore();
+}
+/* شرارات النافورة */
+const SP = [];
+function fountain(dt, t) {
+  const n = Math.min(6, dt * 140 * (.8 + .4 * Math.sin(t * 9)));
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + rr(-.22, .22); const v = rr(260, 520) * sc / .74; SP.push({ x: gx(FOUNT.x), y: gy(FOUNT.y - 20), vx: Math.cos(a) * v * .35, vy: Math.sin(a) * v, l: 0, m: rr(.7, 1.5), c: R() < .7 ? 0 : 1 }); }
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = SP.length - 1; i >= 0; i--) {
+    const p = SP[i]; p.l += dt; p.vy += 520 * dt * sc / .74; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.l > p.m || p.y > gy(FOUNT.y + 10)) { SP.splice(i, 1); continue; }
+    const a = 1 - p.l / p.m; ctx.fillStyle = p.c ? `rgba(255,${190 + R() * 60 | 0},120,${a})` : `rgba(255,245,210,${a})`; ctx.fillRect(p.x, p.y, 1.6, 1.6 + Math.abs(p.vy) * .008);
+  }
+  const fl = .5 + .5 * Math.sin(t * 23) * Math.sin(t * 7.3); const gr = ctx.createRadialGradient(gx(FOUNT.x), gy(FOUNT.y - 30), 0, gx(FOUNT.x), gy(FOUNT.y - 30), 90 * sc);
+  gr.addColorStop(0, `rgba(255,220,160,${.28 + fl * .2})`); gr.addColorStop(1, 'rgba(255,160,80,0)'); ctx.fillStyle = gr; ctx.fillRect(gx(FOUNT.x) - 100 * sc, gy(FOUNT.y - 130), 200 * sc, 200 * sc);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- الألعاب النارية ---------- */
+const PAL = [[48, 100, 62], [350, 95, 60], [320, 90, 68], [200, 95, 62], [30, 100, 58], [140, 85, 58], [270, 85, 70], [0, 0, 92]];
+const SPR = {};
+function spr(h, s, l) {
+  const k = h + '_' + s + '_' + l; if (SPR[k]) return SPR[k];
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+  const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, `hsla(${h},${Math.min(100, s)}%,95%,1)`); g.addColorStop(.25, `hsla(${h},${s}%,${l}%,.85)`); g.addColorStop(1, `hsla(${h},${s}%,${l}%,0)`);
+  x.fillStyle = g; x.fillRect(0, 0, 32, 32); return SPR[k] = c;
+}
+const PT = [], SH = [], NP = [];   // جسيمات الانفجار، القذائف، جسيمات الأسماء
+let flash = [], U = 1;             // U = معامل حجم الشاشة
+const pick = () => PAL[R() * PAL.length | 0];
+function burst(type, x, y, col, big) {
+  U = W / 540; const [h, s, l] = col, n = { peony: 95, ring: 64, willow: 85, heart: 70, palm: 60 }[type] * (big ? 1.4 : 1) | 0;
+  for (let i = 0; i < n; i++) {
+    let a = R() * TAU, v = rr(.55, 1) * 290 * U * (big ? 1.25 : 1), g = 140, dr = 1.6, m = rr(1.1, 1.8), hh = h + rr(-10, 10), ll = l;
+    if (type === 'ring') { a = i / n * TAU; v = 260 * U * (big ? 1.2 : 1); }
+    if (type === 'heart') { const t = i / n * TAU, hx = 16 * Math.pow(Math.sin(t), 3), hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); a = Math.atan2(hy, hx); v = Math.hypot(hx, hy) * 9.5 * U * (big ? 1.2 : 1); }
+    if (type === 'willow') { v *= .8; g = 70; dr = 1.1; m = rr(2, 3); hh = 42 + rr(-6, 6); ll = 62; }
+    if (type === 'palm') { a = Math.floor(i / 10) / 6 * TAU + rr(-.04, .04); v = (i % 10 + 3) * 22 * U; m = 1.5; }
+    PT.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 0, m, g, dr, h: hh, s, ll, w: type === 'willow' ? 1.3 : 1.7, tw: R() < .3 });
+  }
+  flash.push({ x, y, h, a: big ? .5 : .3 }); snd.boom(x, big ? 1 : .6); if (big) cheer = Math.min(1, cheer + .6); else cheer = Math.min(1, cheer + .15);
+}
+function shell(x, ty, col, type, big, cb) {
+  U = W / 540; const y0 = gy(520) + rr(0, 40), t = rr(.95, 1.25), vy = -(y0 - ty) / t; SH.push({ x, y: y0, vx: rr(-12, 12) * U, vy, ty, col, type, big, cb, tr: [] }); snd.whoosh(x);
+}
+function randShot(big) {
+  const x = rr(.12, .88) * W, y = (R() < .5 ? rr(.17, .25) : rr(.36, .44)) * H, tp = ['peony', 'ring', 'willow', 'heart', 'palm', 'peony'][R() * 6 | 0];
+  shell(x, y, pick(), tp, !!big);
+}
+/* اسم المشاهد بالألعاب النارية */
+const tc = document.createElement('canvas'), tx = tc.getContext('2d', { willReadFrequently: true });
+function namePoints(name) {
+  const maxW = W * .84; let fs = 90; tx.font = `800 ${fs}px Tajawal,"Segoe UI",Arial,sans-serif`; const w0 = tx.measureText(name).width || 1;
+  fs = clamp(fs * maxW / w0, 30, 84); const font = `800 ${fs}px Tajawal,"Segoe UI",Arial,sans-serif`;
+  tx.font = font; const tw = Math.ceil(tx.measureText(name).width) + 16, th = Math.ceil(fs * 1.5);
+  tc.width = tw; tc.height = th; tx.font = font; tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.fillStyle = '#fff'; tx.fillText(name, tw / 2, th / 2 + fs * .04);
+  const d = tx.getImageData(0, 0, tw, th).data, st = Math.max(2, Math.round(fs / 20)), pts = [];
+  for (let y = 0; y < th; y += st) for (let x = 0; x < tw; x += st) if (d[(y * tw + x) * 4 + 3] > 120) pts.push([x - tw / 2, y - th / 2]);
+  return { pts, st, fs };
+}
+function writeName(name, kind) {
+  const big = kind === 'gift', cx = W / 2 + rr(-.04, .04) * W, cy = H * .31, col = PAL[[0, 1, 2, 3, 4, 5][R() * 6 | 0]], hold = +S.hold || 2.8;
+  const np = namePoints(name);
+  shell(cx, cy, col, 'peony', true, (x, y) => {
+    burst('peony', x, y, col, true); if (big || R() < .5) burst('ring', x, y, pick(), false);
+    const hh = col[0], t0 = performance.now() / 1000;
+    for (const p of np.pts) {
+      const ang = R() * TAU, tw = R() < .1;
+      NP.push({ x: x, y: y, sx: x, sy: y, tx: x - (cx - cx) + p[0], ty: y + p[1], t: -R() * .16, d: .95 + R() * .15, hold: hold + R() * .35, fall: 0, vx: 0, vy: 0, h: tw ? hh + 20 : hh + rr(-8, 8), s: 90, ll: rr(68, 86), z: np.st * .5 + .8, ph: R() * TAU, phase: 0 });
+    }
+    snd.crackle(x, 2);
+  });
+  if (big) { setTimeout(() => { for (let i = 0; i < 3; i++) setTimeout(() => randShot(true), i * 380); fountainBoost = 3; cheer = 1; }, 900); }
+}
+let fountainBoost = 0;
+function updFW(dt, t) {
+  ctx.globalCompositeOperation = 'lighter';
+  // قذائف
+  for (let i = SH.length - 1; i >= 0; i--) {
+    const s = SH[i]; s.tr.push([s.x, s.y]); if (s.tr.length > 9) s.tr.shift(); s.x += s.vx * dt; s.y += s.vy * dt; s.vy *= (1 - .35 * dt);
+    ctx.lineCap = 'round'; for (let k = 1; k < s.tr.length; k++) { const a = k / s.tr.length; ctx.strokeStyle = `rgba(255,${190 + 40 * a | 0},${120 * a + 60 | 0},${a * .85})`; ctx.lineWidth = 1 + a * 1.6; ctx.beginPath(); ctx.moveTo(s.tr[k - 1][0], s.tr[k - 1][1]); ctx.lineTo(s.tr[k][0], s.tr[k][1]); ctx.stroke(); }
+    ctx.drawImage(spr(40, 100, 70), s.x - 7, s.y - 7, 14, 14);
+    if (s.y <= s.ty || s.vy > -20) { SH.splice(i, 1); if (s.cb) s.cb(s.x, s.y); else burst(s.type, s.x, s.y, s.col, s.big); }
+  }
+  // جسيمات الانفجار
+  for (let i = PT.length - 1; i >= 0; i--) {
+    const p = PT[i]; p.l += dt; if (p.l > p.m) { PT.splice(i, 1); continue; }
+    const px = p.x, py = p.y, k = Math.exp(-p.dr * dt); p.vx *= k; p.vy = p.vy * k + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    const a = Math.pow(1 - p.l / p.m, 1.3) * (p.tw && Math.sin(p.l * 40) > .3 ? .35 : 1);
+    ctx.strokeStyle = `hsla(${p.h},${p.s}%,${p.ll}%,${a})`; ctx.lineWidth = p.w * U; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px - p.vx * .018, py - p.vy * .018); ctx.lineTo(p.x, p.y); ctx.stroke();
+    if (p.l < .12) ctx.drawImage(spr(p.h | 0, p.s, p.ll), p.x - 5, p.y - 5, 10, 10);
+  }
+  // جسيمات الأسماء
+  for (let i = NP.length - 1; i >= 0; i--) {
+    const p = NP[i]; p.t += dt; if (p.t < 0) continue;
+    let a = 1, x, y;
+    if (p.t < p.d) { const e = 1 - Math.pow(1 - p.t / p.d, 3); x = p.sx + (p.tx - p.sx) * e; y = p.sy + (p.ty - p.sy) * e; a = .9; p.x = x; p.y = y; }
+    else if (p.t < p.d + p.hold) { x = p.tx + Math.sin(t * 3 + p.ph) * .35; y = p.ty + Math.cos(t * 2.4 + p.ph) * .35; a = .78 + .22 * Math.sin(t * 9 + p.ph * 3); p.x = x; p.y = y; }
+    else { if (!p.fall) { p.fall = 1; p.vx = rr(-14, 14); p.vy = rr(-8, 14); } const f = p.t - p.d - p.hold; p.vy += 90 * dt; p.x += p.vx * dt; p.y += p.vy * dt; x = p.x; y = p.y; a = Math.max(0, 1 - f / 1.3); if (a <= 0) { NP.splice(i, 1); continue; } }
+    const z = p.z * 2.9 * U; ctx.globalAlpha = clamp(a, 0, 1); ctx.drawImage(spr(p.h | 0, p.s, p.ll | 0), x - z / 2, y - z / 2, z, z);
+  }
+  ctx.globalAlpha = 1;
+  // وميض يضيء القصر
+  for (let i = flash.length - 1; i >= 0; i--) {
+    const f = flash[i]; f.a -= dt * .55; if (f.a <= 0) { flash.splice(i, 1); continue; }
+    const r = 330 * sc, g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r); g.addColorStop(0, `hsla(${f.h},90%,62%,${f.a * .45})`); g.addColorStop(1, `hsla(${f.h},90%,55%,0)`); ctx.fillStyle = g; ctx.fillRect(f.x - r, f.y - r, r * 2, r * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+function greeting(t) {
+  if (!+S.greet) return;
+  const txt = T('سنة جديدة سعيدة ' + yr, 'Happy New Year ' + yr), fs = Math.round(W * .062); ctx.save(); ctx.font = `800 ${fs}px Tajawal,"Segoe UI",system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const y = H * .2, tw = ctx.measureText(txt).width, g = ctx.createLinearGradient(W / 2 - tw / 2, 0, W / 2 + tw / 2, 0); g.addColorStop(0, '#ffe9a8'); g.addColorStop(.5, '#ffbf3a'); g.addColorStop(1, '#ffe9a8');
+  ctx.shadowColor = 'rgba(255,170,40,.9)'; ctx.shadowBlur = 14 + 6 * Math.sin(t * 2.2); ctx.globalAlpha = .88 + .1 * Math.sin(t * 2.2); ctx.fillStyle = g; ctx.fillText(txt, W / 2, y); ctx.restore();
+}
+
+/* ---------- الصوت (مولّد بالكامل، بدون ملفات) ---------- */
+const snd = (() => {
+  let ac = null, mg = null, nb = null, cg = null, started = false;
+  const on = () => +S.snd && ac && ac.state === 'running';
+  function init() {
+    if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    mg = ac.createGain(); mg.gain.value = +S.snd ? +S.vol : 0; mg.connect(ac.destination);
+    nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  function ambient() {
+    if (started || !ac || ac.state !== 'running') return; started = true;
+    const mk = (type, f, q, g) => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const gg = ac.createGain(); gg.gain.value = g; s.connect(b); b.connect(gg); gg.connect(mg); s.start(); return gg; };
+    mk('highpass', 3500, .5, .018);                       // فحيح النافورة
+    cg = mk('bandpass', 650, .5, .05);                     // همهمة الجمهور
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .35; lg.gain.value = .018; lfo.connect(lg); lg.connect(cg.gain); lfo.start();
+  }
+  const pan = x => { if (!ac.createStereoPanner) return mg; const p = ac.createStereoPanner(); p.pan.value = clamp((x / W) * 2 - 1, -1, 1) * .7; p.connect(mg); return p; };
+  const noise = (dest, t, dur, type, f0, f1, g0, g1, q) => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; const b = ac.createBiquadFilter(); b.type = type; b.Q.value = q || 1; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); g.gain.setValueAtTime(g0 || .0001, t); g.gain.exponentialRampToValueAtTime(g1 || .0001, t + dur * .5); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(b); b.connect(g); g.connect(dest); s.start(t, Math.random()); s.stop(t + dur + .05); };
+  return {
+    unlock() { init(); if (!ac) return; if (ac.state !== 'running') ac.resume().then(() => { ambient(); $('tap').style.display = 'none'; }).catch(() => {}); else ambient(); },
+    state() { return ac ? ac.state : 'none'; },
+    vol() { if (mg) mg.gain.value = +S.snd ? +S.vol : 0; },
+    whoosh(x) { if (!on()) return; const t = ac.currentTime, d = pan(x); noise(d, t, 1, 'bandpass', 350, 2400, .01, .16, 1.2); },
+    boom(x, size) {
+      if (!on()) return; const t = ac.currentTime + .02, d = pan(x), o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(38, t + .45);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.55 * size, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .6); o.connect(g); g.connect(d); o.start(t); o.stop(t + .65);
+      noise(d, t, .5, 'lowpass', 1800, 250, .3 * size, .5 * size, .7); this.crackle(x, size, .12);
+      if (size >= .9 && cg) { const c = ac.currentTime; cg.gain.cancelScheduledValues(c); cg.gain.setValueAtTime(cg.gain.value, c); cg.gain.linearRampToValueAtTime(.16, c + .35); cg.gain.linearRampToValueAtTime(.05, c + 2.4); }
+    },
+    crackle(x, size, delay) { if (!on()) return; const d = pan(x), n = 10 + 14 * size | 0, t0 = ac.currentTime + (delay || .18); for (let i = 0; i < n; i++) noise(d, t0 + Math.random() * 1.3, .03, 'highpass', 2500 + Math.random() * 3000, 2000, .05, .1 + Math.random() * .12, 1); },
+  };
+})();
+['pointerdown', 'touchstart', 'keydown', 'click'].forEach(g => addEventListener(g, () => snd.unlock(), { passive: true }));
+snd.unlock();
+setTimeout(() => { if (ADMIN && snd.state() !== 'running') { const t = $('tap'); t.textContent = T('المس الشاشة لتفعيل الصوت', 'Tap to enable sound'); t.style.display = 'block'; } }, 800);
+
+/* ---------- الطابور والأحداث ---------- */
+const queue = [], seen = new Set(); let paused = false, nextAt = 0, idleAt = 0;
+const enqueue = it => { if (queue.length < 60) queue.push(it); };
+const uid = e => String(e.userId || e.uniqueId || e.nickname || ''), nm = e => e.nickname || e.uniqueId || '?';
+function pump(t) {
+  if (!paused && queue.length && t >= nextAt && NP.length < 1400) {
+    const it = queue.shift(); writeName(it.name, it.kind); nextAt = t + 1.2 + (+S.hold || 2.8) + 1.4 - Math.min(1.3, queue.length * .12);
+  }
+  if (+S.idle && t >= idleAt) { randShot(R() < .2); idleAt = t + (queue.length || NP.length ? rr(2.6, 4.2) : rr(1.1, 2.4)); }
+}
+TikPlay.start({
+  gift: e => { const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (+S.gift && d >= +S.min) enqueue({ kind: 'gift', name: nm(e) }); },
+  follow: e => { if (+S.follow) enqueue({ kind: 'follow', name: nm(e) }); },
+  share: e => { if (+S.share) enqueue({ kind: 'share', name: nm(e) }); },
+  chat: e => { if (!+S.chat || !e.comment) return; const k = uid(e); if (!k || seen.has(k)) return; seen.add(k); if (seen.size > 3000) seen.clear(); enqueue({ kind: 'chat', name: nm(e) }); },
+});
+
+/* ---------- الحلقة ---------- */
+let last = 0;
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(.05, last ? t - last : .016); last = t; cheer *= Math.exp(-dt * .9);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (skyC) ctx.drawImage(skyC, 0, 0, W, H);
+  if (sceneC) { ctx.save(); ctx.scale(1 / DPR, 1 / DPR); ctx.drawImage(sceneC, 0, 0); ctx.restore(); }
+  drawCrowd(t); if (fountainBoost > 0) fountainBoost -= dt;
+  fountain(dt * (fountainBoost > 0 ? 1.8 : 1), t); updFW(dt, t); greeting(t); pump(t);
+  requestAnimationFrame(frame);
+}
+layout(); requestAnimationFrame(frame);
+window.__ny = { writeName, randShot, burst, queue, enqueue };
+if (Q.get('demo') === '1' && !ADMIN) { const D = ['Mohammad', 'محمد علي', 'Rania_22', 'نور', 'Omar', 'ليلى حسن']; let i = 0; setTimeout(() => setInterval(() => { if (queue.length < 2) enqueue({ kind: i % 3 === 2 ? 'gift' : 'chat', name: D[i++ % D.length] }); }, 3000), 2500); }
+
+/* ---------- لوحة الإدارة ---------- */
+function initAdmin() {
+  const P = $('panel'), NM = ['Mohammad', 'محمد علي', 'Rania_22', 'نور', 'Omar', 'ليلى حسن', 'Sara', 'Khaled'];
+  P.innerHTML = `
+  <h3>🎮 ${T('التحكم', 'Control')}</h3>
+  <div class="stat"><span>${T('في الانتظار', 'In queue')}</span><b id="stQ">0</b></div>
+  <div class="row"><button id="bPause">${T('إيقاف مؤقت', 'Pause')}</button><button class="alt" id="bClear">${T('تفريغ الطابور', 'Clear queue')}</button></div>
+  <h3>🧪 ${T('تجربة', 'Test')}</h3>
+  <label>${T('الاسم', 'Name')}<input type="text" id="tName" value="Mohammad"></label>
+  <div class="row"><button id="bSend">${T('اسم بالسماء', 'Name in sky')}</button><button class="alt" id="bGift">${T('اسم + هدية', 'Name + gift')}</button></div>
+  <div class="row"><button class="alt" id="bRand">${T('٦ أسماء', '6 names')}</button><button class="alt" id="bShot">${T('لعبة نارية', 'Fireworks shot')}</button></div>
+  <h3>⚙ ${T('إعدادات اللعبة', 'Game settings')}</h3>
+  <label>${T('مدة بقاء الاسم (ث)', 'Name hold (s)')}<input type="number" id="sHold" min="1" max="10" step=".2" style="width:70px"></label>
+  <label>${T('أقل ماسات للهدية', 'Min gift diamonds')}<input type="number" id="sMin" min="1" style="width:70px"></label>
+  <label>${T('أسماء الهدايا', 'Gifts')}<input type="checkbox" id="sGift"></label>
+  <label>${T('أسماء المتابعين', 'Follows')}<input type="checkbox" id="sFollow"></label>
+  <label>${T('أسماء المشاركين', 'Shares')}<input type="checkbox" id="sShare"></label>
+  <label>${T('أسماء أول تعليق', 'First comment')}<input type="checkbox" id="sChat"></label>
+  <label>${T('ألعاب تلقائية بدون داعمين', 'Auto fireworks when idle')}<input type="checkbox" id="sIdle"></label>
+  <label>${T('عبارة سنة سعيدة', 'New Year greeting')}<input type="checkbox" id="sGreet"></label>
+  <label>${T('حركة الجمهور', 'Crowd motion')}<input type="checkbox" id="sCrowd"></label>
+  <label>${T('الصوت', 'Sound')}<input type="checkbox" id="sSnd"></label>
+  <label>${T('مستوى الصوت', 'Volume')}<input type="range" id="sVol" min="0" max="1" step=".05" style="width:110px"></label>
+  <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
+  <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
+  const q = id => P.querySelector('#' + id), CB = [['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sIdle', 'idle'], ['sGreet', 'greet'], ['sCrowd', 'crowd'], ['sSnd', 'snd']];
+  const sync = () => {
+    q('sHold').value = S.hold; q('sMin').value = S.min; CB.forEach(p => q(p[0]).checked = !!+S[p[1]]); q('sVol').value = S.vol;
+    const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
+    q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
+  };
+  const upd = (k, v) => { S[k] = v; save(); sync(); snd.vol(); };
+  q('sHold').onchange = e => upd('hold', clamp(+e.target.value || 2.8, 1, 10)); q('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
+  CB.forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  q('sVol').oninput = e => upd('vol', +e.target.value);
+  q('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); }; q('bClear').onclick = () => { queue.length = 0; };
+  q('bSend').onclick = () => enqueue({ kind: 'chat', name: q('tName').value.trim() || 'GutPlay' }); q('bGift').onclick = () => enqueue({ kind: 'gift', name: q('tName').value.trim() || 'GutPlay' });
+  q('bRand').onclick = () => { for (let i = 0; i < 6; i++) enqueue({ kind: i === 3 ? 'gift' : 'chat', name: NM[i] }); }; q('bShot').onclick = () => randShot(true);
+  q('bCopy').onclick = e => { q('lnk').select(); try { navigator.clipboard.writeText(q('lnk').value); } catch (x) { document.execCommand('copy'); } e.target.textContent = T('تم النسخ ✓', 'Copied ✓'); setTimeout(() => e.target.textContent = T('نسخ الرابط', 'Copy link'), 1500); };
+  setInterval(() => { q('stQ').textContent = queue.length; }, 500); $('gear').onclick = () => P.classList.toggle('open'); sync();
+}
+if (ADMIN) { document.body.classList.add('admin'); initAdmin(); }
+else fetch('/auth/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (j && j.user && j.user.isAdmin) {
+    ADMIN = true; document.body.classList.add('admin');
+    if (Q.get('u')) { const gr = $('gear'); let tm; const wake = () => { gr.classList.remove('dim'); clearTimeout(tm); tm = setTimeout(() => gr.classList.add('dim'), 6000); }; document.body.classList.add('bc'); wake(); addEventListener('pointerdown', wake, true); }
+    initAdmin();
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>
