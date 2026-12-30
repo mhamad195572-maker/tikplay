@@ -36,7 +36,7 @@
    الرابط: ?u=USER&k=KEY | ?demo=1 | &dur=2.2 &hold=1.6 &min=1 &follow=0 &share=0 &chat=0 &gift=0 &col=1 (لون واحد) */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5 };
+const DEF = { dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6 };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('nw-ps') || '{}')); } catch (e) {}
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = Number(v); }
@@ -141,17 +141,32 @@ function buildPath(text) {
 }
 
 /* ---------- صوت الماء (يُولَّد بالكود: ضجيج مفلتر يتموّج + فقاعات) ---------- */
-let AC = null, WG = null;
+let AC = null, WG = null, LG = null, WON = false, HUM = null;
+function getAC() { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); WG = AC.createGain(); WG.gain.value = 0; WG.connect(AC.destination); LG = AC.createGain(); LG.gain.value = 1; LG.connect(AC.destination); } return AC; }
+const lv = () => +S.lsnd ? Math.max(0, Math.min(1, +S.lvol)) : 0;
+function laserOn(soft) {                                              // انطلاق الليزر: فحيح سريع + طنين مستمر أثناء الكتابة
+  if (!lv()) return; try {
+    getAC(); if (AC.state === 'suspended') AC.resume(); const t = AC.currentTime, v = lv() * (soft ? .5 : 1);
+    const o = AC.createOscillator(), g2 = AC.createGain(), f = AC.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.setValueAtTime(5000, t); f.frequency.exponentialRampToValueAtTime(900, t + .35);
+    o.frequency.setValueAtTime(2600, t); o.frequency.exponentialRampToValueAtTime(260, t + .28); g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(.22 * v, t + .01); g2.gain.exponentialRampToValueAtTime(.001, t + .4);
+    o.connect(f); f.connect(g2); g2.connect(LG); o.start(t); o.stop(t + .45);
+    const nb = AC.createBuffer(1, AC.sampleRate * .3, AC.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const ns = AC.createBufferSource(), nf = AC.createBiquadFilter(), ng = AC.createGain(); ns.buffer = nb; nf.type = 'highpass'; nf.frequency.value = 3500; ng.gain.value = .12 * v; ns.connect(nf); nf.connect(ng); ng.connect(LG); ns.start(t);
+    laserOff(true); const h1 = AC.createOscillator(), h2 = AC.createOscillator(), lf = AC.createOscillator(), lg = AC.createGain(), hg = AC.createGain(); h1.type = 'sawtooth'; h1.frequency.value = 118; h2.type = 'square'; h2.frequency.value = 236.7; lf.frequency.value = 7; lg.gain.value = 5; lf.connect(lg); lg.connect(h1.frequency);
+    const hf = AC.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 900; hg.gain.setValueAtTime(0, t); hg.gain.linearRampToValueAtTime(.05 * v, t + .2); h1.connect(hf); h2.connect(hf); hf.connect(hg); hg.connect(LG); h1.start(); h2.start(); lf.start(); HUM = { g: hg, os: [h1, h2, lf] };
+  } catch (e) {}
+}
+function laserOff(quick) { if (!HUM || !AC) return; const h = HUM; HUM = null; const t = AC.currentTime; h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0, t, quick ? .02 : .08); setTimeout(() => h.os.forEach(o => { try { o.stop(); } catch (e) {} }), 400); }
 function startWater() {
-  if (AC || !+S.snd) return; try {
-    AC = new (window.AudioContext || window.webkitAudioContext)(); WG = AC.createGain(); WG.gain.value = 0; WG.connect(AC.destination);
+  if (WON || !+S.snd) return; try {
+    getAC(); WON = true;
     const n = AC.sampleRate * 4, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0;
     for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b0 = .997 * b0 + w * .0555; b1 = .985 * b1 + w * .0751; b2 = .95 * b2 + w * .1538; d[i] = (b0 + b1 + b2 + w * .5) * .35; }
     const mk = (fq, q, gv, lf, ld) => { const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; src.playbackRate.value = .8 + Math.random() * .4; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = q; const g2 = AC.createGain(); g2.gain.value = gv; const o = AC.createOscillator(), og = AC.createGain(); o.frequency.value = lf; og.gain.value = ld; o.connect(og); og.connect(g2.gain); o.start(); src.connect(f); f.connect(g2); g2.connect(WG); src.start(); };
     mk(380, .7, .55, .13, .4); mk(900, .9, .3, .29, .22); mk(2300, 1.2, .08, .47, .06);
     setInterval(() => { if (!AC || AC.state !== 'running' || Math.random() < .45) return; const o = AC.createOscillator(), g2 = AC.createGain(), t = AC.currentTime, f0 = 350 + Math.random() * 500; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 2.2, t + .09); g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(.05, t + .01); g2.gain.exponentialRampToValueAtTime(.0005, t + .12); o.connect(g2); g2.connect(WG); o.start(t); o.stop(t + .14); }, 700);
     applyVol();
-  } catch (e) { AC = null; }
+  } catch (e) { WON = false; }
 }
 function applyVol() { if (WG && AC) WG.gain.setTargetAtTime(+S.snd ? Math.max(0, Math.min(1, +S.vol)) * .5 : 0, AC.currentTime, .15); }
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { startWater(); if (AC && AC.state === 'suspended') AC.resume(); applyVol(); }, { passive: true }));
@@ -161,11 +176,11 @@ startWater(); setInterval(() => { if (AC && AC.state === 'suspended') AC.resume(
 let hd = 0, cur = null, beamA = 0, tx = 0, ty = 0, parts = [], pulse = 0;
 function neon(pts, a, b, col, al, refl, now) {
   if (b <= a) return; g.lineCap = 'round'; g.lineJoin = 'round';
-  const passes = refl ? [[22, .10, col], [12, .20, col], [6, .45, col]] : [[15, .55, '#000814'], [11, .35, col], [6.5, .95, col], [2.4, 1, '#f2ffff']];
-  const mp = refl ? p => [p.x + Math.sin(p.y * .09 + now / 260) * 3.2, G.yB + (G.yB - p.y) * .9 + Math.sin(p.x * .05 + now / 330) * 2.5] : p => [p.x, p.y];
+  const passes = refl ? [[30, .14, col], [16, .30, col], [8, .65, col], [3, .5, '#dff6ff']] : [[15, .55, '#000814'], [11, .35, col], [6.5, .95, col], [2.4, 1, '#f2ffff']];
+  const mp = refl ? p => { const dd = Math.max(0, G.yB - p.y); return [p.x + Math.sin(dd * .11 + now / 240) * (3 + dd * .02) * (W / 540), G.yB + dd * .95 + Math.sin(p.x * .06 + now / 300) * 3]; } : p => [p.x, p.y];
   for (const [lw, A, c] of passes) {
     g.beginPath(); for (let i = a; i < b; i++) { const p = pts[i], q = mp(p); if (p.j || i === a) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
-    g.lineWidth = lw * (W / 540) * (refl ? 1.3 : 1); g.strokeStyle = c; g.globalAlpha = A * al * (refl ? .55 : 1); g.stroke();
+    g.lineWidth = lw * (W / 540) * (refl ? 1.3 : 1); g.strokeStyle = c; g.globalAlpha = A * al * (refl ? .85 : 1); g.stroke();
   } g.globalAlpha = 1;
 }
 function frame(now) {
@@ -218,10 +233,10 @@ async function doJob(j) {
   if (p.pts.length < 2) return;
   cur = { pts: p.pts, a: 0, b: 0, head: 0, col, vis: 1, on: true }; tx = G.cx; ty = G.cy; mkAv(j, col); av.style.top = G.avY + 'px'; av.classList.add('on');
   const M = p.pts.length, len = Math.min(1.35, .5 + Array.from(j.name).length * .09);
-  beamA = 1; await anim((+S.dur || 2.2) * 1000 * len * sp, t => { cur.b = Math.ceil(t * M); cur.head = t * M; });            // الكتابة
-  cur.b = M; pulse = 1; cur.on = false; await sleep(150); beamA = 0; await sleep(((+S.hold || 1.6) * (fast ? .5 : 1)) * 1000);       // سطوع ثم بقاء
-  av.classList.remove('on'); beamA = 1; cur.on = true; await anim((+S.dur || 2.2) * 1000 * len * sp * .55, t => { cur.a = Math.floor(t * M); cur.head = t * M; });     // المحو حرفاً حرفاً
-  beamA = 0; cur.on = false; cur = null; await sleep(fast ? 80 : 250);
+  beamA = 1; laserOn(); await anim((+S.dur || 2.2) * 1000 * len * sp, t => { cur.b = Math.ceil(t * M); cur.head = t * M; });            // الكتابة
+  cur.b = M; pulse = 1; cur.on = false; laserOff(); await sleep(150); beamA = 0; await sleep(((+S.hold || 1.6) * (fast ? .5 : 1)) * 1000);       // سطوع ثم بقاء
+  av.classList.remove('on'); beamA = 1; laserOn(true); cur.on = true; await anim((+S.dur || 2.2) * 1000 * len * sp * .55, t => { cur.a = Math.floor(t * M); cur.head = t * M; });     // المحو حرفاً حرفاً
+  beamA = 0; laserOff(); cur.on = false; cur = null; await sleep(fast ? 80 : 250);
 }
 
 /* ---------- الأحداث ---------- */
@@ -255,19 +270,23 @@ function initAdmin() {
   <label>${T('لون واحد (سماوي)', 'Single colour (cyan)')}<input type="checkbox" id="sCol"></label>
   <label>${T('صوت الماء', 'Water sound')}<input type="checkbox" id="sSnd"></label>
   <label>${T('مستوى الصوت', 'Volume')}<input type="range" id="sVol" min="0" max="1" step=".05" style="width:110px"></label>
+  <label>${T('صوت الليزر', 'Laser sound')}<input type="checkbox" id="sLs"></label>
+  <label>${T('مستوى الليزر', 'Laser volume')}<input type="range" id="sLv" min="0" max="1" step=".05" style="width:110px"></label>
+  <div class="row"><button class="alt" id="bLz">${T('تجربة صوت الليزر', 'Test laser sound')}</button></div>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
   const q = id => P.querySelector('#' + id);
   const sync = () => {
-    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; q('sCol').checked = !!+S.col; q('sSnd').checked = !!+S.snd; q('sVol').value = S.vol;
+    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; q('sCol').checked = !!+S.col; q('sSnd').checked = !!+S.snd; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); };
   q('sDur').onchange = e => upd('dur', Math.max(.8, Math.min(8, +e.target.value || 2.2))); q('sHold').onchange = e => upd('hold', Math.max(.2, Math.min(10, +e.target.value || 1.6))); q('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
-  [['sSnd', 'snd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sCol', 'col']].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  [['sSnd', 'snd'], ['sLs', 'lsnd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sCol', 'col']].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
   q('sVol').oninput = e => { S.vol = +e.target.value; save(); applyVol(); sync(); };
   q('sSnd').addEventListener('change', () => { startWater(); applyVol(); });
+  q('sLv').oninput = e => { S.lvol = +e.target.value; save(); sync(); }; q('bLz').onclick = () => { laserOn(); setTimeout(() => laserOff(), 900); };
   q('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); }; q('bClear').onclick = () => { queue.length = 0; };
   q('bSend').onclick = () => { const n = q('tName').value.trim() || 'GutPlay'; enqueue({ kind: 'chat', name: n, uid: n + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); };
   q('bRand').onclick = () => { for (let i = 0; i < 8; i++) { const n = NM[i]; enqueue({ kind: 'chat', name: n, uid: n + i + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); } };
