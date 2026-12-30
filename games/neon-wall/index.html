@@ -36,13 +36,16 @@
    الرابط: ?u=USER&k=KEY | ?demo=1 | &dur=2.2 &hold=1.6 &min=1 &follow=0 &share=0 &chat=0 &gift=0 &col=1 (لون واحد) */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6 };
+const DEF = { pal: 'mix', dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6 };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('nw-ps') || '{}')); } catch (e) {}
-for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = Number(v); }
+for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'string' ? v : Number(v); }
 const save = () => { try { localStorage.setItem('nw-ps', JSON.stringify(S)); } catch (e) {} };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const COLS = ['#2f8bff', '#19e6ff', '#7a5cff', '#3df0ff', '#ff4fd8', '#2effc4'];
+const PALS = { blue: '#2f8bff', cyan: '#19e6ff', green: '#2eff7a', red: '#ff3b4a', pink: '#ff4fd8', purple: '#9a5cff', gold: '#ffc83a', white: '#eaf6ff' };
+const PALN = { mix: ['متنوّع (لكل شخص لون)', 'Mixed (per person)'], blue: ['أزرق', 'Blue'], cyan: ['سماوي', 'Cyan'], green: ['أخضر', 'Green'], red: ['أحمر', 'Red'], pink: ['وردي', 'Pink'], purple: ['بنفسجي', 'Purple'], gold: ['ذهبي', 'Gold'], white: ['أبيض', 'White'], custom: ['لون مخصص', 'Custom'] };
+const palCol = j => /^#[0-9a-f]{6}$/i.test(S.pal) ? S.pal : PALS[S.pal] || COLS[hue(j.uid || j.name) % COLS.length];
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 let paused = false, W = 0, H = 0, DPR = 1;
 const hand = $('hand'), bgc = $('bgc'), nc = $('nc'), bg = bgc.getContext('2d'), g = nc.getContext('2d'), av = $('av');
@@ -51,10 +54,32 @@ const hand = $('hand'), bgc = $('bgc'), nc = $('nc'), bg = bgc.getContext('2d'),
 let G = {};
 const IMGW = 941, IMGH = 1672, TIP = [285, 140], PIV = [60, 560], HX = [0, 1100], HW = 400;
 const bgImg = new Image(); bgImg.src = 'img/castle-bg.jpg'; bgImg.onload = () => drawWall();
+let STARS = [];
+function drawSky(sc, ox) {                                         // سماء مرصّعة بنجوم وقمر وغيمة فوق القلعة (تُرسم فقط حيث الصورة معتمة)
+  let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, top = Math.floor(H * .34 * DPR);
+  let px = null; try { px = bg.getImageData(0, 0, Math.ceil(W * DPR), top).data; } catch (e) {}
+  const dark = (x, y) => { if (!px) return y < 280 * sc; const i = (Math.floor(y * DPR) * Math.ceil(W * DPR) + Math.floor(x * DPR)) * 4; return px[i] + px[i + 1] + px[i + 2] < 90; };
+  const mx = ox + 690 * sc, my = 135 * sc, mr = Math.max(14, 30 * sc), k = W / 540;
+  bg.save(); bg.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const sk = bg.createLinearGradient(0, 0, 0, 330 * sc); sk.addColorStop(0, 'rgba(10,22,60,.9)'); sk.addColorStop(1, 'rgba(8,14,40,0)'); bg.fillStyle = sk; bg.fillRect(0, 0, W, 330 * sc);
+  STARS = []; for (let i = 0; i < 170; i++) { const x = r() * W, y = r() * 360 * sc; if (y < H * .33 && dark(x, y) && Math.hypot(x - mx, y - my) > mr * 2) STARS.push({ x, y, s: (.5 + r() * 1.3) * Math.max(.8, k), p: r() * 7, v: .35 + r() * .65 }); }
+  bg.fillStyle = '#fff'; STARS.forEach(t => { bg.globalAlpha = t.v * .7; bg.beginPath(); bg.arc(t.x, t.y, t.s, 0, 7); bg.fill(); }); bg.globalAlpha = 1;
+  bg.filter = 'blur(' + 9 * sc + 'px)'; [[640, 215, 130, 20, .5], [740, 235, 110, 16, .45], [860, 190, 120, 22, .4], [560, 245, 80, 12, .3]].forEach(([cx, cy, rx, ry, a]) => { bg.fillStyle = `rgba(70,90,140,${a})`; bg.beginPath(); bg.ellipse(ox + cx * sc, cy * sc, rx * sc, ry * sc, -.12, 0, 7); bg.fill(); }); bg.filter = 'none';
+  const hg = bg.createRadialGradient(mx, my, mr * .8, mx, my, mr * 5); hg.addColorStop(0, 'rgba(190,210,255,.35)'); hg.addColorStop(1, 'rgba(190,210,255,0)'); bg.fillStyle = hg; bg.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
+  const mg = bg.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr); mg.addColorStop(0, '#fffdf0'); mg.addColorStop(1, '#d6d3c4'); bg.fillStyle = mg; bg.beginPath(); bg.arc(mx, my, mr, 0, 7); bg.fill();
+  bg.save(); bg.beginPath(); bg.arc(mx, my, mr, 0, 7); bg.clip(); for (let i = 0; i < 14; i++) { bg.fillStyle = `rgba(120,118,110,${.12 + r() * .18})`; bg.beginPath(); bg.arc(mx + (r() - .5) * mr * 1.5, my + (r() - .5) * mr * 1.5, mr * (.08 + r() * .2), 0, 7); bg.fill(); } bg.restore();
+  bg.restore();
+}
+function twinkle(now) {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#cfe0ff';
+  for (const t of STARS) { const a = t.v * (.35 + .65 * Math.sin(now / 600 + t.p) ** 2) * .55; g.globalAlpha = a; g.beginPath(); g.arc(t.x, t.y, t.s * 1.3, 0, 7); g.fill(); }
+  g.restore(); g.globalAlpha = 1;
+}
 function drawWall() {
   bg.setTransform(DPR, 0, 0, DPR, 0, 0); bg.fillStyle = '#02030a'; bg.fillRect(0, 0, W, H);
   const sc = H / IMGH, ox = (W - IMGW * sc) / 2; if (bgImg.complete && bgImg.naturalWidth) bg.drawImage(bgImg, ox, 0, IMGW * sc, IMGH * sc);
   G = { sc, ox, yB: 738 * sc, cx: ox + 446 * sc, cy: 570 * sc, ww: 380 * sc, avY: 190 * sc, hx: ox + HX[0] * sc, hy: HX[1] * sc };
+  if (bgImg.naturalWidth) drawSky(sc, ox);
   hand.style.cssText = `left:${G.hx}px;top:${G.hy}px;width:${HW * sc}px;transform-origin:${PIV[0] * sc}px ${PIV[1] * sc}px`;
 }
 function drawWater(now) {                                       // الماء يتحرّك: شرائح أفقية تتموّج (والقارب يهتزّ معها)
@@ -200,7 +225,7 @@ function reflect(al, now) {                                  // انعكاس: ن
 }
 function frame(now) {
   drawWater(now);
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); twinkle(now); g.globalCompositeOperation = 'lighter';
   if (cur) {
     const fl = .94 + .06 * Math.sin(now / 37) * Math.sin(now / 91), al = fl * (1 + pulse * .25); if (pulse > 0) pulse = Math.max(0, pulse - .03);
     reflect(al * cur.vis, now);
@@ -215,7 +240,7 @@ function frame(now) {
   const rr = hd * Math.PI / 180, hx0 = pvx + tvx * Math.cos(rr) - tvy * Math.sin(rr), hy0 = pvy + tvx * Math.sin(rr) + tvy * Math.cos(rr);
   if (beamA > .01) {
     const ex = hx0, ey = hy0, col = cur ? cur.col : '#19e6ff', k = W / 540;
-    g.lineCap = 'round'; [[34, .06, col], [16, .16, col], [7, .45, "#7fc8ff"], [2.4, 1, "#ffffff"]].forEach(([lw, A, c]) => { g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.lineWidth = lw * k; g.strokeStyle = c; g.globalAlpha = A * beamA * (.95 + .05 * Math.sin(now / 23)); g.stroke(); });
+    g.lineCap = 'round'; [[34, .06, col], [16, .16, col], [7, .45, col], [2.4, 1, "#ffffff"]].forEach(([lw, A, c]) => { g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.lineWidth = lw * k; g.strokeStyle = c; g.globalAlpha = A * beamA * (.95 + .05 * Math.sin(now / 23)); g.stroke(); });
     let rg = g.createRadialGradient(ex, ey, 0, ex, ey, 40 * k); rg.addColorStop(0, '#fff'); rg.addColorStop(.3, col + 'cc'); rg.addColorStop(1, col + '00'); g.globalAlpha = beamA; g.fillStyle = rg; g.beginPath(); g.arc(ex, ey, 40 * k, 0, 7); g.fill();
     rg = g.createRadialGradient(tx, ty, 0, tx, ty, 70 * k); rg.addColorStop(0, '#fff'); rg.addColorStop(.18, col + 'dd'); rg.addColorStop(.5, col + '40'); rg.addColorStop(1, col + '00'); g.fillStyle = rg; g.beginPath(); g.arc(tx, ty, 70 * k, 0, 7); g.fill(); g.globalAlpha = 1;
     if (cur && cur.on) for (let i = 0; i < 3; i++) parts.push({ x: tx, y: ty, vx: (Math.random() - .5) * 260, vy: -Math.random() * 180 - 30, l: .5 + Math.random() * .5, t: 0, c: col });
@@ -244,7 +269,7 @@ function mkAv(j, col) {
   else av.style.background = `hsl(${hue(j.name) % 360} 55% 40%)`;
 }
 async function doJob(j) {
-  const col = +S.col ? COLS[0] : COLS[hue(j.uid || j.name) % COLS.length], fast = queue.length > 3, sp = fast ? .55 : 1, p = buildPath(j.name);
+  const col = palCol(j), fast = queue.length > 3, sp = fast ? .55 : 1, p = buildPath(j.name);
   if (p.pts.length < 2) return;
   cur = { pts: p.pts, a: 0, b: 0, head: 0, col, vis: 1, on: true }; tx = G.cx; ty = G.cy; mkAv(j, col); av.style.top = G.avY + 'px'; av.classList.add('on');
   const M = p.pts.length, len = Math.min(1.35, .5 + Array.from(j.name).length * .09);
@@ -282,7 +307,8 @@ function initAdmin() {
   <label>${T('أسماء المتابعين', 'Follows')}<input type="checkbox" id="sFollow"></label>
   <label>${T('أسماء المشاركين', 'Shares')}<input type="checkbox" id="sShare"></label>
   <label>${T('أسماء أول تعليق', 'First comment')}<input type="checkbox" id="sChat"></label>
-  <label>${T('لون واحد (سماوي)', 'Single colour (cyan)')}<input type="checkbox" id="sCol"></label>
+  <label>${T('لون الليزر', 'Laser colour')}<select id="sPal">${Object.keys(PALN).map(k => `<option value="${k}">${T(PALN[k][0], PALN[k][1])}</option>`).join('')}</select></label>
+  <label>${T('لون مخصص', 'Custom colour')}<input type="color" id="sPc" value="#19e6ff" style="width:60px;height:32px;padding:0;border:0;background:none"></label>
   <label>${T('صوت الماء', 'Water sound')}<input type="checkbox" id="sSnd"></label>
   <label>${T('مستوى الصوت', 'Volume')}<input type="range" id="sVol" min="0" max="1" step=".05" style="width:110px"></label>
   <label>${T('صوت الليزر', 'Laser sound')}<input type="checkbox" id="sLs"></label>
@@ -292,13 +318,15 @@ function initAdmin() {
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
   const q = id => P.querySelector('#' + id);
   const sync = () => {
-    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; q('sCol').checked = !!+S.col; q('sSnd').checked = !!+S.snd; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
+    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; { const cs = /^#[0-9a-f]{6}$/i.test(S.pal); q('sPal').value = cs ? 'custom' : (PALN[S.pal] ? S.pal : 'mix'); if (cs) q('sPc').value = S.pal; } q('sSnd').checked = !!+S.snd; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); };
   q('sDur').onchange = e => upd('dur', Math.max(.8, Math.min(8, +e.target.value || 2.2))); q('sHold').onchange = e => upd('hold', Math.max(.2, Math.min(10, +e.target.value || 1.6))); q('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
-  [['sSnd', 'snd'], ['sLs', 'lsnd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sCol', 'col']].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  [['sSnd', 'snd'], ['sLs', 'lsnd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'],].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  q('sPal').onchange = e => { const v = e.target.value; upd('pal', v === 'custom' ? q('sPc').value : v); };
+  q('sPc').oninput = e => { q('sPal').value = 'custom'; upd('pal', e.target.value); };
   q('sVol').oninput = e => { S.vol = +e.target.value; save(); applyVol(); sync(); };
   q('sSnd').addEventListener('change', () => { startWater(); applyVol(); });
   q('sLv').oninput = e => { S.lvol = +e.target.value; save(); sync(); }; q('bLz').onclick = () => { laserOn(); setTimeout(() => laserOff(), 900); };
