@@ -36,13 +36,16 @@
    الرابط: ?u=USER&k=KEY | ?demo=1 | &dur=2.2 &hold=1.6 &min=1 &follow=0 &share=0 &chat=0 &gift=0 &col=1 (لون واحد) */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5 };
+const DEF = { pal: 'mix', dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6 };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('nw-ps') || '{}')); } catch (e) {}
-for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = Number(v); }
+for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'string' ? v : Number(v); }
 const save = () => { try { localStorage.setItem('nw-ps', JSON.stringify(S)); } catch (e) {} };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const COLS = ['#2f8bff', '#19e6ff', '#7a5cff', '#3df0ff', '#ff4fd8', '#2effc4'];
+const PALS = { blue: '#2f8bff', cyan: '#19e6ff', green: '#2eff7a', red: '#ff3b4a', pink: '#ff4fd8', purple: '#9a5cff', gold: '#ffc83a', white: '#eaf6ff' };
+const PALN = { mix: ['متنوّع (لكل شخص لون)', 'Mixed (per person)'], blue: ['أزرق', 'Blue'], cyan: ['سماوي', 'Cyan'], green: ['أخضر', 'Green'], red: ['أحمر', 'Red'], pink: ['وردي', 'Pink'], purple: ['بنفسجي', 'Purple'], gold: ['ذهبي', 'Gold'], white: ['أبيض', 'White'], custom: ['لون مخصص', 'Custom'] };
+const palCol = j => /^#[0-9a-f]{6}$/i.test(S.pal) ? S.pal : PALS[S.pal] || COLS[hue(j.uid || j.name) % COLS.length];
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 let paused = false, W = 0, H = 0, DPR = 1;
 const hand = $('hand'), bgc = $('bgc'), nc = $('nc'), bg = bgc.getContext('2d'), g = nc.getContext('2d'), av = $('av');
@@ -51,10 +54,32 @@ const hand = $('hand'), bgc = $('bgc'), nc = $('nc'), bg = bgc.getContext('2d'),
 let G = {};
 const IMGW = 941, IMGH = 1672, TIP = [285, 140], PIV = [60, 560], HX = [0, 1100], HW = 400;
 const bgImg = new Image(); bgImg.src = 'img/castle-bg.jpg'; bgImg.onload = () => drawWall();
+let STARS = [];
+function drawSky(sc, ox) {                                         // سماء مرصّعة بنجوم وقمر وغيمة فوق القلعة (تُرسم فقط حيث الصورة معتمة)
+  let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, top = Math.floor(H * .34 * DPR);
+  let px = null; try { px = bg.getImageData(0, 0, Math.ceil(W * DPR), top).data; } catch (e) {}
+  const dark = (x, y) => { if (!px) return y < 280 * sc; const i = (Math.floor(y * DPR) * Math.ceil(W * DPR) + Math.floor(x * DPR)) * 4; return px[i] + px[i + 1] + px[i + 2] < 90; };
+  const mx = ox + 690 * sc, my = 135 * sc, mr = Math.max(14, 30 * sc), k = W / 540;
+  bg.save(); bg.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const sk = bg.createLinearGradient(0, 0, 0, 330 * sc); sk.addColorStop(0, 'rgba(10,22,60,.9)'); sk.addColorStop(1, 'rgba(8,14,40,0)'); bg.fillStyle = sk; bg.fillRect(0, 0, W, 330 * sc);
+  STARS = []; for (let i = 0; i < 170; i++) { const x = r() * W, y = r() * 360 * sc; if (y < H * .33 && dark(x, y) && Math.hypot(x - mx, y - my) > mr * 2) STARS.push({ x, y, s: (.5 + r() * 1.3) * Math.max(.8, k), p: r() * 7, v: .35 + r() * .65 }); }
+  bg.fillStyle = '#fff'; STARS.forEach(t => { bg.globalAlpha = t.v * .7; bg.beginPath(); bg.arc(t.x, t.y, t.s, 0, 7); bg.fill(); }); bg.globalAlpha = 1;
+  bg.filter = 'blur(' + 9 * sc + 'px)'; [[640, 215, 130, 20, .5], [740, 235, 110, 16, .45], [860, 190, 120, 22, .4], [560, 245, 80, 12, .3]].forEach(([cx, cy, rx, ry, a]) => { bg.fillStyle = `rgba(70,90,140,${a})`; bg.beginPath(); bg.ellipse(ox + cx * sc, cy * sc, rx * sc, ry * sc, -.12, 0, 7); bg.fill(); }); bg.filter = 'none';
+  const hg = bg.createRadialGradient(mx, my, mr * .8, mx, my, mr * 5); hg.addColorStop(0, 'rgba(190,210,255,.35)'); hg.addColorStop(1, 'rgba(190,210,255,0)'); bg.fillStyle = hg; bg.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
+  const mg = bg.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr); mg.addColorStop(0, '#fffdf0'); mg.addColorStop(1, '#d6d3c4'); bg.fillStyle = mg; bg.beginPath(); bg.arc(mx, my, mr, 0, 7); bg.fill();
+  bg.save(); bg.beginPath(); bg.arc(mx, my, mr, 0, 7); bg.clip(); for (let i = 0; i < 14; i++) { bg.fillStyle = `rgba(120,118,110,${.12 + r() * .18})`; bg.beginPath(); bg.arc(mx + (r() - .5) * mr * 1.5, my + (r() - .5) * mr * 1.5, mr * (.08 + r() * .2), 0, 7); bg.fill(); } bg.restore();
+  bg.restore();
+}
+function twinkle(now) {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#cfe0ff';
+  for (const t of STARS) { const a = t.v * (.35 + .65 * Math.sin(now / 600 + t.p) ** 2) * .55; g.globalAlpha = a; g.beginPath(); g.arc(t.x, t.y, t.s * 1.3, 0, 7); g.fill(); }
+  g.restore(); g.globalAlpha = 1;
+}
 function drawWall() {
   bg.setTransform(DPR, 0, 0, DPR, 0, 0); bg.fillStyle = '#02030a'; bg.fillRect(0, 0, W, H);
   const sc = H / IMGH, ox = (W - IMGW * sc) / 2; if (bgImg.complete && bgImg.naturalWidth) bg.drawImage(bgImg, ox, 0, IMGW * sc, IMGH * sc);
-  G = { sc, ox, yB: 738 * sc, cx: ox + 470 * sc, cy: 575 * sc, avY: 190 * sc, hx: ox + HX[0] * sc, hy: HX[1] * sc };
+  G = { sc, ox, yB: 738 * sc, cx: ox + 446 * sc, cy: 570 * sc, ww: 380 * sc, avY: 190 * sc, hx: ox + HX[0] * sc, hy: HX[1] * sc };
+  if (bgImg.naturalWidth) drawSky(sc, ox);
   hand.style.cssText = `left:${G.hx}px;top:${G.hy}px;width:${HW * sc}px;transform-origin:${PIV[0] * sc}px ${PIV[1] * sc}px`;
 }
 function drawWater(now) {                                       // الماء يتحرّك: شرائح أفقية تتموّج (والقارب يهتزّ معها)
@@ -127,7 +152,7 @@ function smooth(p) {                                                // تنعي�
 function buildPath(text) {
   const FS = 100, rtl = /[\u0590-\u08FF]/.test(text), font = `500 ${FS}px Tajawal,"Segoe UI","Noto Sans Arabic","Noto Sans",Arial,sans-serif`;
   const m = document.createElement('canvas').getContext('2d'); m.font = font; const wide = t => m.measureText(t).width;
-  const maxW = W * .84, baseFs = Math.min(W * .2, 150); let lines = [text], k = baseFs / FS;
+  const maxW = G.ww, baseFs = Math.min(W * .2, 150); let lines = [text], k = baseFs / FS;
   if (wide(text) * k > maxW && maxW / wide(text) >= k * .5) k = maxW / wide(text);
   else if (wide(text) * k > maxW) { const sp = text.split(' '); if (sp.length > 1) { let best = 1, bd = 1e9; for (let i = 1; i < sp.length; i++) { const d = Math.abs(wide(sp.slice(0, i).join(' ')) - wide(sp.slice(i).join(' '))); if (d < bd) { bd = d; best = i; } } lines = [sp.slice(0, best).join(' '), sp.slice(best).join(' ')]; } }
   const lw = Math.max(...lines.map(wide)); if (lw * k > maxW) k = maxW / lw;
@@ -141,17 +166,32 @@ function buildPath(text) {
 }
 
 /* ---------- صوت الماء (يُولَّد بالكود: ضجيج مفلتر يتموّج + فقاعات) ---------- */
-let AC = null, WG = null;
+let AC = null, WG = null, LG = null, WON = false, HUM = null;
+function getAC() { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); WG = AC.createGain(); WG.gain.value = 0; WG.connect(AC.destination); LG = AC.createGain(); LG.gain.value = 1; LG.connect(AC.destination); } return AC; }
+const lv = () => +S.lsnd ? Math.max(0, Math.min(1, +S.lvol)) : 0;
+function laserOn(soft) {                                              // انطلاق الليزر: فحيح سريع + طنين مستمر أثناء الكتابة
+  if (!lv()) return; try {
+    getAC(); if (AC.state === 'suspended') AC.resume(); const t = AC.currentTime, v = lv() * (soft ? .5 : 1);
+    const o = AC.createOscillator(), g2 = AC.createGain(), f = AC.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.setValueAtTime(5000, t); f.frequency.exponentialRampToValueAtTime(900, t + .35);
+    o.frequency.setValueAtTime(2600, t); o.frequency.exponentialRampToValueAtTime(260, t + .28); g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(.22 * v, t + .01); g2.gain.exponentialRampToValueAtTime(.001, t + .4);
+    o.connect(f); f.connect(g2); g2.connect(LG); o.start(t); o.stop(t + .45);
+    const nb = AC.createBuffer(1, AC.sampleRate * .3, AC.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const ns = AC.createBufferSource(), nf = AC.createBiquadFilter(), ng = AC.createGain(); ns.buffer = nb; nf.type = 'highpass'; nf.frequency.value = 3500; ng.gain.value = .12 * v; ns.connect(nf); nf.connect(ng); ng.connect(LG); ns.start(t);
+    laserOff(true); const h1 = AC.createOscillator(), h2 = AC.createOscillator(), lf = AC.createOscillator(), lg = AC.createGain(), hg = AC.createGain(); h1.type = 'sawtooth'; h1.frequency.value = 118; h2.type = 'square'; h2.frequency.value = 236.7; lf.frequency.value = 7; lg.gain.value = 5; lf.connect(lg); lg.connect(h1.frequency);
+    const hf = AC.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 900; hg.gain.setValueAtTime(0, t); hg.gain.linearRampToValueAtTime(.05 * v, t + .2); h1.connect(hf); h2.connect(hf); hf.connect(hg); hg.connect(LG); h1.start(); h2.start(); lf.start(); HUM = { g: hg, os: [h1, h2, lf] };
+  } catch (e) {}
+}
+function laserOff(quick) { if (!HUM || !AC) return; const h = HUM; HUM = null; const t = AC.currentTime; h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0, t, quick ? .02 : .08); setTimeout(() => h.os.forEach(o => { try { o.stop(); } catch (e) {} }), 400); }
 function startWater() {
-  if (AC || !+S.snd) return; try {
-    AC = new (window.AudioContext || window.webkitAudioContext)(); WG = AC.createGain(); WG.gain.value = 0; WG.connect(AC.destination);
+  if (WON || !+S.snd) return; try {
+    getAC(); WON = true;
     const n = AC.sampleRate * 4, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0;
     for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b0 = .997 * b0 + w * .0555; b1 = .985 * b1 + w * .0751; b2 = .95 * b2 + w * .1538; d[i] = (b0 + b1 + b2 + w * .5) * .35; }
     const mk = (fq, q, gv, lf, ld) => { const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; src.playbackRate.value = .8 + Math.random() * .4; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = q; const g2 = AC.createGain(); g2.gain.value = gv; const o = AC.createOscillator(), og = AC.createGain(); o.frequency.value = lf; og.gain.value = ld; o.connect(og); og.connect(g2.gain); o.start(); src.connect(f); f.connect(g2); g2.connect(WG); src.start(); };
     mk(380, .7, .55, .13, .4); mk(900, .9, .3, .29, .22); mk(2300, 1.2, .08, .47, .06);
     setInterval(() => { if (!AC || AC.state !== 'running' || Math.random() < .45) return; const o = AC.createOscillator(), g2 = AC.createGain(), t = AC.currentTime, f0 = 350 + Math.random() * 500; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 2.2, t + .09); g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(.05, t + .01); g2.gain.exponentialRampToValueAtTime(.0005, t + .12); o.connect(g2); g2.connect(WG); o.start(t); o.stop(t + .14); }, 700);
     applyVol();
-  } catch (e) { AC = null; }
+  } catch (e) { WON = false; }
 }
 function applyVol() { if (WG && AC) WG.gain.setTargetAtTime(+S.snd ? Math.max(0, Math.min(1, +S.vol)) * .5 : 0, AC.currentTime, .15); }
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { startWater(); if (AC && AC.state === 'suspended') AC.resume(); applyVol(); }, { passive: true }));
@@ -159,22 +199,37 @@ startWater(); setInterval(() => { if (AC && AC.state === 'suspended') AC.resume(
 
 /* ---------- الرسم: نيون بطبقات + شعاع الليزر + شرر ---------- */
 let hd = 0, cur = null, beamA = 0, tx = 0, ty = 0, parts = [], pulse = 0;
-function neon(pts, a, b, col, al, refl, now) {
+const g0 = g, rc = document.createElement('canvas'), rg0 = rc.getContext('2d'), rb = document.createElement('canvas'), rb0 = rb.getContext('2d');
+function neon(pts, a, b, col, al, refl, now, c2) {
+  const g = c2 || g0;
   if (b <= a) return; g.lineCap = 'round'; g.lineJoin = 'round';
-  const passes = refl ? [[22, .10, col], [12, .20, col], [6, .45, col]] : [[15, .55, '#000814'], [11, .35, col], [6.5, .95, col], [2.4, 1, '#f2ffff']];
-  const mp = refl ? p => [p.x + Math.sin(p.y * .09 + now / 260) * 3.2, G.yB + (G.yB - p.y) * .9 + Math.sin(p.x * .05 + now / 330) * 2.5] : p => [p.x, p.y];
+  const passes = c2 ? [[26, .4, col], [13, .75, col], [6, 1, col], [2.4, .5, col]] : refl ? [[30, .14, col], [16, .30, col], [8, .65, col], [3, .5, '#dff6ff']] : [[15, .55, '#000814'], [11, .35, col], [6.5, .95, col], [2.4, 1, '#f2ffff']];
+  const mp = refl ? p => { const dd = Math.max(0, G.yB - p.y); return [p.x + Math.sin(dd * .11 + now / 240) * (3 + dd * .02) * (W / 540), G.yB + dd * .95 + Math.sin(p.x * .06 + now / 300) * 3]; } : p => [p.x, p.y];
   for (const [lw, A, c] of passes) {
-    g.beginPath(); for (let i = a; i < b; i++) { const p = pts[i], q = mp(p); if (p.j || i === a) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
-    g.lineWidth = lw * (W / 540) * (refl ? 1.3 : 1); g.strokeStyle = c; g.globalAlpha = A * al * (refl ? .55 : 1); g.stroke();
+    g.beginPath(); for (let i = a; i < b; i++) { const p = pts[i]; if (!p) continue; const q = mp(p); if (p.j || i === a) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
+    g.lineWidth = lw * (W / 540) * (refl ? 1.3 : 1); g.strokeStyle = c; g.globalAlpha = A * al * (refl ? .85 : 1); g.stroke();
   } g.globalAlpha = 1;
+}
+function reflect(al, now) {                                  // انعكاس: نص النيون يُقلب على سطح الماء، يُمطّ ويتموّج كخطوط
+  if (rc.width !== W || rc.height !== H) { rc.width = W; rc.height = H; rb.width = W; rb.height = H; }
+  rg0.setTransform(1, 0, 0, 1, 0, 0); rg0.clearRect(0, 0, W, H); rg0.globalCompositeOperation = 'lighter'; neon(cur.pts, cur.a, cur.b, cur.col, al, false, now, rg0);
+  rb0.clearRect(0, 0, W, H); rb0.globalCompositeOperation = 'lighter'; rb0.filter = 'blur(' + Math.max(1.5, 2 * W / 540) + 'px)'; rb0.drawImage(rc, 0, 0); rb0.filter = 'none'; rb0.drawImage(rc, 0, 0);
+  const t = now / 1000, yB = G.yB, ST = 1.15, k = W / 540, sMin = G.cy - 150 * G.sc, sMax = G.cy + 110 * G.sc, y0 = yB + (yB - sMax) * ST, y1 = yB + (yB - sMin) * ST;
+  g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalCompositeOperation = 'lighter';
+  for (let y = y0; y < y1; y += 2) {
+    const src = yB - (y - yB) / ST, f = 1 - (y - y0) / (y1 - y0) * .8, dx = (Math.sin(y * .11 + t * 2.2) * (2 + (y - yB) * .025) + Math.sin(y * .33 - t * 3.1) * 1.6) * k, st = .85 + .15 * Math.sin(y * .55 + t * 3);
+    g.globalAlpha = Math.max(0, .75 * f * st * Math.min(1, cur.vis));
+    g.drawImage(rb, 0, src, W, 2 / ST, dx, y, W, 2); 
+  }
+  g.restore();
 }
 function frame(now) {
   drawWater(now);
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); twinkle(now); g.globalCompositeOperation = 'lighter';
   if (cur) {
     const fl = .94 + .06 * Math.sin(now / 37) * Math.sin(now / 91), al = fl * (1 + pulse * .25); if (pulse > 0) pulse = Math.max(0, pulse - .03);
-    g.globalCompositeOperation = 'lighter'; neon(cur.pts, cur.a, cur.b, cur.col, al * cur.vis, true, now);
-    g.save(); g.globalCompositeOperation = 'source-over'; g.translate(G.cx, G.cy); g.scale(W * .5, H * .1); const gl = g.createRadialGradient(0, 0, 0, 0, 0, 1); gl.addColorStop(0, 'rgba(0,4,16,.5)'); gl.addColorStop(1, 'rgba(0,4,16,0)'); g.fillStyle = gl; g.globalAlpha = cur.vis; g.fillRect(-1, -1, 2, 2); g.restore(); g.globalAlpha = 1;
+    reflect(al * cur.vis, now);
+    g.save(); g.globalCompositeOperation = 'source-over'; g.translate(G.cx, G.cy); g.scale(G.ww * .62, H * .1); const gl = g.createRadialGradient(0, 0, 0, 0, 0, 1); gl.addColorStop(0, 'rgba(0,4,16,.5)'); gl.addColorStop(1, 'rgba(0,4,16,0)'); g.fillStyle = gl; g.globalAlpha = cur.vis; g.fillRect(-1, -1, 2, 2); g.restore(); g.globalAlpha = 1;
     neon(cur.pts, cur.a, cur.b, cur.col, al * cur.vis, false, now); g.globalCompositeOperation = 'lighter';
     const hp = cur.pts[Math.max(0, Math.min(cur.pts.length - 1, cur.head | 0))]; if (hp) { tx += (hp.x - tx) * .55; ty += (hp.y - ty) * .55; }
   }
@@ -185,7 +240,7 @@ function frame(now) {
   const rr = hd * Math.PI / 180, hx0 = pvx + tvx * Math.cos(rr) - tvy * Math.sin(rr), hy0 = pvy + tvx * Math.sin(rr) + tvy * Math.cos(rr);
   if (beamA > .01) {
     const ex = hx0, ey = hy0, col = cur ? cur.col : '#19e6ff', k = W / 540;
-    g.lineCap = 'round'; [[34, .06, col], [16, .16, col], [7, .45, "#7fc8ff"], [2.4, 1, "#ffffff"]].forEach(([lw, A, c]) => { g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.lineWidth = lw * k; g.strokeStyle = c; g.globalAlpha = A * beamA * (.95 + .05 * Math.sin(now / 23)); g.stroke(); });
+    g.lineCap = 'round'; [[34, .06, col], [16, .16, col], [7, .45, col], [2.4, 1, "#ffffff"]].forEach(([lw, A, c]) => { g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.lineWidth = lw * k; g.strokeStyle = c; g.globalAlpha = A * beamA * (.95 + .05 * Math.sin(now / 23)); g.stroke(); });
     let rg = g.createRadialGradient(ex, ey, 0, ex, ey, 40 * k); rg.addColorStop(0, '#fff'); rg.addColorStop(.3, col + 'cc'); rg.addColorStop(1, col + '00'); g.globalAlpha = beamA; g.fillStyle = rg; g.beginPath(); g.arc(ex, ey, 40 * k, 0, 7); g.fill();
     rg = g.createRadialGradient(tx, ty, 0, tx, ty, 70 * k); rg.addColorStop(0, '#fff'); rg.addColorStop(.18, col + 'dd'); rg.addColorStop(.5, col + '40'); rg.addColorStop(1, col + '00'); g.fillStyle = rg; g.beginPath(); g.arc(tx, ty, 70 * k, 0, 7); g.fill(); g.globalAlpha = 1;
     if (cur && cur.on) for (let i = 0; i < 3; i++) parts.push({ x: tx, y: ty, vx: (Math.random() - .5) * 260, vy: -Math.random() * 180 - 30, l: .5 + Math.random() * .5, t: 0, c: col });
@@ -214,14 +269,14 @@ function mkAv(j, col) {
   else av.style.background = `hsl(${hue(j.name) % 360} 55% 40%)`;
 }
 async function doJob(j) {
-  const col = +S.col ? COLS[0] : COLS[hue(j.uid || j.name) % COLS.length], fast = queue.length > 3, sp = fast ? .55 : 1, p = buildPath(j.name);
+  const col = palCol(j), fast = queue.length > 3, sp = fast ? .55 : 1, p = buildPath(j.name);
   if (p.pts.length < 2) return;
   cur = { pts: p.pts, a: 0, b: 0, head: 0, col, vis: 1, on: true }; tx = G.cx; ty = G.cy; mkAv(j, col); av.style.top = G.avY + 'px'; av.classList.add('on');
   const M = p.pts.length, len = Math.min(1.35, .5 + Array.from(j.name).length * .09);
-  beamA = 1; await anim((+S.dur || 2.2) * 1000 * len * sp, t => { cur.b = Math.ceil(t * M); cur.head = t * M; });            // الكتابة
-  cur.b = M; pulse = 1; cur.on = false; await sleep(150); beamA = 0; await sleep(((+S.hold || 1.6) * (fast ? .5 : 1)) * 1000);       // سطوع ثم بقاء
-  av.classList.remove('on'); beamA = 1; cur.on = true; await anim((+S.dur || 2.2) * 1000 * len * sp * .55, t => { cur.a = Math.floor(t * M); cur.head = t * M; });     // المحو حرفاً حرفاً
-  beamA = 0; cur.on = false; cur = null; await sleep(fast ? 80 : 250);
+  beamA = 1; laserOn(); await anim((+S.dur || 2.2) * 1000 * len * sp, t => { cur.b = Math.ceil(t * M); cur.head = t * M; });            // الكتابة
+  cur.b = M; pulse = 1; cur.on = false; laserOff(); await sleep(150); beamA = 0; await sleep(((+S.hold || 1.6) * (fast ? .5 : 1)) * 1000);       // سطوع ثم بقاء
+  av.classList.remove('on'); beamA = 1; laserOn(true); cur.on = true; await anim((+S.dur || 2.2) * 1000 * len * sp * .55, t => { cur.a = Math.floor(t * M); cur.head = t * M; });     // المحو حرفاً حرفاً
+  beamA = 0; laserOff(); cur.on = false; cur = null; await sleep(fast ? 80 : 250);
 }
 
 /* ---------- الأحداث ---------- */
@@ -252,22 +307,29 @@ function initAdmin() {
   <label>${T('أسماء المتابعين', 'Follows')}<input type="checkbox" id="sFollow"></label>
   <label>${T('أسماء المشاركين', 'Shares')}<input type="checkbox" id="sShare"></label>
   <label>${T('أسماء أول تعليق', 'First comment')}<input type="checkbox" id="sChat"></label>
-  <label>${T('لون واحد (سماوي)', 'Single colour (cyan)')}<input type="checkbox" id="sCol"></label>
+  <label>${T('لون الليزر', 'Laser colour')}<select id="sPal">${Object.keys(PALN).map(k => `<option value="${k}">${T(PALN[k][0], PALN[k][1])}</option>`).join('')}</select></label>
+  <label>${T('لون مخصص', 'Custom colour')}<input type="color" id="sPc" value="#19e6ff" style="width:60px;height:32px;padding:0;border:0;background:none"></label>
   <label>${T('صوت الماء', 'Water sound')}<input type="checkbox" id="sSnd"></label>
   <label>${T('مستوى الصوت', 'Volume')}<input type="range" id="sVol" min="0" max="1" step=".05" style="width:110px"></label>
+  <label>${T('صوت الليزر', 'Laser sound')}<input type="checkbox" id="sLs"></label>
+  <label>${T('مستوى الليزر', 'Laser volume')}<input type="range" id="sLv" min="0" max="1" step=".05" style="width:110px"></label>
+  <div class="row"><button class="alt" id="bLz">${T('تجربة صوت الليزر', 'Test laser sound')}</button></div>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
   const q = id => P.querySelector('#' + id);
   const sync = () => {
-    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; q('sCol').checked = !!+S.col; q('sSnd').checked = !!+S.snd; q('sVol').value = S.vol;
+    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; { const cs = /^#[0-9a-f]{6}$/i.test(S.pal); q('sPal').value = cs ? 'custom' : (PALN[S.pal] ? S.pal : 'mix'); if (cs) q('sPc').value = S.pal; } q('sSnd').checked = !!+S.snd; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); };
   q('sDur').onchange = e => upd('dur', Math.max(.8, Math.min(8, +e.target.value || 2.2))); q('sHold').onchange = e => upd('hold', Math.max(.2, Math.min(10, +e.target.value || 1.6))); q('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
-  [['sSnd', 'snd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sCol', 'col']].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  [['sSnd', 'snd'], ['sLs', 'lsnd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'],].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  q('sPal').onchange = e => { const v = e.target.value; upd('pal', v === 'custom' ? q('sPc').value : v); };
+  q('sPc').oninput = e => { q('sPal').value = 'custom'; upd('pal', e.target.value); };
   q('sVol').oninput = e => { S.vol = +e.target.value; save(); applyVol(); sync(); };
   q('sSnd').addEventListener('change', () => { startWater(); applyVol(); });
+  q('sLv').oninput = e => { S.lvol = +e.target.value; save(); sync(); }; q('bLz').onclick = () => { laserOn(); setTimeout(() => laserOff(), 900); };
   q('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); }; q('bClear').onclick = () => { queue.length = 0; };
   q('bSend').onclick = () => { const n = q('tName').value.trim() || 'GutPlay'; enqueue({ kind: 'chat', name: n, uid: n + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); };
   q('bRand').onclick = () => { for (let i = 0; i < 8; i++) { const n = NM[i]; enqueue({ kind: 'chat', name: n, uid: n + i + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); } };
