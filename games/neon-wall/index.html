@@ -54,7 +54,7 @@ const bgImg = new Image(); bgImg.src = 'img/castle-bg.jpg'; bgImg.onload = () =>
 function drawWall() {
   bg.setTransform(DPR, 0, 0, DPR, 0, 0); bg.fillStyle = '#02030a'; bg.fillRect(0, 0, W, H);
   const sc = H / IMGH, ox = (W - IMGW * sc) / 2; if (bgImg.complete && bgImg.naturalWidth) bg.drawImage(bgImg, ox, 0, IMGW * sc, IMGH * sc);
-  G = { sc, ox, yB: 738 * sc, cx: ox + 470 * sc, cy: 575 * sc, avY: 190 * sc, hx: ox + HX[0] * sc, hy: HX[1] * sc };
+  G = { sc, ox, yB: 738 * sc, cx: ox + 446 * sc, cy: 570 * sc, ww: 380 * sc, avY: 190 * sc, hx: ox + HX[0] * sc, hy: HX[1] * sc };
   hand.style.cssText = `left:${G.hx}px;top:${G.hy}px;width:${HW * sc}px;transform-origin:${PIV[0] * sc}px ${PIV[1] * sc}px`;
 }
 function drawWater(now) {                                       // الماء يتحرّك: شرائح أفقية تتموّج (والقارب يهتزّ معها)
@@ -127,7 +127,7 @@ function smooth(p) {                                                // تنعي�
 function buildPath(text) {
   const FS = 100, rtl = /[\u0590-\u08FF]/.test(text), font = `500 ${FS}px Tajawal,"Segoe UI","Noto Sans Arabic","Noto Sans",Arial,sans-serif`;
   const m = document.createElement('canvas').getContext('2d'); m.font = font; const wide = t => m.measureText(t).width;
-  const maxW = W * .84, baseFs = Math.min(W * .2, 150); let lines = [text], k = baseFs / FS;
+  const maxW = G.ww, baseFs = Math.min(W * .2, 150); let lines = [text], k = baseFs / FS;
   if (wide(text) * k > maxW && maxW / wide(text) >= k * .5) k = maxW / wide(text);
   else if (wide(text) * k > maxW) { const sp = text.split(' '); if (sp.length > 1) { let best = 1, bd = 1e9; for (let i = 1; i < sp.length; i++) { const d = Math.abs(wide(sp.slice(0, i).join(' ')) - wide(sp.slice(i).join(' '))); if (d < bd) { bd = d; best = i; } } lines = [sp.slice(0, best).join(' '), sp.slice(best).join(' ')]; } }
   const lw = Math.max(...lines.map(wide)); if (lw * k > maxW) k = maxW / lw;
@@ -174,22 +174,37 @@ startWater(); setInterval(() => { if (AC && AC.state === 'suspended') AC.resume(
 
 /* ---------- الرسم: نيون بطبقات + شعاع الليزر + شرر ---------- */
 let hd = 0, cur = null, beamA = 0, tx = 0, ty = 0, parts = [], pulse = 0;
-function neon(pts, a, b, col, al, refl, now) {
+const g0 = g, rc = document.createElement('canvas'), rg0 = rc.getContext('2d'), rb = document.createElement('canvas'), rb0 = rb.getContext('2d');
+function neon(pts, a, b, col, al, refl, now, c2) {
+  const g = c2 || g0;
   if (b <= a) return; g.lineCap = 'round'; g.lineJoin = 'round';
-  const passes = refl ? [[30, .14, col], [16, .30, col], [8, .65, col], [3, .5, '#dff6ff']] : [[15, .55, '#000814'], [11, .35, col], [6.5, .95, col], [2.4, 1, '#f2ffff']];
+  const passes = c2 ? [[26, .4, col], [13, .75, col], [6, 1, col], [2.4, .5, col]] : refl ? [[30, .14, col], [16, .30, col], [8, .65, col], [3, .5, '#dff6ff']] : [[15, .55, '#000814'], [11, .35, col], [6.5, .95, col], [2.4, 1, '#f2ffff']];
   const mp = refl ? p => { const dd = Math.max(0, G.yB - p.y); return [p.x + Math.sin(dd * .11 + now / 240) * (3 + dd * .02) * (W / 540), G.yB + dd * .95 + Math.sin(p.x * .06 + now / 300) * 3]; } : p => [p.x, p.y];
   for (const [lw, A, c] of passes) {
-    g.beginPath(); for (let i = a; i < b; i++) { const p = pts[i], q = mp(p); if (p.j || i === a) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
+    g.beginPath(); for (let i = a; i < b; i++) { const p = pts[i]; if (!p) continue; const q = mp(p); if (p.j || i === a) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
     g.lineWidth = lw * (W / 540) * (refl ? 1.3 : 1); g.strokeStyle = c; g.globalAlpha = A * al * (refl ? .85 : 1); g.stroke();
   } g.globalAlpha = 1;
+}
+function reflect(al, now) {                                  // انعكاس: نص النيون يُقلب على سطح الماء، يُمطّ ويتموّج كخطوط
+  if (rc.width !== W || rc.height !== H) { rc.width = W; rc.height = H; rb.width = W; rb.height = H; }
+  rg0.setTransform(1, 0, 0, 1, 0, 0); rg0.clearRect(0, 0, W, H); rg0.globalCompositeOperation = 'lighter'; neon(cur.pts, cur.a, cur.b, cur.col, al, false, now, rg0);
+  rb0.clearRect(0, 0, W, H); rb0.globalCompositeOperation = 'lighter'; rb0.filter = 'blur(' + Math.max(1.5, 2 * W / 540) + 'px)'; rb0.drawImage(rc, 0, 0); rb0.filter = 'none'; rb0.drawImage(rc, 0, 0);
+  const t = now / 1000, yB = G.yB, ST = 1.15, k = W / 540, sMin = G.cy - 150 * G.sc, sMax = G.cy + 110 * G.sc, y0 = yB + (yB - sMax) * ST, y1 = yB + (yB - sMin) * ST;
+  g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalCompositeOperation = 'lighter';
+  for (let y = y0; y < y1; y += 2) {
+    const src = yB - (y - yB) / ST, f = 1 - (y - y0) / (y1 - y0) * .8, dx = (Math.sin(y * .11 + t * 2.2) * (2 + (y - yB) * .025) + Math.sin(y * .33 - t * 3.1) * 1.6) * k, st = .85 + .15 * Math.sin(y * .55 + t * 3);
+    g.globalAlpha = Math.max(0, .75 * f * st * Math.min(1, cur.vis));
+    g.drawImage(rb, 0, src, W, 2 / ST, dx, y, W, 2); 
+  }
+  g.restore();
 }
 function frame(now) {
   drawWater(now);
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   if (cur) {
     const fl = .94 + .06 * Math.sin(now / 37) * Math.sin(now / 91), al = fl * (1 + pulse * .25); if (pulse > 0) pulse = Math.max(0, pulse - .03);
-    g.globalCompositeOperation = 'lighter'; neon(cur.pts, cur.a, cur.b, cur.col, al * cur.vis, true, now);
-    g.save(); g.globalCompositeOperation = 'source-over'; g.translate(G.cx, G.cy); g.scale(W * .5, H * .1); const gl = g.createRadialGradient(0, 0, 0, 0, 0, 1); gl.addColorStop(0, 'rgba(0,4,16,.5)'); gl.addColorStop(1, 'rgba(0,4,16,0)'); g.fillStyle = gl; g.globalAlpha = cur.vis; g.fillRect(-1, -1, 2, 2); g.restore(); g.globalAlpha = 1;
+    reflect(al * cur.vis, now);
+    g.save(); g.globalCompositeOperation = 'source-over'; g.translate(G.cx, G.cy); g.scale(G.ww * .62, H * .1); const gl = g.createRadialGradient(0, 0, 0, 0, 0, 1); gl.addColorStop(0, 'rgba(0,4,16,.5)'); gl.addColorStop(1, 'rgba(0,4,16,0)'); g.fillStyle = gl; g.globalAlpha = cur.vis; g.fillRect(-1, -1, 2, 2); g.restore(); g.globalAlpha = 1;
     neon(cur.pts, cur.a, cur.b, cur.col, al * cur.vis, false, now); g.globalCompositeOperation = 'lighter';
     const hp = cur.pts[Math.max(0, Math.min(cur.pts.length - 1, cur.head | 0))]; if (hp) { tx += (hp.x - tx) * .55; ty += (hp.y - ty) * .55; }
   }
