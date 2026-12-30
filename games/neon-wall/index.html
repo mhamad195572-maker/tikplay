@@ -36,7 +36,7 @@
    الرابط: ?u=USER&k=KEY | ?demo=1 | &dur=2.2 &hold=1.6 &min=1 &follow=0 &share=0 &chat=0 &gift=0 &col=1 (لون واحد) */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { pal: 'mix', dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6 };
+const DEF = { idle: 1, pal: 'mix', dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6 };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('nw-ps') || '{}')); } catch (e) {}
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'string' ? v : Number(v); }
@@ -54,25 +54,26 @@ const hand = $('hand'), bgc = $('bgc'), nc = $('nc'), bg = bgc.getContext('2d'),
 let G = {};
 const IMGW = 941, IMGH = 1672, TIP = [285, 140], PIV = [60, 560], HX = [0, 1100], HW = 400;
 const bgImg = new Image(); bgImg.src = 'img/castle-bg.jpg'; bgImg.onload = () => drawWall();
-let STARS = [];
-function drawSky(sc, ox) {                                         // سماء مرصّعة بنجوم وقمر وغيمة فوق القلعة (تُرسم فقط حيث الصورة معتمة)
+let STARS = []; const moonImg = new Image(); moonImg.src = 'img/moon.png'; moonImg.onload = () => { if (G.sc) drawWall(); };
+function drawSky(sc, ox) {                                         // سماء ليلية: تدرّج عميق، مجرّة خافتة، نجوم متنوّعة، غيوم، وقمر حقيقي (تُرسم فقط حيث الصورة معتمة)
   let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, top = Math.floor(H * .34 * DPR);
   let px = null; try { px = bg.getImageData(0, 0, Math.ceil(W * DPR), top).data; } catch (e) {}
-  const dark = (x, y) => { if (!px) return y < 280 * sc; const i = (Math.floor(y * DPR) * Math.ceil(W * DPR) + Math.floor(x * DPR)) * 4; return px[i] + px[i + 1] + px[i + 2] < 90; };
-  const mx = ox + 690 * sc, my = 135 * sc, mr = Math.max(14, 30 * sc), k = W / 540;
-  bg.save(); bg.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const sk = bg.createLinearGradient(0, 0, 0, 330 * sc); sk.addColorStop(0, 'rgba(10,22,60,.9)'); sk.addColorStop(1, 'rgba(8,14,40,0)'); bg.fillStyle = sk; bg.fillRect(0, 0, W, 330 * sc);
-  STARS = []; for (let i = 0; i < 170; i++) { const x = r() * W, y = r() * 360 * sc; if (y < H * .33 && dark(x, y) && Math.hypot(x - mx, y - my) > mr * 2) STARS.push({ x, y, s: (.5 + r() * 1.3) * Math.max(.8, k), p: r() * 7, v: .35 + r() * .65 }); }
-  bg.fillStyle = '#fff'; STARS.forEach(t => { bg.globalAlpha = t.v * .7; bg.beginPath(); bg.arc(t.x, t.y, t.s, 0, 7); bg.fill(); }); bg.globalAlpha = 1;
-  bg.filter = 'blur(' + 9 * sc + 'px)'; [[640, 215, 130, 20, .5], [740, 235, 110, 16, .45], [860, 190, 120, 22, .4], [560, 245, 80, 12, .3]].forEach(([cx, cy, rx, ry, a]) => { bg.fillStyle = `rgba(70,90,140,${a})`; bg.beginPath(); bg.ellipse(ox + cx * sc, cy * sc, rx * sc, ry * sc, -.12, 0, 7); bg.fill(); }); bg.filter = 'none';
-  const hg = bg.createRadialGradient(mx, my, mr * .8, mx, my, mr * 5); hg.addColorStop(0, 'rgba(190,210,255,.35)'); hg.addColorStop(1, 'rgba(190,210,255,0)'); bg.fillStyle = hg; bg.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
-  const mg = bg.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr); mg.addColorStop(0, '#fffdf0'); mg.addColorStop(1, '#d6d3c4'); bg.fillStyle = mg; bg.beginPath(); bg.arc(mx, my, mr, 0, 7); bg.fill();
-  bg.save(); bg.beginPath(); bg.arc(mx, my, mr, 0, 7); bg.clip(); for (let i = 0; i < 14; i++) { bg.fillStyle = `rgba(120,118,110,${.12 + r() * .18})`; bg.beginPath(); bg.arc(mx + (r() - .5) * mr * 1.5, my + (r() - .5) * mr * 1.5, mr * (.08 + r() * .2), 0, 7); bg.fill(); } bg.restore();
+  const dark = (x, y) => { if (!px) return y < 280 * sc; const i = (Math.floor(y * DPR) * Math.ceil(W * DPR) + Math.floor(x * DPR)) * 4; return px[i] + px[i + 1] + px[i + 2] < 95; };
+  const mx = ox + 700 * sc, my = 150 * sc, mr = Math.max(16, 34 * sc), k = W / 540, SH = 335 * sc;
+  bg.save(); bg.setTransform(DPR, 0, 0, DPR, 0, 0); bg.globalCompositeOperation = 'lighter';
+  const sk = bg.createLinearGradient(0, 0, 0, SH); sk.addColorStop(0, 'rgba(6,12,46,.95)'); sk.addColorStop(.35, 'rgba(14,30,84,.5)'); sk.addColorStop(.62, 'rgba(22,38,92,.12)'); sk.addColorStop(.8, 'rgba(22,38,92,0)'); bg.fillStyle = sk; bg.fillRect(0, 0, W, SH);
+  bg.filter = 'blur(' + 26 * sc + 'px)'; for (let i = 0; i < 9; i++) { bg.fillStyle = `rgba(70,95,170,${.07 + r() * .05})`; bg.beginPath(); bg.ellipse(ox + (150 + i * 95) * sc, (230 - i * 14 + r() * 30) * sc, 120 * sc, 26 * sc, -.5, 0, 7); bg.fill(); } bg.filter = 'none';   // مجرّة خافتة
+  bg.globalCompositeOperation = 'source-over'; STARS = [];
+  for (let i = 0; i < 420; i++) { const x = r() * W, y = Math.pow(r(), .85) * 345 * sc, big = r() < .025, m = r(); if (y < H * .33 && dark(x, y) && Math.hypot(x - mx, y - my) > mr * 2.2) STARS.push({ x, y, s: (big ? 1 + r() * .6 : .35 + m * m * 1) * Math.max(.85, k), p: r() * 7, v: big ? 1 : .25 + r() * .6, big, c: r() < .25 ? '#ffd9a8' : r() < .5 ? '#bcd4ff' : '#ffffff' }); }
+  STARS.forEach(t => { bg.globalAlpha = t.v * .85; bg.fillStyle = t.c; bg.beginPath(); bg.arc(t.x, t.y, t.s, 0, 7); bg.fill(); if (t.big) { bg.globalAlpha = .14; bg.beginPath(); bg.arc(t.x, t.y, t.s * 2.6, 0, 7); bg.fill(); bg.globalAlpha = .3; bg.fillRect(t.x - t.s * 3, t.y - .3, t.s * 6, .6); bg.fillRect(t.x - .3, t.y - t.s * 3, .6, t.s * 6); } }); bg.globalAlpha = 1;
+  bg.filter = 'blur(' + 7 * sc + 'px)'; [[610, 215, 120, 16, .35], [700, 232, 150, 14, .3], [830, 196, 110, 17, .3], [520, 246, 90, 10, .22], [790, 250, 100, 9, .2]].forEach(([cx, cy, rx, ry, al]) => { bg.fillStyle = `rgba(12,22,58,${al + .25})`; bg.beginPath(); bg.ellipse(ox + cx * sc, cy * sc, rx * sc, ry * sc, -.1, 0, 7); bg.fill(); bg.fillStyle = `rgba(120,140,200,${al * .5})`; bg.beginPath(); bg.ellipse(ox + cx * sc, (cy - 6) * sc, rx * .8 * sc, ry * .5 * sc, -.1, 0, 7); bg.fill(); }); bg.filter = 'none';
+  const hg = bg.createRadialGradient(mx, my, mr * .9, mx, my, mr * 6); hg.addColorStop(0, 'rgba(200,215,255,.32)'); hg.addColorStop(.35, 'rgba(150,175,235,.10)'); hg.addColorStop(1, 'rgba(150,175,235,0)'); bg.fillStyle = hg; bg.fillRect(mx - mr * 6, my - mr * 6, mr * 12, mr * 12);
+  if (moonImg.naturalWidth) bg.drawImage(moonImg, mx - mr, my - mr, mr * 2, mr * 2); else { bg.fillStyle = '#e8e4d0'; bg.beginPath(); bg.arc(mx, my, mr, 0, 7); bg.fill(); }
   bg.restore();
 }
 function twinkle(now) {
   g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#cfe0ff';
-  for (const t of STARS) { const a = t.v * (.35 + .65 * Math.sin(now / 600 + t.p) ** 2) * .55; g.globalAlpha = a; g.beginPath(); g.arc(t.x, t.y, t.s * 1.3, 0, 7); g.fill(); }
+  for (const t of STARS) { if (!t.big && (t.v < .5 || t.s < .8)) continue; const a = t.v * (.3 + .7 * Math.sin(now / (500 + t.p * 90) + t.p) ** 2) * .6; g.globalAlpha = a; g.beginPath(); g.arc(t.x, t.y, t.s * (t.big ? 1.6 : 1.1), 0, 7); g.fill(); }
   g.restore(); g.globalAlpha = 1;
 }
 function drawWall() {
@@ -207,17 +208,17 @@ function neon(pts, a, b, col, al, refl, now, c2) {
   const mp = refl ? p => { const dd = Math.max(0, G.yB - p.y); return [p.x + Math.sin(dd * .11 + now / 240) * (3 + dd * .02) * (W / 540), G.yB + dd * .95 + Math.sin(p.x * .06 + now / 300) * 3]; } : p => [p.x, p.y];
   for (const [lw, A, c] of passes) {
     g.beginPath(); for (let i = a; i < b; i++) { const p = pts[i]; if (!p) continue; const q = mp(p); if (p.j || i === a) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
-    g.lineWidth = lw * (W / 540) * (refl ? 1.3 : 1); g.strokeStyle = c; g.globalAlpha = A * al * (refl ? .85 : 1); g.stroke();
+    g.lineWidth = lw * (W / 540) * (refl ? 1.3 : 1) * ((cur && cur.lw) || 1); g.strokeStyle = c; g.globalAlpha = A * al * (refl ? .85 : 1); g.stroke();
   } g.globalAlpha = 1;
 }
 function reflect(al, now) {                                  // انعكاس: نص النيون يُقلب على سطح الماء، يُمطّ ويتموّج كخطوط
   if (rc.width !== W || rc.height !== H) { rc.width = W; rc.height = H; rb.width = W; rb.height = H; }
   rg0.setTransform(1, 0, 0, 1, 0, 0); rg0.clearRect(0, 0, W, H); rg0.globalCompositeOperation = 'lighter'; neon(cur.pts, cur.a, cur.b, cur.col, al, false, now, rg0);
   rb0.clearRect(0, 0, W, H); rb0.globalCompositeOperation = 'lighter'; rb0.filter = 'blur(' + Math.max(1.5, 2 * W / 540) + 'px)'; rb0.drawImage(rc, 0, 0); rb0.filter = 'none'; rb0.drawImage(rc, 0, 0);
-  const t = now / 1000, yB = G.yB, ST = 1.15, k = W / 540, sMin = G.cy - 150 * G.sc, sMax = G.cy + 110 * G.sc, y0 = yB + (yB - sMax) * ST, y1 = yB + (yB - sMin) * ST;
+  const t = now / 1000, yB = G.yB, ST = .45, k = W / 540, sMin = G.cy - 150 * G.sc, sMax = G.yB - 8 * G.sc, y0 = yB + (yB - sMax) * ST, y1 = yB + (yB - sMin) * ST;
   g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalCompositeOperation = 'lighter';
   for (let y = y0; y < y1; y += 2) {
-    const src = yB - (y - yB) / ST, f = 1 - (y - y0) / (y1 - y0) * .8, dx = (Math.sin(y * .11 + t * 2.2) * (2 + (y - yB) * .025) + Math.sin(y * .33 - t * 3.1) * 1.6) * k, st = .85 + .15 * Math.sin(y * .55 + t * 3);
+    const src = yB - (y - yB) / ST, f = 1 - (y - y0) / (y1 - y0) * .9, dx = (Math.sin(y * .11 + t * 2.2) * (2 + (y - yB) * .025) + Math.sin(y * .33 - t * 3.1) * 1.6) * k, st = .85 + .15 * Math.sin(y * .55 + t * 3);
     g.globalAlpha = Math.max(0, .75 * f * st * Math.min(1, cur.vis));
     g.drawImage(rb, 0, src, W, 2 / ST, dx, y, W, 2); 
   }
@@ -249,6 +250,25 @@ function frame(now) {
   g.globalCompositeOperation = 'source-over'; requestAnimationFrame(frame);
 }
 
+/* ---------- رسومات تلقائية على الجدار عند عدم وجود داعمين: ورد، قلوب، نجوم، تاج، زخارف ---------- */
+const TAU = Math.PI * 2, bez = (p0, p1, p2, p3, n = 30) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; });
+const SHP = {
+  heart: () => [Array.from({ length: 70 }, (_, i) => { const t = i / 69 * TAU; return [16 * Math.sin(t) ** 3 / 17, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17 + .05]; })],
+  star: () => [Array.from({ length: 6 }, (_, i) => { const a = -Math.PI / 2 + i * 2 * TAU / 5; return [Math.cos(a) * .95, Math.sin(a) * .95 + .05]; })],
+  rose: () => { const bloom = Array.from({ length: 180 }, (_, i) => { const t = i / 179, th = t * TAU * 3, r = (.05 + .42 * t) * (1 + .15 * Math.sin(5 * th)); return [r * Math.cos(th), r * Math.sin(th) - .4]; });
+    return [bloom, bez([0, .02], [.06, .3], [-.06, .55], [0, .98]), bez([0, .45], [.18, .3], [.38, .32], [.42, .5], 14).concat(bez([.42, .5], [.28, .62], [.1, .56], [0, .45], 14)), bez([0, .68], [-.16, .52], [-.36, .54], [-.4, .7], 14).concat(bez([-.4, .7], [-.26, .82], [-.08, .76], [0, .68], 14))]; },
+  crown: () => [[[-.9, .45], [-.9, -.3], [-.45, .1], [0, -.6], [.45, .1], [.9, -.3], [.9, .45], [-.9, .45]], [[-.9, .6], [.9, .6]], ...[[-.9, -.38], [0, -.7], [.9, -.38]].map(c => Array.from({ length: 18 }, (_, i) => [c[0] + .08 * Math.cos(i / 17 * TAU), c[1] + .08 * Math.sin(i / 17 * TAU)]))],
+  flourish: () => { const half = bez([0, .1], [.2, -.15], [.5, -.2], [.9, .05], 30).concat(bez([.9, .05], [.5, .2], [.3, .3], [.2, .1], 20)); return [half, half.map(p => [-p[0], p[1]]), bez([0, .1], [-.05, .35], [.05, .5], [0, .62], 12)]; }
+};
+const COMPS = [['rose'], ['heart'], ['star'], ['crown', 'flourish'], ['heart', 'rose', 'heart'], ['star', 'crown', 'star'], ['rose', 'rose'], ['heart', 'star', 'heart']];
+function ambientJob() {
+  const comp = COMPS[Math.random() * COMPS.length | 0], U = G.ww * (comp.length === 1 ? .3 : comp.length === 2 ? .22 : .15), strokes = [], cx0 = G.cx, cy0 = G.cy + 10 * G.sc, gap = U * 2.05;
+  comp.forEach((nm, i) => { const ox = cx0 + (i - (comp.length - 1) / 2) * gap, sc2 = nm === 'flourish' ? U * 1.5 : nm === 'crown' ? U * .9 : U, oy = nm === 'flourish' ? cy0 + U * 1.15 : nm === 'crown' ? cy0 - U * .1 : cy0; SHP[nm]().forEach(st => strokes.push(st.map(q => [ox + q[0] * sc2, oy + q[1] * sc2]))); });
+  const pts = []; strokes.forEach(st => { let acc = 0, last = st[0]; pts.push({ x: last[0], y: last[1], j: true }); const step = 3 * (W / 540); for (let i = 1; i < st.length; i++) { const q = st[i], d = Math.hypot(q[0] - last[0], q[1] - last[1]); let rem = d; while (acc + rem >= step) { const f = (step - acc) / rem; last = [last[0] + (q[0] - last[0]) * f, last[1] + (q[1] - last[1]) * f]; pts.push({ x: last[0], y: last[1] }); rem -= step - acc; acc = 0; } acc += rem; last = q; } });
+  return { kind: 'amb', lw: .55, name: '', uid: 'amb' + Math.random(), pts, amb: 1, col: /rose|heart/.test(comp[0]) ? '#ff4fd8' : comp[0] === 'crown' ? '#ffc83a' : '#9a5cff' };
+}
+setInterval(() => { if (+S.idle && !paused && !busy && !queue.length && !cur && document.visibilityState !== 'hidden' && G.sc) { const j = ambientJob(); if (j.pts.length > 5) { queue.push(j); pump(); } } }, 2500);
+
 /* ---------- الطابور ---------- */
 const queue = [], seen = new Set(), recent = new Map();
 const clean = s => Array.from(String(s || '').replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e]/g, '').trim()).slice(0, 22).join('');
@@ -269,12 +289,12 @@ function mkAv(j, col) {
   else av.style.background = `hsl(${hue(j.name) % 360} 55% 40%)`;
 }
 async function doJob(j) {
-  const col = palCol(j), fast = queue.length > 3, sp = fast ? .55 : 1, p = buildPath(j.name);
+  const col = j.amb ? (S.pal === 'mix' ? j.col : palCol(j)) : palCol(j), fast = queue.length > 3, sp = fast ? .55 : 1, p = j.amb ? { pts: j.pts } : buildPath(j.name);
   if (p.pts.length < 2) return;
-  cur = { pts: p.pts, a: 0, b: 0, head: 0, col, vis: 1, on: true }; tx = G.cx; ty = G.cy; mkAv(j, col); av.style.top = G.avY + 'px'; av.classList.add('on');
-  const M = p.pts.length, len = Math.min(1.35, .5 + Array.from(j.name).length * .09);
+  cur = { pts: p.pts, a: 0, b: 0, head: 0, col, vis: 1, on: true, lw: j.lw || 1 }; tx = G.cx; ty = G.cy; if (!j.amb) { mkAv(j, col); av.style.top = G.avY + 'px'; av.classList.add('on'); }
+  const M = p.pts.length, len = j.amb ? 1.6 : Math.min(1.35, .5 + Array.from(j.name).length * .09);
   beamA = 1; laserOn(); await anim((+S.dur || 2.2) * 1000 * len * sp, t => { cur.b = Math.ceil(t * M); cur.head = t * M; });            // الكتابة
-  cur.b = M; pulse = 1; cur.on = false; laserOff(); await sleep(150); beamA = 0; await sleep(((+S.hold || 1.6) * (fast ? .5 : 1)) * 1000);       // سطوع ثم بقاء
+  cur.b = M; pulse = 1; cur.on = false; laserOff(); await sleep(150); beamA = 0; await sleep(((+S.hold || 1.6) * (fast || (j.amb && queue.length) ? .5 : 1) * (j.amb ? 1.3 : 1)) * 1000);       // سطوع ثم بقاء
   av.classList.remove('on'); beamA = 1; laserOn(true); cur.on = true; await anim((+S.dur || 2.2) * 1000 * len * sp * .55, t => { cur.a = Math.floor(t * M); cur.head = t * M; });     // المحو حرفاً حرفاً
   beamA = 0; laserOff(); cur.on = false; cur = null; await sleep(fast ? 80 : 250);
 }
@@ -307,6 +327,7 @@ function initAdmin() {
   <label>${T('أسماء المتابعين', 'Follows')}<input type="checkbox" id="sFollow"></label>
   <label>${T('أسماء المشاركين', 'Shares')}<input type="checkbox" id="sShare"></label>
   <label>${T('أسماء أول تعليق', 'First comment')}<input type="checkbox" id="sChat"></label>
+  <label>${T('رسومات تلقائية بدون داعمين', 'Auto drawings when idle')}<input type="checkbox" id="sIdle"></label>
   <label>${T('لون الليزر', 'Laser colour')}<select id="sPal">${Object.keys(PALN).map(k => `<option value="${k}">${T(PALN[k][0], PALN[k][1])}</option>`).join('')}</select></label>
   <label>${T('لون مخصص', 'Custom colour')}<input type="color" id="sPc" value="#19e6ff" style="width:60px;height:32px;padding:0;border:0;background:none"></label>
   <label>${T('صوت الماء', 'Water sound')}<input type="checkbox" id="sSnd"></label>
@@ -318,13 +339,13 @@ function initAdmin() {
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
   const q = id => P.querySelector('#' + id);
   const sync = () => {
-    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; { const cs = /^#[0-9a-f]{6}$/i.test(S.pal); q('sPal').value = cs ? 'custom' : (PALN[S.pal] ? S.pal : 'mix'); if (cs) q('sPc').value = S.pal; } q('sSnd').checked = !!+S.snd; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
+    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; { const cs = /^#[0-9a-f]{6}$/i.test(S.pal); q('sPal').value = cs ? 'custom' : (PALN[S.pal] ? S.pal : 'mix'); if (cs) q('sPc').value = S.pal; } q('sSnd').checked = !!+S.snd; q('sIdle').checked = !!+S.idle; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); };
   q('sDur').onchange = e => upd('dur', Math.max(.8, Math.min(8, +e.target.value || 2.2))); q('sHold').onchange = e => upd('hold', Math.max(.2, Math.min(10, +e.target.value || 1.6))); q('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
-  [['sSnd', 'snd'], ['sLs', 'lsnd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'],].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  [['sSnd', 'snd'], ['sIdle', 'idle'], ['sLs', 'lsnd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'],].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
   q('sPal').onchange = e => { const v = e.target.value; upd('pal', v === 'custom' ? q('sPc').value : v); };
   q('sPc').oninput = e => { q('sPal').value = 'custom'; upd('pal', e.target.value); };
   q('sVol').oninput = e => { S.vol = +e.target.value; save(); applyVol(); sync(); };
