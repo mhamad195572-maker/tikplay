@@ -24,7 +24,7 @@
   .ps{font:900 calc(var(--s)*21px)/1.1 Tajawal,system-ui,sans-serif;text-shadow:0 2px 0 #000a,0 0 6px #000;white-space:nowrap}
   .dr{position:absolute;width:calc(var(--s)*7px);border-radius:0 0 calc(var(--s)*4px) calc(var(--s)*4px);background:var(--c);transform-origin:50% 0;animation:drip 1.4s ease-in both}
   @keyframes drip{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-  #pnt{position:absolute;pointer-events:none}
+  #pnt{position:absolute;pointer-events:none;transform:scaleX(-1)}
   #cans{position:absolute;pointer-events:none;left:0;top:0}
   .cn{position:absolute;width:calc(var(--s)*30px);height:calc(var(--s)*58px);border-radius:calc(var(--s)*8px) calc(var(--s)*8px) calc(var(--s)*5px) calc(var(--s)*5px);background:linear-gradient(90deg,#0004,#fff4 35%,#0000 60%,#0005),var(--c);border:calc(var(--s)*2px) solid #1b1b1b;transition:transform .18s;transform-origin:50% 100%}
   .cn:before{content:"";position:absolute;left:22%;top:calc(var(--s)*-12px);width:56%;height:calc(var(--s)*12px);background:#e9e9ef;border:calc(var(--s)*2px) solid #1b1b1b;border-radius:calc(var(--s)*4px) calc(var(--s)*4px) 0 0}
@@ -54,7 +54,7 @@
   <canvas id="bgc"></canvas>
   <div id="rail"></div><div id="ties"></div>
   <div id="belt"></div>
-  <canvas id="pnt"></canvas><div id="cans"></div><img id="pnt2" src="img/painter.png" alt="" style="display:none;position:absolute;pointer-events:none">
+  <canvas id="pnt"></canvas><div id="cans"></div><img id="pnt2" src="img/painter.png" alt="" style="display:none;position:absolute;pointer-events:none;transform:scaleX(-1)">
   <iframe id="under" allow="autoplay"></iframe>
   <canvas id="fx"></canvas>
   <div id="hint"></div>
@@ -83,7 +83,7 @@ const SP = {
   green: { src: 'img/wagon-green.png', w: 392, h: 334, slot: 382, art: [40, 36, 310, 148] }
 };
 const VARS = [['blue', 0], ['green', 0], ['blue', 130], ['green', 200], ['blue', -150], ['green', -70]];   // [صورة العربة، دوران اللون]
-const CAN = [415, 180];                                                                                      // رأس البخّاخ داخل صورة الرسّام
+const CAN = [690, 316];                                                                                      // رأس البخّاخ داخل صورة الرسّام
 const COLORS = ['#ff3b3b', '#2f7bff', '#2ee66b', '#ffd400', '#ff5fc8', '#ff8a1f'];
 const CNAME = { red: 0, احمر: 0, أحمر: 0, blue: 1, ازرق: 1, أزرق: 1, green: 2, اخضر: 2, أخضر: 2, yellow: 3, اصفر: 3, أصفر: 3, pink: 4, وردي: 4, orange: 5, برتقالي: 5 };
 const pref = {}, hue = s => Array.from(String(s)).reduce((a, c) => a + c.charCodeAt(0), 0);
@@ -93,7 +93,7 @@ function onChat(c) {                                                  // رقم 
 }
 
 /* ---------- الهندسة والمشهد ---------- */
-const PADX = 20, PADY = 14; let PX = 0, PY = 0, GL = null, Hs = 0, W = 0, H = 0, PAD = +(Q.get('pad') || 0), s = .7, BL = 0, SPOT = 0, DPR = 1;
+const PADX = 70, PADY = 50, KW = 698, KH = 925, K0 = .52; let PX = 0, PY = 0, ps = .3, XN = 0, PL = 0, Wc = 0, GL = null, Hs = 0, W = 0, H = 0, PAD = +(Q.get('pad') || 0), s = .7, BL = 0, SPOT = 0, DPR = 1;
 const app = $('app'), bgc = $('bgc'), fxc = $('fx'), fx = fxc.getContext('2d'), pnt = $('pnt'), pnt2 = $('pnt2'), und = $('under');
 function rnd(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function drawBg() {
@@ -116,20 +116,20 @@ function layout() {
   W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
   if (SPLIT) {                                                                 // النصف العلوي للمشهد، السفلي لعبة أخرى
     Hs = Math.round(H * Math.max(30, Math.min(100, +S.top || 52)) / 100); const safe = H * .13;
-    s = Math.max(.2, Math.min(W * .0009, (Hs - safe - 14) / 847)); BL = Hs - 111 * s - 8;
+    s = Math.max(.2, Math.min(W * .0011, (Hs - safe - 14) / 560)); BL = Hs - 24 * s - 8;
   } else {
     const pad = EMBED ? PAD : Math.round(H * .18), Hv = H - pad; Hs = H;
     BL = EMBED ? Hv + Math.min(pad * .25, 40) : Hv * .82;                      // خط العجلات
-    s = Math.max(.18, Math.min(W * .00072, (BL - 8) / 736));
+    s = Math.max(.18, Math.min(W * .0009, (BL - 8) / 560));
   }
-  SPOT = W * .64;
+  ps = K0 * s; Wc = (KW + 2 * PADX) * ps; PL = W - 6 - Wc + PADX * ps; XN = W - 6 - CAN[0] * ps; SPOT = XN;
   app.style.setProperty('--s', s);
   [bgc, fxc].forEach(c => { c.width = W * DPR; c.height = H * DPR; c.style.width = W + 'px'; c.style.height = H + 'px'; }); fx.setTransform(DPR, 0, 0, DPR, 0, 0);
   $('rail').style.top = (BL - 4 * s) + 'px'; $('ties').style.top = (BL + 5 * s) + 'px';
-  PX = Math.max(-6, W * .01 - 6); PY = BL + 111 * s - 847 * s;
-  pnt.style.width = (444 + 2 * PADX) * s + 'px'; pnt.style.height = (847 + 2 * PADY) * s + 'px'; pnt.style.left = (PX - PADX * s) + 'px'; pnt.style.top = (PY - PADY * s) + 'px';
-  pnt.width = Math.round((444 + 2 * PADX) * s * DPR); pnt.height = Math.round((847 + 2 * PADY) * s * DPR); if (GL) GL.viewport(0, 0, pnt.width, pnt.height);
-  pnt2.style.width = 444 * s + 'px'; pnt2.style.left = PX + 'px'; pnt2.style.top = PY + 'px';
+  PY = BL + 16 * s - 915 * ps;
+  pnt.style.width = Wc + 'px'; pnt.style.height = (KH + 2 * PADY) * ps + 'px'; pnt.style.left = PL + 'px'; pnt.style.top = (PY - PADY * ps) + 'px';
+  pnt.width = Math.round(Wc * DPR); pnt.height = Math.round((KH + 2 * PADY) * ps * DPR); if (GL) GL.viewport(0, 0, pnt.width, pnt.height);
+  pnt2.style.width = KW * ps + 'px'; pnt2.style.left = (W - 6 - KW * ps) + 'px'; pnt2.style.top = PY + 'px';
   if (SPLIT) { und.style.top = Hs + 'px'; und.style.height = (H - Hs) + 'px'; }
   units.forEach(placeUnit); drawBg();
   const h = $('hint'); h.style.top = (SPLIT ? Math.round(H * .135) : Math.max(H * .15, 60)) + 'px'; h.style.display = (!EMBED && +S.hint) ? '' : 'none';
@@ -146,7 +146,8 @@ function addUnit() {
   placeUnit(u); belt.append(el); units.push(u); return u;
 }
 function extend() { while ((endX - off) * s < W + 500) addUnit(); while (units.length && (units[0].wx + units[0].w - off) * s < -80) units.shift().el.remove(); }
-const cx = u => (u.wx - off + u.w / 2) * s, targetOff = u => u.wx + u.w / 2 - SPOT / s;
+const cx = u => (u.wx - off + u.w / 2) * s, offFor = u => u.wx + u.sp.art[0] - (XN - 2 * s) / s;
+function firstFree() { for (let g = 0; g < 60; g++) { const u = units.find(x => x.kind === 'wagon' && !x.done); if (u) return u; addUnit(); } return units[units.length - 1]; }
 function spotUnit() { let b = null, bd = 1e9; for (const u of units) { const d = Math.abs(cx(u) - SPOT); if (d < bd) { bd = d; b = u; } } return b; }
 function nextFree(u) { for (let g = 0; g < 40; g++) { const i = units.indexOf(u); for (let j = i + 1; j < units.length; j++) if (units[j].kind === 'wagon' && !units[j].done) return units[j]; addUnit(); } return u; }
 function moveTo(t, ms) { return new Promise(r => { const a = off, t0 = performance.now(); moving = true; (function f(n) { const p = Math.min(1, (n - t0) / ms); off = a + (t - a) * ease(p); if (p < 1) requestAnimationFrame(f); else { moving = false; r(); } })(t0); }); }
@@ -166,26 +167,26 @@ function frameFx() {
 /* ---------- الرسّام: شبكة WebGL تحرّك الصورة (تمايل الجسم، الشعر، اليد الحاملة للبخّاخ، ارتجاج أثناء البخّ) ---------- */
 const PS = { sp: 0, on: 0, ax: 0, ay: 0, tx: 0, ty: 0, col: COLORS[0] };
 function disp(x, y, t, sp, ax = 0, ay = 0) {                                           // نفس معادلة الـ shader (للحصول على موضع رأس البخّاخ)
-  const sm = v => v * v * (3 - 2 * v); let b = Math.max(0, Math.min(1, (690 - y) / 520)); b = sm(b);
-  let dx = Math.sin(t * 1.5) * 7 * b + Math.sin(t * 2.3 + 1) * 2 * b, dy = -Math.abs(Math.sin(t * 1.5)) * 3 * b;
-  const g = (cx, cy, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r)), arm = g(360, 280, 95), hd = g(240, 110, 80), hr = g(90, 170, 75);
-  dx += Math.sin(t * 2.9) * 4 * arm * (1 - sp) + Math.sin(t * 43) * 5 * arm * sp; dy += Math.cos(t * 3.3) * 3 * arm * (1 - sp) + Math.sin(t * 37) * 4 * arm * sp - 14 * arm * sp;
-  const aw = g(385, 255, 150); dx += ax * aw + ax * .22 * b; dy += ay * aw + ay * .12 * b;
-  dx += Math.sin(t * 2.1 + 2) * 3 * hd + Math.sin(t * 2.6 + 1) * 9 * hr * (1 + sp); dy += Math.sin(t * 3.1) * 3 * hr;
+  const sm = v => v * v * (3 - 2 * v); let b = Math.max(0, Math.min(1, (905 - y) / 650)); b = sm(b);
+  let dx = Math.sin(t * 1.5) * 8 * b + Math.sin(t * 2.3 + 1) * 2 * b, dy = -Math.abs(Math.sin(t * 1.5)) * 3 * b;
+  const g = (cx, cy, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r)), arm = g(560, 330, 110), hd = g(420, 120, 90), hr = g(170, 190, 90);
+  dx += Math.sin(t * 2.9) * 4 * arm * (1 - sp) + Math.sin(t * 43) * 5 * arm * sp; dy += Math.cos(t * 3.3) * 3 * arm * (1 - sp) + Math.sin(t * 37) * 4 * arm * sp - 8 * arm * sp;
+  const aw = g(600, 330, 170); dx += ax * aw + ax * .15 * b; dy += ay * aw + ay * .1 * b;
+  dx += Math.sin(t * 2.1 + 2) * 3 * hd + Math.sin(t * 2.6 + 1) * 10 * hr * (1 + sp); dy += Math.sin(t * 3.1) * 3 * hr;
   return [x + dx, y + dy];
 }
 const VS = `attribute vec2 aP; uniform float uT,uSp; uniform vec2 uA; varying vec2 vU;
 float g(vec2 p,vec2 c,float r){vec2 d=p-c;return exp(-dot(d,d)/(2.*r*r));}
-void main(){vec2 p=aP; float b=clamp((690.-p.y)/520.,0.,1.); b=b*b*(3.-2.*b);
- float dx=sin(uT*1.5)*7.*b+sin(uT*2.3+1.)*2.*b, dy=-abs(sin(uT*1.5))*3.*b;
- float arm=g(p,vec2(360.,280.),95.),hd=g(p,vec2(240.,110.),80.),hr=g(p,vec2(90.,170.),75.);
- dx+=sin(uT*2.9)*4.*arm*(1.-uSp)+sin(uT*43.)*5.*arm*uSp; dy+=cos(uT*3.3)*3.*arm*(1.-uSp)+sin(uT*37.)*4.*arm*uSp-14.*arm*uSp;
- dx+=sin(uT*2.1+2.)*3.*hd+sin(uT*2.6+1.)*9.*hr*(1.+uSp); dy+=sin(uT*3.1)*3.*hr;
- float aw=g(p,vec2(385.,255.),150.); dx+=uA.x*aw+uA.x*.22*b; dy+=uA.y*aw+uA.y*.12*b;
- p+=vec2(dx,dy); vU=aP/vec2(444.,847.);
- gl_Position=vec4((p.x+${PADX}.)/${444 + 2 * PADX}.*2.-1.,1.-(p.y+${PADY}.)/${847 + 2 * PADY}.*2.,0.,1.);}`;
+void main(){vec2 p=aP; float b=clamp((905.-p.y)/650.,0.,1.); b=b*b*(3.-2.*b);
+ float dx=sin(uT*1.5)*8.*b+sin(uT*2.3+1.)*2.*b, dy=-abs(sin(uT*1.5))*3.*b;
+ float arm=g(p,vec2(560.,330.),110.),hd=g(p,vec2(420.,120.),90.),hr=g(p,vec2(170.,190.),90.);
+ dx+=sin(uT*2.9)*4.*arm*(1.-uSp)+sin(uT*43.)*5.*arm*uSp; dy+=cos(uT*3.3)*3.*arm*(1.-uSp)+sin(uT*37.)*4.*arm*uSp-8.*arm*uSp;
+ dx+=sin(uT*2.1+2.)*3.*hd+sin(uT*2.6+1.)*10.*hr*(1.+uSp); dy+=sin(uT*3.1)*3.*hr;
+ float aw=g(p,vec2(600.,330.),170.); dx+=uA.x*aw+uA.x*.15*b; dy+=uA.y*aw+uA.y*.1*b;
+ p+=vec2(dx,dy); vU=aP/vec2(${KW}.,${KH}.);
+ gl_Position=vec4((p.x+${PADX}.)/${KW + 2 * PADX}.*2.-1.,1.-(p.y+${PADY}.)/${KH + 2 * PADY}.*2.,0.,1.);}`;
 const FS = `precision mediump float; uniform sampler2D uTex; uniform vec3 uCol; varying vec2 vU;
-void main(){ if(vU.x<0.||vU.x>1.||vU.y<0.||vU.y>1.){gl_FragColor=vec4(0.);return;} vec4 c=texture2D(uTex,vU); vec2 q=(vU*vec2(444.,847.)-vec2(402.,258.))/vec2(36.,70.);
+void main(){ if(vU.x<0.||vU.x>1.||vU.y<0.||vU.y>1.){gl_FragColor=vec4(0.);return;} vec4 c=texture2D(uTex,vU); vec2 q=(vU*vec2(${KW}.,${KH}.)-vec2(662.,312.))/vec2(26.,40.);
  float m=(1.-smoothstep(.8,1.,dot(q,q)))*(1.-smoothstep(.1,.25,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))));
  float l=dot(c.rgb,vec3(.3,.59,.11)); c.rgb=mix(c.rgb,uCol*(.35+.9*l)*c.a,m*.85); gl_FragColor=c;}`;
 function initPainter() {
@@ -194,8 +195,8 @@ function initPainter() {
   const sh = (ty, src) => { const o = GL.createShader(ty); GL.shaderSource(o, src); GL.compileShader(o); return o; }, pr = GL.createProgram();
   GL.attachShader(pr, sh(GL.VERTEX_SHADER, VS)); GL.attachShader(pr, sh(GL.FRAGMENT_SHADER, FS)); GL.linkProgram(pr);
   if (!GL.getProgramParameter(pr, GL.LINK_STATUS)) { GL = null; pnt.style.display = 'none'; pnt2.style.display = 'block'; return; }
-  GL.useProgram(pr); const NX = 22, NY = 40, pos = [], idx = [];
-  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) pos.push(-PADX + (444 + 2 * PADX) * i / NX, -PADY + (847 + 2 * PADY) * j / NY);
+  GL.useProgram(pr); const NX = 30, NY = 40, pos = [], idx = [];
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) pos.push(-PADX + (KW + 2 * PADX) * i / NX, -PADY + (KH + 2 * PADY) * j / NY);
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
   const vb = GL.createBuffer(); GL.bindBuffer(GL.ARRAY_BUFFER, vb); GL.bufferData(GL.ARRAY_BUFFER, new Float32Array(pos), GL.STATIC_DRAW);
   const ib = GL.createBuffer(); GL.bindBuffer(GL.ELEMENT_ARRAY_BUFFER, ib); GL.bufferData(GL.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), GL.STATIC_DRAW);
@@ -210,25 +211,23 @@ function initPainter() {
   im.src = 'img/painter.png'; GL.viewport(0, 0, pnt.width, pnt.height);
 }
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), cansEl = $('cans'), cn = [];
-COLORS.forEach((c, i) => { const d = document.createElement('i'); d.className = 'cn'; d.style.cssText = `--c:${c};left:calc(var(--s)*${i * 34}px);top:calc(var(--s)*${Math.abs(i - 2.5) * 3}px);rotate:${(i - 2.5) * 5}deg`; cansEl.append(d); cn.push(d); });
+COLORS.forEach((c, i) => { const d = document.createElement('i'); d.className = 'cn'; d.style.cssText = `--c:${c};left:calc(var(--s)*${i * 38}px);top:calc(var(--s)*${Math.abs(i - 2.5) * 5}px);rotate:${(i - 2.5) * 7}deg`; cansEl.append(d); cn.push(d); });
 function drawPainter(now) {
   PS.sp += (PS.on - PS.sp) * .25; PS.ax += (PS.tx - PS.ax) * .38; PS.ay += (PS.ty - PS.ay) * .38; if (!PS.on && !PS.hold) { PS.tx *= .8; PS.ty *= .8; }
-  const t = now / 1000, o = disp(150, 425, t, PS.sp, PS.ax, PS.ay);   // العلب حول الخصر تتبع الجسم
-  cansEl.style.transform = `translate(${PX + (o[0] - 30) * s}px,${PY + (o[1] - 10) * s}px)`;
+  const t = now / 1000, o = disp(200, 590, t, PS.sp, PS.ax, PS.ay);   // العلب حول الخصر تتبع الجسم
+  cansEl.style.setProperty('--s', ps * 1.7); cansEl.style.transform = `translate(${PL + Wc - (o[0] + PADX) * ps - 100 * ps}px,${PY + (o[1] - 20) * ps}px)`;
   if (!GL || !PS.ready) return;
   GL.uniform2f(PS.uA, PS.ax, PS.ay); { const h = PS.col; GL.uniform3f(PS.uC, parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255); }
   GL.clearColor(0, 0, 0, 0); GL.clear(GL.COLOR_BUFFER_BIT); GL.uniform1f(PS.uT, now / 1000); GL.uniform1f(PS.uSp, PS.sp); GL.drawElements(GL.TRIANGLES, PS.n, GL.UNSIGNED_SHORT, 0);
 }
-function tip() {
-  const r = pnt.getBoundingClientRect(); if (!GL) return [r.left + CAN[0] * s, r.top + CAN[1] * s];
-  const p = disp(CAN[0], CAN[1], performance.now() / 1000, PS.sp, PS.ax, PS.ay); return [r.left + (p[0] + PADX) * s, r.top + (p[1] + PADY) * s];
-}
+const sx = (x) => PL + Wc - (x + PADX) * ps, sy = (y) => PY + y * ps;       // من إحداثيات صورة الرسّام (المقلوبة) إلى الشاشة
+function tip() { const p = GL ? disp(CAN[0], CAN[1], performance.now() / 1000, PS.sp, PS.ax, PS.ay) : CAN; return [sx(p[0]), sy(p[1])]; }
 function spray(u, p, col) {
-  const r = u.el.getBoundingClientRect(), A = u.sp.art, [x0, y0] = tip(), tx = r.left + (A[0] + A[2] * p) * s, ty = r.top + (A[1] + A[3] * (.5 + .36 * Math.sin(p * 17 + (u.wx % 7)))) * s;
-  PS.tx = cl(((tx - PX) / s - CAN[0]) * .5, -34, 38); PS.ty = cl(((ty - PY) / s - CAN[1]) * .5, -28, 38);
-  for (let i = 0; i < 7; i++) { const T0 = 10 + Math.random() * 4, ex = tx + (Math.random() - .5) * 30 * s, ey = ty + (Math.random() - .5) * 30 * s; puff(x0, y0, col, (2 + Math.random() * 4) * s, T0, (ex - x0) / T0, (ey - y0) / T0, .8); }
-  puff(tx, ty, col, 16 * s, 14, 0, 0, .35); PA[PA.length - 1].grow = 1.2;
-  if (Math.random() < .5) { const d = { x: tx + (Math.random() - .5) * 40 * s, y: ty, c: col, r: 2 * s, l: 22, l0: 22, vx: 0, vy: 1, a: .9, g: .25 }; PA.push(d); }
+  const r = u.el.getBoundingClientRect(), A = u.sp.art, [x0, y0] = tip(), tx = XN - 2 * s, ty = r.top + (A[1] + A[3] * (.5 + .38 * Math.sin(p * 21 + (u.wx % 7)))) * s;
+  PS.tx = cl((XN - sx(CAN[0])) / ps * -1.1, -40, 40); PS.ty = cl((ty - sy(CAN[1])) / ps * 1.1, -40, 120);
+  for (let i = 0; i < 7; i++) { const T0 = 8 + Math.random() * 4, ex = tx + (Math.random() - .5) * 26 * s, ey = ty + (Math.random() - .5) * 26 * s; puff(x0, y0, col, (2 + Math.random() * 4) * s, T0, (ex - x0) / T0, (ey - y0) / T0, .8); }
+  puff(tx, ty, col, 14 * s, 14, 0, 0, .35); PA[PA.length - 1].grow = 1.2;
+  if (Math.random() < .5) { const d = { x: tx + (Math.random() - .5) * 20 * s, y: ty, c: col, r: 2 * s, l: 22, l0: 22, vx: 0, vy: 1, a: .9, g: .25 }; PA.push(d); }
 }
 function sparks(x, y, col) { for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283, v = 2 + Math.random() * 5; PA.push({ x, y, c: i % 2 ? '#ffd34d' : col, r: (2 + Math.random() * 3) * s, l: 28, l0: 28, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, a: 1, g: .14 }); } }
 
@@ -282,16 +281,16 @@ function enqueue(j) {
 }
 async function pump() { if (busy || paused || !queue.length) return; busy = true; try { await doJob(queue.shift()); } catch (e) { console.error(e); } busy = false; pump(); }
 async function doJob(j) {
-  const fast = queue.length > 3; extend(); let u = spotUnit();
-  if (u.kind === 'loco' || u.done) { u = nextFree(u); await moveTo(targetOff(u), fast ? 260 : 380); extend(); }
+  const fast = queue.length > 3; extend(); let u = firstFree(); const off0 = offFor(u); if (Math.abs(off0 - off) > 1) { await moveTo(off0, fast ? 260 : 420); extend(); }
   const t = tierOf(j.d), art = makeArt(u, j, t), d = (+S.dur || .85) * 1000 * (fast ? .6 : 1) * (.85 + .075 * t.stars), t0 = performance.now();
   if (PS.col !== j.color) {                                           // يبدّل العلبة: اليد تنزل للخصر وتعود بلون جديد
     const ci = COLORS.indexOf(j.color); PS.hold = 1; PS.tx = -45; PS.ty = 70; cn.forEach((c, i) => c.classList.toggle('on', i === ci)); await sleep(fast ? 90 : 150);
     PS.col = j.color; await sleep(fast ? 60 : 90); PS.tx = 0; PS.ty = 0; PS.hold = 0;
   }
   PS.on = 1;
-  await new Promise(res => (function f(n) { const p = Math.min(1, (n - t0) / d); art.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`; spray(u, p, j.color); if (p < 1) requestAnimationFrame(f); else res(); })(t0));
-  PS.on = 0; art.style.clipPath = 'none'; drips(art); u.done = true;
+  moving = true;
+  await new Promise(res => (function f(n) { const p = Math.min(1, (n - t0) / d); off = off0 + u.sp.art[2] * p; art.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`; spray(u, p, j.color); if (p < 1) requestAnimationFrame(f); else res(); })(t0));
+  PS.on = 0; moving = false; art.style.clipPath = 'none'; drips(art); u.done = true;
   if (t.stars >= 3) { const r = u.el.getBoundingClientRect(), A = u.sp.art; sparks(r.left + (A[0] + A[2] / 2) * s, r.top + (A[1] + A[3] / 2) * s, j.color); }
   await sleep(fast ? 120 : 220);
 }
@@ -306,7 +305,7 @@ function frame(now) {
   $('ties').style.backgroundPositionX = (-off * s) + 'px'; frameFx(); requestAnimationFrame(frame);
 }
 initPainter(); layout(); addEventListener('resize', layout);
-off = 0; for (let i = 0; i < 3; i++) addUnit(); off = units[1].wx + units[1].w / 2 - SPOT / s; extend();
+off = 0; for (let i = 0; i < 3; i++) addUnit(); off = offFor(units[1]) - 60; extend();
 $('hint').textContent = T('اكتب رقماً من 1 إلى 6 لتختار لون البخّاخ', 'Type 1–6 to pick your spray colour');
 requestAnimationFrame(frame);
 if (SPLIT && UOK) {                                                   // اللعبة السفلية: iframe بنفس الرابط (تتصل بغرفتها بنفسها)
