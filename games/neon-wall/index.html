@@ -11,7 +11,7 @@
   #bgc,#nc{position:absolute;left:0;top:0;pointer-events:none}
   #hand{position:absolute;pointer-events:none;will-change:transform}
   #boat,#boatr{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;transform-origin:50% 100%}
-  #boat{filter:brightness(.84) saturate(.92) contrast(1.06);-webkit-mask-image:linear-gradient(#000 90%,transparent 100%);mask-image:linear-gradient(#000 90%,transparent 100%)}
+  #boat{filter:brightness(.86) saturate(.95) contrast(1.05)}
   #boatr{filter:blur(1.4px) brightness(.6) saturate(.9);-webkit-mask-image:linear-gradient(transparent 8%,rgba(0,0,0,.75) 100%);mask-image:linear-gradient(transparent 8%,rgba(0,0,0,.75) 100%)}
   #av{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;object-fit:cover;opacity:0;transition:opacity .35s;border:3px solid var(--c,#19e6ff);box-shadow:0 0 18px var(--c,#19e6ff),0 0 40px var(--c,#19e6ff)66;pointer-events:none;display:flex;align-items:center;justify-content:center;font:800 38px Tajawal,system-ui;background:#10101a;color:#fff}
   #av.on{opacity:1}
@@ -232,22 +232,26 @@ function reflect(al, now) {                                  // انعكاس: ن
 const boatEl = $('boat'), boatR = $('boatr'), BSRC = ['img/boat1.png', 'img/boat2.png'], BRAT = [236 / 620, 236 / 620]; let BO = null, bIdx = 0, bDir = 1;
 /* القارب حيّ: شبكة WebGL تحرّك الصورة نفسها — المجدِّف يسحب المجداف ويميل جسمه، والجالسة أمامه تحرّك رأسها وفمها كمن يتكلّم */
 const BD = [   // [مقطع المجداف أ, ب] [محور المجداف] [موضع اليدين] [جسم المجدِّف: x,y,نصف القطر,الورك] [رأس المتكلّمة: x,y,r,الرقبة] [الفم] [الفانوس]
-  { oar: [248, 102, 150, 216], pv: [200, 152], hand: [247, 98], row: [165, 80, 80, 130], tk: [445, 40, 28, 62], mo: [438, 49], lan: [-99, -99] },
-  { oar: [330, 108, 228, 232], pv: [278, 172], hand: [322, 112], row: [262, 78, 80, 150], tk: [486, 38, 28, 60], mo: [470, 47], lan: [50, 120] }];
+  { oar: [248, 102, 150, 216], pv: [200, 152], hand: [247, 98], row: [165, 80, 80, 130], tk: [445, 40, 28, 62], mo: [438, 49], lan: [-99, -99], ha: [196, 22, 30, 48], hd: [-1, 1], arm: [462, 72, 400, 117], gain: [1.02, 1.9, 1.7], hull: [140, 173, 340, 500] },
+  { oar: [330, 108, 228, 232], pv: [278, 172], hand: [322, 112], row: [262, 78, 80, 150], tk: [486, 38, 28, 60], mo: [470, 47], lan: [50, 120], ha: [255, 36, 30, 62], hd: [-1, 1], arm: [498, 76, 428, 118], gain: [1.0, 2.5, 2.8], hull: [143, 184, 370, 540] }];
+let BEVN = 4, BEVT = 9;
 let BO0 = 0, BGL = null, BT = [], BPH = 0, BTALK = 0, BTT = 0, BTN = 0, BLAST = 0;
 function initBoatGL() {
   try { BGL = boatEl.getContext('webgl', { premultipliedAlpha: true, alpha: true }); } catch (e) { BGL = null; } if (!BGL) return;
-  const VS = `attribute vec2 aP; uniform float uT,uPh,uTalk; uniform vec4 uOar,uRow,uTk; uniform vec2 uPv,uHand,uMo; varying vec2 vU;
+  const VS = `attribute vec2 aP; uniform float uT,uPh,uTalk; uniform vec4 uOar,uRow,uTk,uHA,uArm; uniform vec2 uPv,uHand,uMo,uHD; uniform vec3 uLk; varying vec2 vU;
   float g(vec2 p,vec2 c,float r){vec2 d=p-c;return exp(-dot(d,d)/(2.*r*r));}
   float sg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
   void main(){vec2 p=aP,d=vec2(0.);float s=sin(uPh),th=.15*s;
    float wo=exp(-pow(sg(p,uOar.xy,uOar.zw)/9.,2.)),wh=g(p,uHand,26.),w=max(wo,wh);vec2 rp=p-uPv;vec2 rr=vec2(cos(th)*rp.x-sin(th)*rp.y,sin(th)*rp.x+cos(th)*rp.y);d+=(rr-rp)*w;
    float wt=g(p,uRow.xy,uRow.z),v=clamp((uRow.w-p.y)/80.,0.,1.);v=v*v*(3.-2.*v);d.x+=7.*sin(uPh+.6)*wt*v;d.y-=1.2*s*wt*v;
-   vec2 hp=p-vec2(uTk.x,uTk.w);float na=uTalk*(.04*sin(uT*2.3)+.025*sin(uT*5.3+1.))*g(p,uTk.xy,uTk.z);d+=vec2(cos(na)*hp.x-sin(na)*hp.y,sin(na)*hp.x+cos(na)*hp.y)-hp;
+   vec2 hp=p-vec2(uTk.x,uTk.w);float na=(uTalk*(.04*sin(uT*2.3)+.025*sin(uT*5.3+1.))+uHD.y*.14*uLk.y)*g(p,uTk.xy,uTk.z);d+=vec2(cos(na)*hp.x-sin(na)*hp.y,sin(na)*hp.x+cos(na)*hp.y)-hp;
+   vec2 ha=p-vec2(uHA.x,uHA.w);float nb=(uHD.x*.15*uLk.x+.02*sin(uT*1.7))*g(p,uHA.xy,uHA.z);d+=vec2(cos(nb)*ha.x-sin(nb)*ha.y,sin(nb)*ha.x+cos(nb)*ha.y)-ha;
+   vec2 sh=uArm.xy,ar=p-sh;float wa=max(exp(-pow(sg(p,sh,uArm.zw)/7.,2.))*smoothstep(8.,38.,length(ar)),g(p,uArm.zw,8.)),aa=.4*uLk.z;d+=(vec2(cos(aa)*ar.x-sin(aa)*ar.y,sin(aa)*ar.x+cos(aa)*ar.y)-ar)*wa;
    d.y+=uTalk*(1.3*abs(sin(uT*9.))+.5*sin(uT*13.))*g(p,uMo+vec2(0.,3.),6.5);d.y+=.7*sin(uT*1.4)*g(p,uTk.xy+vec2(0.,35.),50.);
    p+=d;vU=aP/vec2(620.,236.);gl_Position=vec4(p.x/620.*2.-1.,1.-p.y/236.*2.,0.,1.);}`;
-  const FS = `precision mediump float;uniform sampler2D uTex;uniform vec2 uLan;uniform float uFl;varying vec2 vU;
-  void main(){vec4 c=texture2D(uTex,vU);vec2 q=vU*vec2(620.,236.)-uLan;c.rgb*=1.+uFl*exp(-dot(q,q)/1800.)*c.a;gl_FragColor=c;}`;
+  const FS = `precision mediump float;uniform sampler2D uTex;uniform vec2 uLan;uniform float uFl;uniform vec3 uGain;uniform vec4 uHull;varying vec2 vU;
+  void main(){vec4 c=texture2D(uTex,vU);vec2 q=vU*vec2(620.,236.)-uLan;c.rgb*=1.+uFl*exp(-dot(q,q)/1800.)*c.a;
+   vec2 pp=vU*vec2(620.,236.);float inx=step(uHull.z,pp.x)*step(pp.x,uHull.w),ym=mix(uHull.x,uHull.y,inx),wd=smoothstep(ym-2.,ym+6.,pp.y)*smoothstep(1.15,1.8,c.r/(c.g+.02));float lm=dot(c.rgb,vec3(.3,.59,.11));c.rgb=mix(c.rgb,min(lm*vec3(1.42,.92,.5),vec3(c.a)),wd*.88);gl_FragColor=c;}`;
   const sh = (t, src) => { const o = BGL.createShader(t); BGL.shaderSource(o, src); BGL.compileShader(o); return o; }, pr = BGL.createProgram();
   BGL.attachShader(pr, sh(BGL.VERTEX_SHADER, VS)); BGL.attachShader(pr, sh(BGL.FRAGMENT_SHADER, FS)); BGL.linkProgram(pr); if (!BGL.getProgramParameter(pr, BGL.LINK_STATUS)) { BGL = null; return; } BGL.useProgram(pr);
   const NX = 124, NY = 48, pos = [], idx = []; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) pos.push(620 * i / NX, 236 * j / NY);
@@ -264,10 +268,12 @@ function drawBoatGL(i, now, dt) {
   BPH += dt * TAU / 3.6; BTT -= dt; if (BTT <= 0) { BTN = BTN > .5 ? 0 : 1; BTT = BTN ? 2 + Math.random() * 2.2 : .9 + Math.random() * 1.4; } BTALK += (BTN - BTALK) * Math.min(1, dt * 5);
   BGL.bindTexture(BGL.TEXTURE_2D, BT[i]); BGL.clearColor(0, 0, 0, 0); BGL.clear(BGL.COLOR_BUFFER_BIT);
   BGL.uniform1f(U('uT'), t); BGL.uniform1f(U('uPh'), BPH); BGL.uniform1f(U('uTalk'), BTALK); BGL.uniform4f(U('uOar'), ...d.oar); BGL.uniform4f(U('uRow'), ...d.row); BGL.uniform4f(U('uTk'), ...d.tk);
-  BGL.uniform2f(U('uPv'), ...d.pv); BGL.uniform2f(U('uHand'), ...d.hand); BGL.uniform2f(U('uMo'), ...d.mo); BGL.uniform2f(U('uLan'), ...d.lan); BGL.uniform1f(U('uFl'), .16 * Math.sin(t * 9) * Math.sin(t * 3.3) + .1);
+  BGL.uniform2f(U('uPv'), ...d.pv); BGL.uniform2f(U('uHand'), ...d.hand); BGL.uniform2f(U('uMo'), ...d.mo); BGL.uniform2f(U('uLan'), ...d.lan); BGL.uniform4f(U('uHA'), ...d.ha); BGL.uniform2f(U('uHD'), ...d.hd); BGL.uniform4f(U('uArm'), ...d.arm); BGL.uniform3f(U('uGain'), ...d.gain); BGL.uniform4f(U('uHull'), ...d.hull);
+  BEVN -= dt; if (BEVN <= 0 && BEVT >= 1) { BEVT = 0; BEVN = 9 + Math.random() * 5; } if (BEVT < 1) BEVT = Math.min(1, BEVT + dt / 4.4); const ev = x => x > 0 && x < 1 ? Math.pow(Math.sin(Math.PI * x), 1.3) : 0; BGL.uniform3f(U('uLk'), ev(BEVT), ev(BEVT - .07), Math.min(1, ev(BEVT - .04) * 1.7));
+  BGL.uniform1f(U('uFl'), .16 * Math.sin(t * 9) * Math.sin(t * 3.3) + .1);
   BGL.drawElements(BGL.TRIANGLES, BGL.N, BGL.UNSIGNED_SHORT, 0);
 }
-function launchBoat() { if (BO || !G.sc) return; const i = bIdx++ % 2; BO = { i, dir: i === 0 ? 1 : -1, t0: performance.now(), dur: 30000 + Math.random() * 6000 }; if (!BGL && !BO0) { BO0 = 1; initBoatGL(); } boatR.src = BSRC[i]; boatEl.style.display = boatR.style.display = 'block'; }
+function launchBoat() { if (BO || !G.sc) return; BEVN = 3.5 + Math.random() * 2; BEVT = 1; const i = bIdx++ % 2; BO = { i, dir: i === 0 ? 1 : -1, t0: performance.now(), dur: 30000 + Math.random() * 6000 }; if (!BGL && !BO0) { BO0 = 1; initBoatGL(); } boatR.src = BSRC[i]; boatEl.style.display = boatR.style.display = 'block'; }
 function nextBoat() { setTimeout(() => { if (+S.boats && !paused && document.visibilityState !== 'hidden') launchBoat(); nextBoat(); }, 52000 + Math.random() * 16000); }
 setTimeout(() => { if (+S.boats) launchBoat(); nextBoat(); }, 9000);
 function moveBoat(now) {
@@ -277,7 +283,8 @@ function moveBoat(now) {
   boatEl.style.transform = `translate(${x}px,${base - bh + bob}px) rotate(${rot}deg) scaleX(${fl})`;
   boatR.style.opacity = .5 * fade; boatR.style.transform = `translate(${x + Math.sin(t * 2.1) * 3 * sc}px,${base - bh + bob * .6}px) scaleY(-.55) scaleX(${fl}) skewX(${Math.sin(t * 1.6) * 2}deg)`;
   g.save(); g.globalCompositeOperation = 'lighter'; const wy = base - 3 * sc + bob * .5, dd = BO.dir;
-  g.globalAlpha = .22 * fade; g.fillStyle = '#d8cfff'; g.beginPath(); g.ellipse(x + bw * .5, wy, bw * .46, 2.2 * sc, 0, 0, 7); g.fill();
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = .5 * fade; g.fillStyle = '#04060f'; g.beginPath(); g.ellipse(x + bw * .5, wy + 1.5 * sc, bw * .47, 3.4 * sc, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = .2 * fade; g.fillStyle = '#d8cfff'; g.beginPath(); g.ellipse(x + bw * .5, wy + 3 * sc, bw * .44, 1.6 * sc, 0, 0, 7); g.fill();
   for (let i = 0; i < 14; i++) { const k2 = i / 13, bx = x + bw * (dd > 0 ? .1 : .9) - dd * k2 * bw * .55, off = (3 + k2 * 22) * sc; g.globalAlpha = (1 - k2) * .3 * fade; g.fillStyle = '#efe9ff'; for (const sg of [-1, 1]) { g.beginPath(); g.ellipse(bx, wy + sg * off * .35 + 1, (10 + k2 * 16) * sc, (1.1 + k2 * .5) * sc, 0, 0, 7); g.fill(); } }
   { const d = BD[BO.i], th = .15 * Math.sin(BPH), c = Math.cos(th), sn = Math.sin(th), rx = d.oar[2] - d.pv[0], ry = d.oar[3] - d.pv[1], tx0 = d.pv[0] + c * rx - sn * ry, k = bw / 620, fl2 = BO.dir > 0 ? 1 : -1, X = x + bw / 2 + fl2 * (tx0 * k - bw / 2), Y = base - bh + bob + 226 * k * (bh / (236 * k)) - 8 * sc, pw = Math.max(0, Math.cos(BPH + .3));
     g.globalAlpha = (.12 + .3 * pw) * fade; g.fillStyle = '#efe9ff'; for (let q = 0; q < 3; q++) { const r = ((now / 700 + q / 3) % 1); g.globalAlpha = (1 - r) * (.1 + .3 * pw) * fade; g.beginPath(); g.ellipse(X, Y, (6 + r * 26) * sc, (1.5 + r * 5) * sc, 0, 0, 7); g.fill(); } }
