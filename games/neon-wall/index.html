@@ -36,7 +36,7 @@
    الرابط: ?u=USER&k=KEY | ?demo=1 | &dur=2.2 &hold=1.6 &min=1 &follow=0 &share=0 &chat=0 &gift=0 &col=1 (لون واحد) */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0 };
+const DEF = { dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5 };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('nw-ps') || '{}')); } catch (e) {}
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = Number(v); }
@@ -56,6 +56,14 @@ function drawWall() {
   const sc = H / IMGH, ox = (W - IMGW * sc) / 2; if (bgImg.complete && bgImg.naturalWidth) bg.drawImage(bgImg, ox, 0, IMGW * sc, IMGH * sc);
   G = { sc, ox, yB: 738 * sc, cx: ox + 470 * sc, cy: 575 * sc, avY: 190 * sc, hx: ox + HX[0] * sc, hy: HX[1] * sc };
   hand.style.cssText = `left:${G.hx}px;top:${G.hy}px;width:${HW * sc}px;transform-origin:${PIV[0] * sc}px ${PIV[1] * sc}px`;
+}
+function drawWater(now) {                                       // الماء يتحرّك: شرائح أفقية تتموّج (والقارب يهتزّ معها)
+  const sc = G.sc; if (!sc || !bgImg.naturalWidth) return; const t = now / 1000, y0 = Math.floor(G.yB), st = 3, sw = IMGW * sc;
+  bg.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (let y = y0; y < H; y += st) {
+    const f = Math.min(1, (y - y0) / (H * .35)), a = (1.2 + 3.4 * f) * (W / 540), dx = Math.sin(y * .05 + t * 1.7) * a + Math.sin(y * .021 - t * .9) * a * .8, dy = Math.sin(y * .03 + t * 1.2) * .8 * f;
+    bg.drawImage(bgImg, 0, Math.max(0, (y - dy) / sc), IMGW, st / sc, G.ox + dx - 6, y, sw + 12, st + .6);
+  }
 }
 function layout() {
   W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
@@ -132,6 +140,23 @@ function buildPath(text) {
   const pts = []; strokes.forEach(s => s.forEach((p, i) => pts.push({ x: p[0], y: p[1], j: i === 0 }))); return { pts, top: cy - (chh / 2) * k };
 }
 
+/* ---------- صوت الماء (يُولَّد بالكود: ضجيج مفلتر يتموّج + فقاعات) ---------- */
+let AC = null, WG = null;
+function startWater() {
+  if (AC || !+S.snd) return; try {
+    AC = new (window.AudioContext || window.webkitAudioContext)(); WG = AC.createGain(); WG.gain.value = 0; WG.connect(AC.destination);
+    const n = AC.sampleRate * 4, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b0 = .997 * b0 + w * .0555; b1 = .985 * b1 + w * .0751; b2 = .95 * b2 + w * .1538; d[i] = (b0 + b1 + b2 + w * .5) * .35; }
+    const mk = (fq, q, gv, lf, ld) => { const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; src.playbackRate.value = .8 + Math.random() * .4; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = q; const g2 = AC.createGain(); g2.gain.value = gv; const o = AC.createOscillator(), og = AC.createGain(); o.frequency.value = lf; og.gain.value = ld; o.connect(og); og.connect(g2.gain); o.start(); src.connect(f); f.connect(g2); g2.connect(WG); src.start(); };
+    mk(380, .7, .55, .13, .4); mk(900, .9, .3, .29, .22); mk(2300, 1.2, .08, .47, .06);
+    setInterval(() => { if (!AC || AC.state !== 'running' || Math.random() < .45) return; const o = AC.createOscillator(), g2 = AC.createGain(), t = AC.currentTime, f0 = 350 + Math.random() * 500; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 2.2, t + .09); g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(.05, t + .01); g2.gain.exponentialRampToValueAtTime(.0005, t + .12); o.connect(g2); g2.connect(WG); o.start(t); o.stop(t + .14); }, 700);
+    applyVol();
+  } catch (e) { AC = null; }
+}
+function applyVol() { if (WG && AC) WG.gain.setTargetAtTime(+S.snd ? Math.max(0, Math.min(1, +S.vol)) * .5 : 0, AC.currentTime, .15); }
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { startWater(); if (AC && AC.state === 'suspended') AC.resume(); applyVol(); }, { passive: true }));
+startWater(); setInterval(() => { if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }, 2000);
+
 /* ---------- الرسم: نيون بطبقات + شعاع الليزر + شرر ---------- */
 let hd = 0, cur = null, beamA = 0, tx = 0, ty = 0, parts = [], pulse = 0;
 function neon(pts, a, b, col, al, refl, now) {
@@ -144,6 +169,7 @@ function neon(pts, a, b, col, al, refl, now) {
   } g.globalAlpha = 1;
 }
 function frame(now) {
+  drawWater(now);
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   if (cur) {
     const fl = .94 + .06 * Math.sin(now / 37) * Math.sin(now / 91), al = fl * (1 + pulse * .25); if (pulse > 0) pulse = Math.max(0, pulse - .03);
@@ -227,17 +253,21 @@ function initAdmin() {
   <label>${T('أسماء المشاركين', 'Shares')}<input type="checkbox" id="sShare"></label>
   <label>${T('أسماء أول تعليق', 'First comment')}<input type="checkbox" id="sChat"></label>
   <label>${T('لون واحد (سماوي)', 'Single colour (cyan)')}<input type="checkbox" id="sCol"></label>
+  <label>${T('صوت الماء', 'Water sound')}<input type="checkbox" id="sSnd"></label>
+  <label>${T('مستوى الصوت', 'Volume')}<input type="range" id="sVol" min="0" max="1" step=".05" style="width:110px"></label>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
   const q = id => P.querySelector('#' + id);
   const sync = () => {
-    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; q('sCol').checked = !!+S.col;
+    q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; q('sCol').checked = !!+S.col; q('sSnd').checked = !!+S.snd; q('sVol').value = S.vol;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); };
   q('sDur').onchange = e => upd('dur', Math.max(.8, Math.min(8, +e.target.value || 2.2))); q('sHold').onchange = e => upd('hold', Math.max(.2, Math.min(10, +e.target.value || 1.6))); q('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
-  [['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sCol', 'col']].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  [['sSnd', 'snd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sCol', 'col']].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  q('sVol').oninput = e => { S.vol = +e.target.value; save(); applyVol(); sync(); };
+  q('sSnd').addEventListener('change', () => { startWater(); applyVol(); });
   q('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); }; q('bClear').onclick = () => { queue.length = 0; };
   q('bSend').onclick = () => { const n = q('tName').value.trim() || 'GutPlay'; enqueue({ kind: 'chat', name: n, uid: n + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); };
   q('bRand').onclick = () => { for (let i = 0; i < 8; i++) { const n = NM[i]; enqueue({ kind: 'chat', name: n, uid: n + i + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); } };
