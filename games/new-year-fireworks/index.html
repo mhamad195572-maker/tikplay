@@ -36,7 +36,7 @@
    الرابط: ?u=USER&k=KEY | ?demo=1 | &vol=.5 &snd=0 &idle=0 &chat=0 &follow=0 &share=0 &gift=0 &min=1 &hold=2.8 */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { idle: 1, chat: 1, follow: 1, share: 1, gift: 1, min: 1, hold: 2.8, greet: 1, snd: 1, vol: .6, crowd: 1 };
+const DEF = { idle: 1, chat: 1, follow: 1, share: 1, gift: 1, min: 1, hold: 2.8, greet: 1, cd: 1, snd: 1, vol: .6, crowd: 1 };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('ny-ps') || '{}')); } catch (e) {}
 for (const k of Object.keys(DEF)) if (Q.has(k)) S[k] = typeof DEF[k] === 'string' ? Q.get(k) : +Q.get(k);
@@ -199,10 +199,28 @@ function updFW(dt, t) {
   }
   ctx.globalCompositeOperation = 'source-over';
 }
+
+/* العد التنازلي الحقيقي لمنتصف الليل بتوقيت فيينا (من ساعة الجهاز، يتحدّث تلقائياً) */
+const VF = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Vienna', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+function viennaLeft() {
+  const o = {}; VF.formatToParts(new Date()).forEach(p => { if (p.type !== 'literal') o[p.type] = +p.value; });
+  if (o.month !== 12) return null;
+  return Date.UTC(o.year + 1, 0, 1) - Date.UTC(o.year, 11, o.day, o.hour, o.minute, o.second);
+}
+let cdPrev = null, finale = 0;
+function countdown(t) {
+  const left = viennaLeft(); if (cdPrev !== null && cdPrev > 0 && (left === null || left <= 0)) { finale = 14; }   // لحظة منتصف الليل
+  cdPrev = left; if (!+S.cd || left === null || left <= 0) return;
+  const s = Math.floor(left / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60, p = n => String(n).padStart(2, '0');
+  const txt = `${p(h)}:${p(m)}:${p(ss)}`, lab = T('باقي على ' + yr + ' (فيينا)', yr + ' in (Vienna time)'), fs = Math.round(W * .05);
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 6;
+  ctx.font = `700 ${Math.round(fs * .52)}px Tajawal,system-ui,sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText(lab, W / 2, H * .143);
+  ctx.font = `800 ${fs}px "Segoe UI",Tajawal,system-ui,sans-serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText(txt, W / 2, H * .17); ctx.restore();
+}
 function greeting(t) {
   if (!+S.greet) return;
   const txt = T('سنة جديدة سعيدة ' + yr, 'Happy New Year ' + yr), fs = Math.round(W * .062); ctx.save(); ctx.font = `800 ${fs}px Tajawal,"Segoe UI",system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const y = H * .2, tw = ctx.measureText(txt).width, g = ctx.createLinearGradient(W / 2 - tw / 2, 0, W / 2 + tw / 2, 0); g.addColorStop(0, '#ffe9a8'); g.addColorStop(.5, '#ffbf3a'); g.addColorStop(1, '#ffe9a8');
+  const y = H * .215, tw = ctx.measureText(txt).width, g = ctx.createLinearGradient(W / 2 - tw / 2, 0, W / 2 + tw / 2, 0); g.addColorStop(0, '#ffe9a8'); g.addColorStop(.5, '#ffbf3a'); g.addColorStop(1, '#ffe9a8');
   ctx.shadowColor = 'rgba(255,170,40,.9)'; ctx.shadowBlur = 14 + 6 * Math.sin(t * 2.2); ctx.globalAlpha = .88 + .1 * Math.sin(t * 2.2); ctx.fillStyle = g; ctx.fillText(txt, W / 2, y); ctx.restore();
 }
 
@@ -267,7 +285,7 @@ function frame(ms) {
   if (skyC) ctx.drawImage(skyC, 0, 0, W, H);
   if (sceneC) { ctx.save(); ctx.scale(1 / DPR, 1 / DPR); ctx.drawImage(sceneC, 0, 0); ctx.restore(); }
   drawCrowd(t); if (fountainBoost > 0) fountainBoost -= dt;
-  fountain(dt * (fountainBoost > 0 ? 1.8 : 1), t); updFW(dt, t); greeting(t); pump(t);
+  fountain(dt * (fountainBoost > 0 ? 1.8 : 1), t); updFW(dt, t); greeting(t); countdown(t); if (finale > 0) { finale -= dt; if (Math.random() < dt * 5) randShot(true); } pump(t);
   requestAnimationFrame(frame);
 }
 layout(); requestAnimationFrame(frame);
@@ -294,12 +312,13 @@ function initAdmin() {
   <label>${T('أسماء أول تعليق', 'First comment')}<input type="checkbox" id="sChat"></label>
   <label>${T('ألعاب تلقائية بدون داعمين', 'Auto fireworks when idle')}<input type="checkbox" id="sIdle"></label>
   <label>${T('عبارة سنة سعيدة', 'New Year greeting')}<input type="checkbox" id="sGreet"></label>
+  <label>${T('العد التنازلي (توقيت فيينا)', 'Countdown (Vienna time)')}<input type="checkbox" id="sCd"></label>
   <label>${T('حركة الجمهور', 'Crowd motion')}<input type="checkbox" id="sCrowd"></label>
   <label>${T('الصوت', 'Sound')}<input type="checkbox" id="sSnd"></label>
   <label>${T('مستوى الصوت', 'Volume')}<input type="range" id="sVol" min="0" max="1" step=".05" style="width:110px"></label>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
-  const q = id => P.querySelector('#' + id), CB = [['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sIdle', 'idle'], ['sGreet', 'greet'], ['sCrowd', 'crowd'], ['sSnd', 'snd']];
+  const q = id => P.querySelector('#' + id), CB = [['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'], ['sIdle', 'idle'], ['sGreet', 'greet'], ['sCd', 'cd'], ['sCrowd', 'crowd'], ['sSnd', 'snd']];
   const sync = () => {
     q('sHold').value = S.hold; q('sMin').value = S.min; CB.forEach(p => q(p[0]).checked = !!+S[p[1]]); q('sVol').value = S.vol;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
