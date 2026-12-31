@@ -39,7 +39,7 @@
    الرابط: ?u=USER&k=KEY | ?demo=1 | &dur=2.2 &hold=1.6 &min=1 &follow=0 &share=0 &chat=0 &gift=0 &col=1 (لون واحد) */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { boats: 1, idle: 1, pal: 'mix', dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6, music: 0, mvol: .4, mstyle: 'calm', murl: '' };
+const DEF = { boats: 1, idle: 1, pal: 'mix', dur: 2.2, hold: 1.6, min: 1, follow: 1, share: 1, chat: 1, gift: 1, col: 0, snd: 1, vol: .5, lsnd: 1, lvol: .6, cd: 1, music: 0, mvol: .4, mstyle: 'calm', murl: '' };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('nw-ps') || '{}')); } catch (e) {}
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'string' ? v : Number(v); }
@@ -350,9 +350,19 @@ function rays(now) {                                         // أشعة ليز�
   }
   g.restore();
 }
+/* عدّ تنازلي حقيقي لمنتصف الليل بتوقيت فيينا (من ساعة الجهاز) */
+const VF = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Vienna', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+function viennaLeft() { const o = {}; VF.formatToParts(new Date()).forEach(p => { if (p.type !== 'literal') o[p.type] = +p.value; }); if (o.month !== 12) return null; return Date.UTC(o.year + 1, 0, 1) - Date.UTC(o.year, 11, o.day, o.hour, o.minute, o.second); }
+function cdown() {
+  if (!+S.cd) return; const left = viennaLeft(); if (left === null || left <= 0) return;
+  const s = Math.floor(left / 1000), p = n => String(n).padStart(2, '0'), txt = `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`, yr = new Date().getFullYear() + 1, fs = Math.round(W * .05);
+  g.save(); g.globalCompositeOperation = 'source-over'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 6;
+  g.font = `700 ${Math.round(fs * .52)}px Tajawal,system-ui,sans-serif`; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(T('باقي على ' + yr + ' (فيينا)', yr + ' in (Vienna time)'), W / 2, H * .172);
+  g.font = `800 ${fs}px "Segoe UI",Tajawal,system-ui,sans-serif`; g.fillStyle = '#ffe9a8'; g.fillText(txt, W / 2, H * .197); g.restore();
+}
 function frame(now) {
   drawWater(now);
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); twinkle(now); moveBoat(now); rays(now); g.globalCompositeOperation = 'lighter';
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H); twinkle(now); moveBoat(now); rays(now); cdown(); g.globalCompositeOperation = 'lighter';
   if (cur) {
     const fl = .94 + .06 * Math.sin(now / 37) * Math.sin(now / 91), al = fl * (1 + pulse * .25); if (pulse > 0) pulse = Math.max(0, pulse - .03);
     reflect(al * cur.vis, now);
@@ -470,6 +480,7 @@ function initAdmin() {
   <label>${T('أسماء المشاركين', 'Shares')}<input type="checkbox" id="sShare"></label>
   <label>${T('أسماء أول تعليق', 'First comment')}<input type="checkbox" id="sChat"></label>
   <label>${T('رسومات تلقائية بدون داعمين', 'Auto drawings when idle')}<input type="checkbox" id="sIdle"></label>
+  <label>${T('العد التنازلي (توقيت فيينا)', 'Countdown (Vienna time)')}<input type="checkbox" id="sCd"></label>
   <label>${T('قوارب تمرّ أمام القلعة', 'Boats passing by')}<input type="checkbox" id="sBoats"></label>
   <div class="row"><button class="alt" id="bBoat">${T('مرّر قارباً الآن', 'Send a boat now')}</button></div>
   <label>${T('لون الليزر', 'Laser colour')}<select id="sPal">${Object.keys(PALN).map(k => `<option value="${k}">${T(PALN[k][0], PALN[k][1])}</option>`).join('')}</select></label>
@@ -488,13 +499,13 @@ function initAdmin() {
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
   const q = id => P.querySelector('#' + id);
   const sync = () => {
-    q('sMus').checked = !!+S.music; q('sMst').value = S.mstyle; q('sMv').value = S.mvol; q('sMu').value = S.murl; q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; { const cs = /^#[0-9a-f]{6}$/i.test(S.pal); q('sPal').value = cs ? 'custom' : (PALN[S.pal] ? S.pal : 'mix'); if (cs) q('sPc').value = S.pal; } q('sSnd').checked = !!+S.snd; q('sIdle').checked = !!+S.idle; q('sBoats').checked = !!+S.boats; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
+    q('sCd').checked = !!+S.cd; q('sMus').checked = !!+S.music; q('sMst').value = S.mstyle; q('sMv').value = S.mvol; q('sMu').value = S.murl; q('sDur').value = S.dur; q('sHold').value = S.hold; q('sMin').value = S.min; q('sGift').checked = !!+S.gift; q('sFollow').checked = !!+S.follow; q('sShare').checked = !!+S.share; q('sChat').checked = !!+S.chat; { const cs = /^#[0-9a-f]{6}$/i.test(S.pal); q('sPal').value = cs ? 'custom' : (PALN[S.pal] ? S.pal : 'mix'); if (cs) q('sPc').value = S.pal; } q('sSnd').checked = !!+S.snd; q('sIdle').checked = !!+S.idle; q('sBoats').checked = !!+S.boats; q('sLs').checked = !!+S.lsnd; q('sLv').value = S.lvol; q('sVol').value = S.vol;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); };
   q('sDur').onchange = e => upd('dur', Math.max(.8, Math.min(8, +e.target.value || 2.2))); q('sHold').onchange = e => upd('hold', Math.max(.2, Math.min(10, +e.target.value || 1.6))); q('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
-  [['sSnd', 'snd'], ['sIdle', 'idle'], ['sBoats', 'boats'], ['sLs', 'lsnd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'],].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
+  [['sCd', 'cd'], ['sSnd', 'snd'], ['sIdle', 'idle'], ['sBoats', 'boats'], ['sLs', 'lsnd'], ['sGift', 'gift'], ['sFollow', 'follow'], ['sShare', 'share'], ['sChat', 'chat'],].forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0));
   q('sPal').onchange = e => { const v = e.target.value; upd('pal', v === 'custom' ? q('sPc').value : v); };
   q('sPc').oninput = e => { q('sPal').value = 'custom'; upd('pal', e.target.value); };
   q('sVol').oninput = e => { S.vol = +e.target.value; save(); applyVol(); sync(); };
