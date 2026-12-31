@@ -230,12 +230,18 @@ const IDB = { open: () => new Promise((ok, no) => { const r = indexedDB.open('nw
   async set(b) { const d = await this.open(); return new Promise((ok, no) => { const t = d.transaction('f', 'readwrite'); b ? t.objectStore('f').put(b, 'm') : t.objectStore('f').delete('m'); t.oncomplete = ok; t.onerror = () => no(t.error); }); } };
 let MFU = '', MFN = '';
 async function loadMusicFile() { const b = await IDB.get(); if (MFU) { URL.revokeObjectURL(MFU); MFU = ''; } if (b) { MFU = URL.createObjectURL(b); MFN = b.name || ''; } else MFN = ''; MUK = ''; musicApply(); return !!b; }
+function mkAudio(src) {                                             // تكرار مضمون حتى لو تجاهل المتصفح loop
+  const a = new Audio(src); a.loop = true; a.preload = 'auto';
+  a.addEventListener('ended', () => { if (+S.music && MUA === a) { a.currentTime = 0; a.play().catch(() => {}); } });
+  return a;
+}
+setInterval(() => { if (MUA && +S.music && (MUA.ended || (MUA.paused && AC && AC.state === 'running' && MUA.currentTime > 0 && MUA.duration && MUA.currentTime >= MUA.duration - .3))) { MUA.currentTime = 0; MUA.play().catch(() => {}); } }, 700);
 function musicApply() {
   const on = +S.music, v = Math.max(0, Math.min(1, +S.mvol)) * .7;
   const src = MFU || S.murl;
   if (src) {                                                        // ملف صوت خاص
-    if (MUK !== src) { if (MUA) { MUA.pause(); MUA = null; } MUK = src; if (on) { MUA = new Audio(src); MUA.loop = true; } }
-    if (!on && MUA) MUA.pause(); if (on && !MUA) { MUA = new Audio(src); MUA.loop = true; }
+    if (MUK !== src) { if (MUA) { MUA.pause(); MUA = null; } MUK = src; if (on) { MUA = mkAudio(src); } }
+    if (!on && MUA) MUA.pause(); if (on && !MUA) { MUA = mkAudio(src); }
     if (MUA) { MUA.volume = Math.max(0, Math.min(1, +S.mvol)); if (on) MUA.play().catch(() => {}); }
     if (MG) MG.gain.value = 0; clearInterval(MTM); MTM = null; return;
   }
