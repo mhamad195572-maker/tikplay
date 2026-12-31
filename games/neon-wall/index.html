@@ -223,11 +223,19 @@ function musicTick() {
     MNEXT += beat * st.ar * 2; MBEAT++; if (MBEAT % 8 === 0) MCH++;
   }
 }
+
+/* ملف موسيقى من هاتفك: يُخزَّن داخل متصفح الجهاز (IndexedDB) ويبقى بعد إعادة التحميل ولا يُرفع لأي خادم */
+const IDB = { open: () => new Promise((ok, no) => { const r = indexedDB.open('nw-music', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }),
+  async get() { try { const d = await this.open(); return await new Promise(ok => { const q = d.transaction('f').objectStore('f').get('m'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } },
+  async set(b) { const d = await this.open(); return new Promise((ok, no) => { const t = d.transaction('f', 'readwrite'); b ? t.objectStore('f').put(b, 'm') : t.objectStore('f').delete('m'); t.oncomplete = ok; t.onerror = () => no(t.error); }); } };
+let MFU = '', MFN = '';
+async function loadMusicFile() { const b = await IDB.get(); if (MFU) { URL.revokeObjectURL(MFU); MFU = ''; } if (b) { MFU = URL.createObjectURL(b); MFN = b.name || ''; } else MFN = ''; MUK = ''; musicApply(); return !!b; }
 function musicApply() {
   const on = +S.music, v = Math.max(0, Math.min(1, +S.mvol)) * .7;
-  if (S.murl) {                                                     // ملف صوت خاص
-    if (MUK !== S.murl) { if (MUA) { MUA.pause(); MUA = null; } MUK = S.murl; if (on) { MUA = new Audio(S.murl); MUA.loop = true; } }
-    if (!on && MUA) MUA.pause(); if (on && !MUA) { MUA = new Audio(S.murl); MUA.loop = true; }
+  const src = MFU || S.murl;
+  if (src) {                                                        // ملف صوت خاص
+    if (MUK !== src) { if (MUA) { MUA.pause(); MUA = null; } MUK = src; if (on) { MUA = new Audio(src); MUA.loop = true; } }
+    if (!on && MUA) MUA.pause(); if (on && !MUA) { MUA = new Audio(src); MUA.loop = true; }
     if (MUA) { MUA.volume = Math.max(0, Math.min(1, +S.mvol)); if (on) MUA.play().catch(() => {}); }
     if (MG) MG.gain.value = 0; clearInterval(MTM); MTM = null; return;
   }
@@ -236,7 +244,7 @@ function musicApply() {
   try { musicNode(); if (AC.state === 'suspended') AC.resume(); MG.gain.setTargetAtTime(v, AC.currentTime, .4); if (!MTM) { MNEXT = AC.currentTime + .1; MBEAT = 0; MCH = 0; MTM = setInterval(musicTick, 250); } } catch (e) {}
 }
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { if (+S.music) musicApply(); }, { passive: true }));
-setTimeout(musicApply, 400);
+loadMusicFile().catch(() => musicApply());
 startWater(); setInterval(() => { if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }, 2000);
 
 /* ---------- الرسم: نيون بطبقات + شعاع الليزر + شرر ---------- */
@@ -493,7 +501,9 @@ function initAdmin() {
   <label>${T('تشغيل الموسيقى', 'Play music')}<input type="checkbox" id="sMus"></label>
   <label>${T('النمط', 'Style')}<select id="sMst"><option value="calm">${T('هادئ', 'Calm')}</option><option value="dreamy">${T('حالم', 'Dreamy')}</option><option value="epic">${T('ملحمي', 'Epic')}</option></select></label>
   <label>${T('مستوى الموسيقى', 'Music volume')}<input type="range" id="sMv" min="0" max="1" step=".05" style="width:110px"></label>
-  <label>${T('رابط ملف صوتي خاص بك', 'Your own audio URL')}<input type="text" id="sMu" placeholder="https://…mp3"></label>
+  <div class="row"><button id="bMf">${T('📱 اختر موسيقى من هاتفك', '📱 Choose music from your phone')}</button><button class="alt" id="bMx">${T('حذف', 'Remove')}</button></div>
+  <input type="file" id="fMf" accept="audio/*" style="display:none"><div class="stat"><span id="mfn">—</span></div>
+  <label>${T('أو رابط ملف صوتي', 'Or audio URL')}<input type="text" id="sMu" placeholder="https://…mp3"></label>
   <div class="row"><button class="alt" id="bLz">${T('تجربة صوت الليزر', 'Test laser sound')}</button></div>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
@@ -513,6 +523,10 @@ function initAdmin() {
   q('sLv').oninput = e => { S.lvol = +e.target.value; save(); sync(); }; q('bLz').onclick = () => { laserOn(); setTimeout(() => laserOff(), 900); };
   q('sMus').onchange = e => { upd('music', e.target.checked ? 1 : 0); musicApply(); }; q('sMst').onchange = e => { upd('mstyle', e.target.value); MBEAT = 0; MCH = 0; musicApply(); };
   q('sMv').oninput = e => { S.mvol = +e.target.value; save(); sync(); musicApply(); }; q('sMu').onchange = e => { upd('murl', e.target.value.trim()); musicApply(); };
+  const mfn = () => { q('mfn').textContent = MFN ? '🎵 ' + MFN : T('لا يوجد ملف (تُستخدم الموسيقى المولّدة)', 'No file (generated music is used)'); };
+  q('bMf').onclick = () => q('fMf').click(); mfn(); setTimeout(mfn, 800);
+  q('fMf').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 60e6) { q('mfn').textContent = T('الملف كبير (الحد 60 ميغا)', 'File too large (60MB max)'); return; } try { await IDB.set(new File([f], f.name, { type: f.type || 'audio/mpeg' })); await loadMusicFile(); if (!+S.music) { S.music = 1; save(); sync(); musicApply(); } mfn(); } catch (x) { q('mfn').textContent = T('تعذّر حفظ الملف', 'Could not save file'); } e.target.value = ''; };
+  q('bMx').onclick = async () => { try { await IDB.set(null); await loadMusicFile(); } catch (x) {} mfn(); };
   q('bBoat').onclick = () => launchBoat();
   q('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); pump(); }; q('bClear').onclick = () => { queue.length = 0; };
   q('bSend').onclick = () => { const n = q('tName').value.trim() || 'GutPlay'; enqueue({ kind: 'chat', name: n, uid: n + Math.random(), url: '/api/avatar?demo=' + encodeURIComponent(n) }); };
