@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Photo Cube — GutPlay</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05060f;font-family:Tajawal,"Segoe UI",system-ui,sans-serif}
+  #app{position:fixed;inset:0;overflow:hidden;color:#fff;direction:ltr}
+  #cv{position:absolute;left:0;top:0;pointer-events:none}
+  #tap{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:20;background:#000a;color:#ffd54a;border:1px solid #ffd54a88;border-radius:20px;padding:6px 14px;font:700 13px Tajawal,system-ui,sans-serif;display:none}
+  #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
+  .admin #gear{display:block}.admin.bc #gear{transition:opacity .5s}.admin.bc #gear.dim{opacity:.2}
+  #panel{position:fixed;z-index:29;right:0;top:0;bottom:0;width:min(360px,100vw);background:#0d0818f2;border-inline-start:2px solid #ffd54a66;color:#fff;font:700 14px Tajawal,system-ui,sans-serif;padding:64px 14px 20px;overflow:auto;display:none;backdrop-filter:blur(6px);direction:ltr}
+  #panel.open{display:block}
+  #panel h3{margin:16px 0 8px;font-size:15px;color:#ffd54a;border-bottom:1px solid #ffffff22;padding-bottom:4px}
+  #panel label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+  #panel input[type=text],#panel input[type=number],#panel select{background:#1c1330;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:6px 8px;font:inherit;max-width:150px}
+  #panel .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  #panel button{flex:1;min-width:90px;background:linear-gradient(135deg,#fe2c55,#7b2cff);color:#fff;border:0;border-radius:10px;padding:9px 8px;font:800 13px Tajawal,system-ui,sans-serif;cursor:pointer}
+  #panel button.alt{background:#2a2142;border:1px solid #ffffff33}
+  #panel .stat{display:flex;justify-content:space-between;color:#cbb;margin:4px 0}
+  #panel textarea{width:100%;height:70px;background:#1c1330;color:#9fe;border:1px solid #ffffff33;border-radius:8px;font:12px monospace;direction:ltr}
+
+
+</style>
+</head>
+<body>
+<button id="gear" title="Admin">⚙</button><div id="panel"></div>
+<div id="app"><canvas id="cv"></canvas></div>
+<div id="tap"></div>
+<script src="/sdk/tp-i18n.js"></script>
+<script src="/sdk/tikplay.js"></script>
+<script>
+/* مكعب الصور: كل متابع/مشارك/داعم تظهر صورته على وجه من المكعب، ثم يتبعثر ويُحَل مع ساعة ولوحة ترتيب.
+   الرابط: ?u=USER&k=KEY | ?demo=1 | &idle=0 &snd=0 &vol=.5 &min=1 &follow=0 &share=0 &gift=0 */
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
+let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
+const DEF = { idle: 1, follow: 1, share: 1, gift: 1, min: 1, snd: 1, vol: .6, spin: 1 };
+const S = Object.assign({}, DEF);
+try { Object.assign(S, JSON.parse(localStorage.getItem('pc-s') || '{}')); } catch (e) {}
+for (const k of Object.keys(DEF)) if (Q.has(k)) S[k] = +Q.get(k);
+const save = () => { try { localStorage.setItem('pc-s', JSON.stringify(S)); } catch (e) {} };
+const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[R() * a.length | 0];
+const cv = $('cv'), ctx = cv.getContext('2d'); let W = 0, H = 0, DPR = 1, U = 1, CX = 0, CY = 0, FOC = 1, FY = 0;
+const DCAM = 9;
+function layout() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; U = Math.min(W * .15, H * .083); FOC = U * DCAM; CX = W / 2; CY = H * .5; FY = CY + U * 2.55; bgBuild(); }
+addEventListener('resize', layout);
+
+/* ---------- المكعب ---------- */
+const FACE = [{ n: [1, 0, 0], r: [0, 0, -1], d: [0, -1, 0] }, { n: [-1, 0, 0], r: [0, 0, 1], d: [0, -1, 0] }, { n: [0, 1, 0], r: [1, 0, 0], d: [0, 0, 1] }, { n: [0, -1, 0], r: [1, 0, 0], d: [0, 0, -1] }, { n: [0, 0, 1], r: [1, 0, 0], d: [0, -1, 0] }, { n: [0, 0, -1], r: [-1, 0, 0], d: [0, -1, 0] }];
+const FCOL = ['#ff3d8b', '#ffb62e', '#6b5cff', '#8ee03b', '#16c7b5', '#ff6a3d'], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const mulV = (M, v) => [M[0][0] * v[0] + M[0][1] * v[1] + M[0][2] * v[2], M[1][0] * v[0] + M[1][1] * v[1] + M[1][2] * v[2], M[2][0] * v[0] + M[2][1] * v[1] + M[2][2] * v[2]];
+const mulM = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+function rotM(ax, q) { const s = q; return ax === 0 ? [[1, 0, 0], [0, 0, -s], [0, s, 0]] : ax === 1 ? [[0, 0, s], [0, 1, 0], [-s, 0, 0]] : [[0, -s, 0], [s, 0, 0], [0, 0, 1]]; }
+function rotA(ax, a, v) { const c = Math.cos(a), s = Math.sin(a), [x, y, z] = v; return ax === 0 ? [x, c * y - s * z, s * y + c * z] : ax === 1 ? [c * x + s * z, y, -s * x + c * z] : [c * x - s * y, s * x + c * y, z]; }
+let cubies = [];
+function resetCube() {
+  cubies = [];
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+    if (!x && !y && !z) continue; const p = [x, y, z], st = {};
+    FACE.forEach((f, i) => { if (dot(p, f.n) === 1) st[i] = { col: dot(p, f.r) + 1, row: dot(p, f.d) + 1 }; });
+    cubies.push({ p, R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], st });
+  }
+}
+resetCube();
+let cur = null;                                    // الحركة الجارية {ax,layer,q,t,dur,done}
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function commit(m) { const Rm = rotM(m.ax, m.q); cubies.forEach(c => { if (c.p[m.ax] === m.layer) { c.p = mulV(Rm, c.p).map(Math.round); c.R = mulM(Rm, c.R).map(r => r.map(Math.round)); } }); }
+function isSolved() { return cubies.every(c => c.R.every((r, i) => r.every((v, j) => v === (i === j ? 1 : 0))) && c.p.every((v, i) => v === v)) && cubies.every(c => { const f = c; return true; }); }
+
+/* ---------- الكاميرا والرسم ---------- */
+let yaw = .6, pit = .5, spinT = 0;
+const LIGHT = (() => { const v = [-.35, .7, .62], l = Math.hypot(...v); return v.map(x => x / l); })();
+function camRot(v) { return rotA(0, pit, rotA(1, yaw, v)); }
+function proj(v) { const s = FOC / (DCAM - v[2]); return [CX + v[0] * s * 1, CY - v[1] * s, v[2]]; }
+const owners = [null, null, null, null, null, null];       // صاحب كل وجه {name,img,col}
+function quads() {
+  const out = [], ang = cur ? cur.q * Math.PI / 2 * ease(clamp(cur.t / cur.dur, 0, 1)) : 0;
+  for (const c of cubies) {
+    const inL = cur && c.p[cur.ax] === cur.layer;
+    const W = v => { let w = mulV(c.R, v); w = [w[0] + c.p[0], w[1] + c.p[1], w[2] + c.p[2]]; if (inL) w = rotA(cur.ax, ang, w); return camRot(w); };
+    const N = v => { let w = mulV(c.R, v); if (inL) w = rotA(cur.ax, ang, w); return camRot(w); };
+    for (let i = 0; i < 6; i++) {
+      const f = FACE[i], n = N(f.n), ctr = W(f.n.map(x => x * .5));
+      if (dot(n, [-ctr[0], -ctr[1], DCAM - ctr[2]]) <= 0) continue;
+      const shade = .5 + .5 * Math.max(0, dot(n, LIGHT));
+      const corner = (s, a, b) => proj(W([0, 1, 2].map(k => f.n[k] * .5 + f.r[k] * a * s + f.d[k] * b * s)));
+      out.push({ z: ctr[2], k: 0, shade, pts: [corner(1, -.5, -.5), corner(1, .5, -.5), corner(1, .5, .5), corner(1, -.5, .5)] });
+      const st = c.st[i]; if (st) out.push({ z: ctr[2] + .02, k: 1, shade, face: i, col: st.col, row: st.row, pts: [corner(.88, -.5, -.5), corner(.88, .5, -.5), corner(.88, .5, .5), corner(.88, -.5, .5)] });
+    }
+  }
+  return out.sort((a, b) => a.z - b.z);
+}
+function path(p) { ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(p[i][0], p[i][1]); ctx.closePath(); }
+function drawQuad(q) {
+  const p = q.pts; path(p);
+  if (!q.k) { ctx.fillStyle = '#0b0d18'; ctx.fill(); ctx.fillStyle = `rgba(255,255,255,${.05 * q.shade})`; ctx.fill(); return; }
+  const o = owners[q.face], base = FCOL[q.face];
+  if (o && o.img && o.img.complete && o.img.naturalWidth) {
+    const w = o.img.naturalWidth / 3, h = o.img.naturalHeight / 3;
+    ctx.save(); path(p); ctx.clip();
+    ctx.transform((p[1][0] - p[0][0]) / w, (p[1][1] - p[0][1]) / w, (p[3][0] - p[0][0]) / h, (p[3][1] - p[0][1]) / h, p[0][0], p[0][1]);
+    ctx.drawImage(o.img, q.col * w, q.row * h, w, h, 0, 0, w, h); ctx.restore();
+  } else {
+    const g = ctx.createLinearGradient(p[0][0], p[0][1], p[2][0], p[2][1]); g.addColorStop(0, o ? o.col : base); g.addColorStop(1, '#0003'); ctx.fillStyle = o ? o.col : base; ctx.fill(); ctx.fillStyle = g; ctx.fill();
+    if (o && q.col === 1 && q.row === 1) { const cx = (p[0][0] + p[2][0]) / 2, cy = (p[0][1] + p[2][1]) / 2, sz = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]); ctx.fillStyle = '#fff'; ctx.font = `800 ${sz * .8}px Tajawal,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((Array.from(o.name)[0] || '?').toUpperCase(), cx, cy); }
+  }
+  path(p); ctx.fillStyle = `rgba(0,0,0,${(1 - q.shade) * .75})`; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1; ctx.stroke();
+}
+
+/* ---------- الخلفية ---------- */
+let bgC = null; const DUST = Array.from({ length: 46 }, () => ({ x: R(), y: R(), z: rr(.3, 1), p: R() * TAU }));
+function bgBuild() {
+  bgC = document.createElement('canvas'); bgC.width = W * DPR; bgC.height = H * DPR; const c = bgC.getContext('2d'); c.scale(DPR, DPR);
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#05060f'); g.addColorStop(.5, '#0a1024'); g.addColorStop(1, '#040510'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const r1 = c.createRadialGradient(W * .5, H * .46, 0, W * .5, H * .46, W * .9); r1.addColorStop(0, 'rgba(60,70,190,.28)'); r1.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = r1; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'lighter';                                     // أعمدة ضوء
+  for (const [x, col] of [[.14, '22,199,181'], [.86, '255,61,139'], [.5, '107,92,255']]) { const b = c.createLinearGradient(0, H * .12, 0, H * .72); b.addColorStop(0, `rgba(${col},.0)`); b.addColorStop(.4, `rgba(${col},.10)`); b.addColorStop(1, `rgba(${col},0)`); c.fillStyle = b; c.beginPath(); c.moveTo(W * x - 6, H * .12); c.lineTo(W * x + 6, H * .12); c.lineTo(W * (x + (.5 - x) * .35) + W * .14, H * .72); c.lineTo(W * (x + (.5 - x) * .35) - W * .14, H * .72); c.closePath(); c.fill(); }
+  c.globalCompositeOperation = 'source-over';
+  const fl = c.createRadialGradient(W / 2, FY, 0, W / 2, FY, W * .55); fl.addColorStop(0, 'rgba(120,140,255,.35)'); fl.addColorStop(1, 'rgba(0,0,0,0)');       // أرضية
+  c.save(); c.translate(0, FY); c.scale(1, .22); c.translate(0, -FY); c.fillStyle = fl; c.fillRect(0, FY - W, W, W * 2); c.restore();
+  c.strokeStyle = 'rgba(160,180,255,.25)'; c.lineWidth = 1.5; for (let k = 1; k <= 3; k++) { c.beginPath(); c.ellipse(W / 2, FY, W * .12 * k, W * .12 * k * .22, 0, 0, TAU); c.stroke(); }
+}
+
+/* ---------- الجولات ---------- */
+const jobs = []; let state = 'idle', moves = [], mi = 0, tState = 0, roundT = 0, solveDur = .3, curJob = null, faceNext = 0, pauseT = 0;
+const LB = (() => { try { return JSON.parse(localStorage.getItem('pc-lb') || '[]'); } catch (e) { return []; } })();
+const lbSave = () => { try { localStorage.setItem('pc-lb', JSON.stringify(LB.slice(0, 20))); } catch (e) {} };
+const imgCache = {};
+function loadImg(url) {
+  if (!url || !(/^https:\/\//.test(url) || url.startsWith('/api/avatar'))) return null; const src = /^https:\/\//.test(url) ? '/api/avatar?u=' + encodeURIComponent(url) : url;
+  if (imgCache[src]) return imgCache[src]; const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = src; return imgCache[src] = i;
+}
+const hueOf = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h) % 360; };
+function randMoves(n) {
+  const out = []; let last = -1;
+  while (out.length < n) { const ax = R() * 3 | 0; if (ax === last && R() < .7) continue; last = ax; out.push({ ax, layer: (R() * 3 | 0) - 1, q: R() < .5 ? 1 : -1 }); }
+  return out;
+}
+function startRound(job) {
+  curJob = job; const f = [4, 0, 2][faceNext++ % 3];
+  if (job && job.name) owners[f] = { name: job.name, img: loadImg(job.url), col: `hsl(${hueOf(job.name)} 60% 42%)` };
+  const n = job ? (job.kind === 'gift' ? 12 + (R() * 4 | 0) : 14 + (R() * 8 | 0)) : 12 + (R() * 6 | 0);
+  moves = randMoves(n); mi = 0; solveDur = job ? ({ gift: .21, share: .27, follow: .3 }[job.kind] || .3) : .3; roundT = 0; resetCube(); state = 'scramble'; cur = null; snd.whoosh();
+}
+function nextMove(dur) { const m = moves[mi]; cur = { ax: m.ax, layer: m.layer, q: m.q, t: 0, dur }; }
+const conf = [];
+function celebrate() { for (let i = 0; i < 90; i++) conf.push({ x: CX + rr(-W * .2, W * .2), y: CY - H * .05, vx: rr(-220, 220), vy: rr(-480, -120), r: R() * TAU, vr: rr(-8, 8), c: pick(FCOL), l: 0, m: rr(1.2, 2.2) }); snd.chime(); }
+function step(dt) {
+  if (cur) {
+    cur.t += dt;
+    if (cur.t >= cur.dur) { commit(cur); const prev = cur; cur = null; if (state === 'scramble') { mi++; if (mi < moves.length) nextMove(.085); else { state = 'pause'; pauseT = .7; } } else if (state === 'solve') { mi--; if (mi >= 0) { const m = moves[mi]; cur = { ax: m.ax, layer: m.layer, q: -m.q, t: 0, dur: solveDur }; snd.click(); } else { state = 'done'; pauseT = 2.4; celebrate(); if (curJob && curJob.name) { LB.push({ name: curJob.name, t: +roundT.toFixed(2), url: curJob.url || '' }); LB.sort((a, b) => a.t - b.t); LB.length = Math.min(LB.length, 20); lbSave(); } } }
+    }
+  }
+  if (state === 'scramble' && !cur && mi === 0 && moves.length) nextMove(.085);
+  if (state === 'pause') { pauseT -= dt; if (pauseT <= 0) { state = 'solve'; mi = moves.length - 1; roundT = 0; const m = moves[mi]; cur = { ax: m.ax, layer: m.layer, q: -m.q, t: 0, dur: solveDur }; snd.click(); } }
+  if (state === 'solve') roundT += dt;
+  if (state === 'done') { pauseT -= dt; if (pauseT <= 0) { state = 'idle'; tState = 0; curJob = null; } }
+  if (state === 'idle') { tState += dt; if (jobs.length) startRound(jobs.shift()); else if (+S.idle && tState > 2.4) startRound(null); }
+}
+
+/* ---------- الصوت ---------- */
+const snd = (() => {
+  let ac = null, mg = null, nb = null;
+  const on = () => +S.snd && ac && ac.state === 'running';
+  function init() { if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } mg = ac.createGain(); mg.gain.value = +S.snd ? +S.vol : 0; mg.connect(ac.destination); nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const tone = (f, t0, dur, type, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(g); g.connect(mg); o.start(t0); o.stop(t0 + dur + .05); };
+  return {
+    unlock() { init(); if (ac && ac.state !== 'running') ac.resume().then(() => { $('tap').style.display = 'none'; }).catch(() => {}); },
+    state() { return ac ? ac.state : 'none'; }, vol() { if (mg) mg.gain.value = +S.snd ? +S.vol : 0; },
+    click() { if (!on()) return; const t = ac.currentTime; tone(220 + R() * 60, t, .09, 'triangle', .22); const s = ac.createBufferSource(); s.buffer = nb; const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 2200; const g = ac.createGain(); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05); s.connect(b); b.connect(g); g.connect(mg); s.start(t); s.stop(t + .06); },
+    whoosh() { if (!on()) return; const t = ac.currentTime, s = ac.createBufferSource(); s.buffer = nb; s.loop = true; const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = 1; b.frequency.setValueAtTime(400, t); b.frequency.exponentialRampToValueAtTime(2600, t + 1); const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.14, t + .5); g.gain.exponentialRampToValueAtTime(.0001, t + 1.1); s.connect(b); b.connect(g); g.connect(mg); s.start(t); s.stop(t + 1.2); },
+    chime() { if (!on()) return; const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .09, .5, 'sine', .22)); },
+  };
+})();
+['pointerdown', 'touchstart', 'keydown', 'click'].forEach(g => addEventListener(g, () => snd.unlock(), { passive: true })); snd.unlock();
+setTimeout(() => { if (ADMIN && snd.state() !== 'running') { const t = $('tap'); t.textContent = T('المس الشاشة لتفعيل الصوت', 'Tap to enable sound'); t.style.display = 'block'; } }, 800);
+
+/* ---------- الأحداث ---------- */
+const nm = e => e.nickname || e.uniqueId || '?', enq = j => { if (jobs.length < 40) jobs.push(j); };
+TikPlay.start({
+  gift: e => { const d = (Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1); if (+S.gift && d >= +S.min) enq({ kind: 'gift', name: nm(e), url: e.profilePictureUrl }); },
+  follow: e => { if (+S.follow) enq({ kind: 'follow', name: nm(e), url: e.profilePictureUrl }); },
+  share: e => { if (+S.share) enq({ kind: 'share', name: nm(e), url: e.profilePictureUrl }); },
+});
+
+/* ---------- واجهة اللعبة ---------- */
+const fmt = t => t.toFixed(2).padStart(5, '0');
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function hud(t) {
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  // لوحة الترتيب: أسرع 3
+  const top = LB.slice(0, 3), cw = (W - 36) / 3, y0 = H * .16;
+  for (let i = 0; i < 3; i++) {
+    const e = top[i], x = 12 + i * (cw + 6); ctx.fillStyle = 'rgba(10,14,34,.72)'; rrect(x, y0, cw, 44, 12); ctx.fill(); ctx.strokeStyle = ['#ffd54a', '#cfd8e6', '#d08a4e'][i] + 'aa'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.font = '700 18px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(['🥇', '🥈', '🥉'][i], x + 18, y0 + 22);
+    ctx.textAlign = 'left'; ctx.font = '700 13px Tajawal,system-ui,sans-serif'; ctx.fillStyle = e ? '#fff' : '#ffffff55'; const nmx = e ? Array.from(e.name).slice(0, 9).join('') : '—'; ctx.fillText(nmx, x + 34, y0 + 15);
+    ctx.font = '800 13px "Segoe UI",system-ui'; ctx.fillStyle = '#ffe27a'; ctx.fillText(e ? e.t.toFixed(2) + 's' : '', x + 34, y0 + 32); ctx.textAlign = 'center';
+  }
+  // الساعة
+  const ty = H * .275; ctx.font = `800 ${Math.round(W * .13)}px "Segoe UI",Tajawal,system-ui`; ctx.shadowColor = state === 'done' ? '#66ffcc' : '#6b8bff'; ctx.shadowBlur = 18;
+  ctx.fillStyle = state === 'done' ? '#9dffe0' : '#fff'; ctx.fillText(state === 'scramble' || state === 'pause' ? '00.00' : fmt(roundT), W / 2, ty); ctx.shadowBlur = 0;
+  const lab = curJob && curJob.name ? curJob.name : '';
+  if (lab) { ctx.font = '700 18px Tajawal,system-ui,sans-serif'; ctx.fillStyle = '#ffe27a'; ctx.fillText('⚡ ' + Array.from(lab).slice(0, 18).join(''), W / 2, ty + W * .1); }
+  ctx.restore();
+}
+let last = 0, nextPick = 0;
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(.05, last ? t - last : .016); last = t;
+  step(dt);
+  yaw = .65 + (+S.spin ? Math.sin(t * .35) * .5 : 0); pit = .5 + Math.sin(t * .27) * .06;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (bgC) ctx.drawImage(bgC, 0, 0, W, H);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';                          // غبار ضوئي
+  for (const d of DUST) { const a = .15 + .35 * (.5 + .5 * Math.sin(t * 1.3 + d.p)); ctx.fillStyle = `rgba(170,190,255,${a * d.z})`; ctx.fillRect(d.x * W + Math.sin(t * .3 + d.p) * 8, ((d.y - t * .01 * d.z) % 1 + 1) % 1 * H, 1.6 * d.z, 1.6 * d.z); } ctx.restore();
+  // ظل المكعب على الأرض
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(W / 2, FY, U * 1.8, U * .36, 0, 0, TAU); ctx.fill(); ctx.restore();
+  quads().forEach(drawQuad);
+  hud(t);
+  for (let i = conf.length - 1; i >= 0; i--) { const p = conf[i]; p.l += dt; if (p.l > p.m) { conf.splice(i, 1); continue; } p.vy += 700 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = 1 - p.l / p.m; ctx.fillStyle = p.c; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore(); }
+  requestAnimationFrame(frame);
+}
+layout(); requestAnimationFrame(frame);
+window.__pc = { enq, jobs, LB, startRound, get state() { return state; } };
+if (Q.get('demo') === '1' && !ADMIN) { const D = ['Mohammad', 'محمد علي', 'Rania_22', 'نور', 'Omar', 'ليلى حسن']; let i = 0; setTimeout(() => setInterval(() => { if (jobs.length < 1 && state === 'idle') { const n = D[i++ % D.length]; enq({ kind: ['follow', 'share', 'gift'][i % 3], name: n, url: '/api/avatar?demo=' + encodeURIComponent(n) }); } }, 3500), 2000); }
+
+/* ---------- لوحة الإدارة ---------- */
+function initAdmin() {
+  const P = $('panel'), NM = ['Mohammad', 'محمد علي', 'Rania_22', 'نور', 'Omar', 'ليلى حسن'];
+  P.innerHTML = `
+  <h3>🧪 ${T('تجربة', 'Test')}</h3>
+  <label>${T('الاسم', 'Name')}<input type="text" id="tName" value="Mohammad"></label>
+  <div class="row"><button id="bF">${T('متابعة', 'Follow')}</button><button class="alt" id="bS">${T('مشاركة', 'Share')}</button><button class="alt" id="bG">${T('هدية', 'Gift')}</button></div>
+  <div class="row"><button class="alt" id="bRand">${T('٦ لاعبين', '6 players')}</button><button class="alt" id="bClr">${T('تصفير الترتيب', 'Reset ranking')}</button></div>
+  <div class="stat"><span>${T('في الانتظار', 'In queue')}</span><b id="stQ">0</b></div>
+  <h3>⚙ ${T('الإعدادات', 'Settings')}</h3>
+  <label>${T('المتابعات', 'Follows')}<input type="checkbox" id="sFollow"></label>
+  <label>${T('المشاركات', 'Shares')}<input type="checkbox" id="sShare"></label>
+  <label>${T('الهدايا', 'Gifts')}<input type="checkbox" id="sGift"></label>
+  <label>${T('أقل ماسات للهدية', 'Min gift diamonds')}<input type="number" id="sMin" min="1" style="width:70px"></label>
+  <label>${T('جولات تلقائية بدون داعمين', 'Auto rounds when idle')}<input type="checkbox" id="sIdle"></label>
+  <label>${T('دوران الكاميرا', 'Camera sway')}<input type="checkbox" id="sSpin"></label>
+  <label>${T('الصوت', 'Sound')}<input type="checkbox" id="sSnd"></label>
+  <label>${T('مستوى الصوت', 'Volume')}<input type="range" id="sVol" min="0" max="1" step=".05" style="width:110px"></label>
+  <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
+  <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>`;
+  const q = id => P.querySelector('#' + id), CB = [['sFollow', 'follow'], ['sShare', 'share'], ['sGift', 'gift'], ['sIdle', 'idle'], ['sSpin', 'spin'], ['sSnd', 'snd']];
+  const sync = () => { q('sMin').value = S.min; CB.forEach(p => q(p[0]).checked = !!+S[p[1]]); q('sVol').value = S.vol; const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); } q('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : ''); };
+  const upd = (k, v) => { S[k] = v; save(); sync(); snd.vol(); };
+  q('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1)); CB.forEach(p => q(p[0]).onchange = e => upd(p[1], e.target.checked ? 1 : 0)); q('sVol').oninput = e => upd('vol', +e.target.value);
+  const send = (k, n) => enq({ kind: k, name: n || q('tName').value.trim() || 'GutPlay', url: '/api/avatar?demo=' + encodeURIComponent(n || q('tName').value.trim() || 'GutPlay') });
+  q('bF').onclick = () => send('follow'); q('bS').onclick = () => send('share'); q('bG').onclick = () => send('gift');
+  q('bRand').onclick = () => NM.forEach((n, i) => send(['follow', 'share', 'gift'][i % 3], n)); q('bClr').onclick = () => { LB.length = 0; lbSave(); };
+  q('bCopy').onclick = e => { q('lnk').select(); try { navigator.clipboard.writeText(q('lnk').value); } catch (x) { document.execCommand('copy'); } e.target.textContent = T('تم النسخ ✓', 'Copied ✓'); setTimeout(() => e.target.textContent = T('نسخ الرابط', 'Copy link'), 1500); };
+  setInterval(() => { q('stQ').textContent = jobs.length; }, 500); $('gear').onclick = () => P.classList.toggle('open'); sync();
+}
+if (ADMIN) { document.body.classList.add('admin'); initAdmin(); }
+else fetch('/auth/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (j && j.user && j.user.isAdmin) { ADMIN = true; document.body.classList.add('admin'); initAdmin(); }
+}).catch(() => {});
+</script>
+</body>
+</html>

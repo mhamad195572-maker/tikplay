@@ -1,0 +1,16 @@
+{
+  "id": "photo-cube",
+  "status": "live",
+  "category": "idle",
+  "emoji": "🧊",
+  "colors": ["#16c7b5", "#6b5cff"],
+  "new": true,
+  "title": { "ar": "مكعب الصور", "en": "Photo Cube" },
+  "desc": {
+    "ar": "مكعب ثلاثي الأبعاد: كل متابع أو مشارك أو داعم تظهر صورته على أحد وجوه المكعب، ثم يتبعثر المكعب ويُحَل بالوقت الفعلي مع ساعة ولوحة ترتيب لأسرع الحلول.",
+    "en": "A 3D cube: every follower, sharer or gifter gets their profile picture on a cube face, then the cube scrambles and solves in real time with a timer and a fastest-solves leaderboard."
+  },
+  "tags": ["follow", "share", "gifts"],
+  "addedAt": "2026-12-31",
+  "order": 7
+}
