@@ -39,6 +39,7 @@
 
     /* زر التثبيت: يظهر فقط مع ?install=1 وخارج التطبيق المثبّت، فلا يراه المشاهدون في رابط البث */
     var standalone = (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || navigator.standalone === true;
+    var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var deferred = null, done = false, ready = false, box = null, ar = /^ar/i.test(document.documentElement.lang || navigator.language || '');
     function tx(a, e) { return ar ? a : e; }
     addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; paint(); });
@@ -55,9 +56,18 @@
       function btn(t, fn, bg) { var b = document.createElement('button'); b.textContent = t; b.onclick = fn; b.style.cssText = 'margin:8px 4px 0;padding:10px 18px;border:0;border-radius:12px;font:800 15px Tajawal,system-ui,sans-serif;color:#fff;background:' + (bg || 'linear-gradient(135deg,#fe2c55,#7b2cff)'); box.appendChild(b); }
       if (done) {
         line(tx('✅ تم التثبيت. أغلق هذه الصفحة وافتح اللعبة من أيقونتها على الشاشة الرئيسية.', '✅ Installed. Close this page and open the game from its home-screen icon.'));
-      } else if (deferred) {
+      } else if (deferred && !IOS) {
         line(tx('ثبّت اللعبة لتفتح بملء الشاشة بدون شريط المتصفح.', 'Install the game to open it full screen without the browser bar.'));
         btn(tx('📲 ثبّت التطبيق', '📲 Install app'), function () { var d = deferred; deferred = null; d.prompt(); d.userChoice.then(function (c) { if (c.outcome !== 'accepted') { deferred = d; paint(); } }); });
+      } else if (IOS) {
+        line(tx('📱 على الآيفون التثبيت يدوي (آبل لا تسمح بزر تثبيت):', '📱 On iPhone install is manual (Apple has no install button):'), 'font-size:16px;margin-bottom:6px');
+        var ol = document.createElement('div'); ol.style.cssText = 'text-align:' + (ar ? 'right' : 'left') + ';font-size:14px;line-height:1.9';
+        var SH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7fc4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>';
+        ol.innerHTML = ar
+          ? '١) اضغط زر المشاركة ' + SH + ' (أسفل الشاشة أو أعلاها)<br>٢) مرّر للأسفل واختر <b>«إضافة إلى الشاشة الرئيسية»</b><br>٣) فعّل <b>«فتح كتطبيق ويب»</b> إن ظهر، ثم اضغط <b>إضافة</b><br>٤) أغلق هذه الصفحة وافتح اللعبة من الأيقونة'
+          : '1) Tap Share ' + SH + ' (bottom or top of the screen)<br>2) Scroll and choose <b>Add to Home Screen</b><br>3) Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b><br>4) Close this page and open the game from the icon';
+        box.appendChild(ol);
+        if (!/Safari/i.test(navigator.userAgent) || /CriOS|FxiOS|EdgiOS/i.test(navigator.userAgent)) line(tx('إن لم يظهر الخيار افتح الرابط في Safari.', 'If the option is missing, open this link in Safari.'), 'font-size:12px;opacity:.75;margin-top:6px');
       } else {
         line(tx('المتصفح لم يعرض نافذة التثبيت. جرّب: قائمة Chrome ⋮ ← «تثبيت التطبيق». آيفون: Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية.', 'The browser has not offered install yet. Try: Chrome menu ⋮ → “Install app”. iPhone: Safari → Share → Add to Home Screen.'));
         line('sw: ' + swState + ' · manifest: ' + (document.querySelector('link[rel="manifest"]') ? 'linked' : 'missing'), 'font:11px monospace;opacity:.7;margin-top:6px;direction:ltr');
