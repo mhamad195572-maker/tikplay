@@ -9,7 +9,7 @@
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05060f;font-family:Tajawal,"Segoe UI",system-ui,sans-serif}
   #app{position:fixed;inset:0;overflow:hidden;color:#fff;direction:ltr}
   #cv{position:absolute;left:0;top:0;pointer-events:none}
-  #tap{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:20;background:#000a;color:#ffd54a;border:1px solid #ffd54a88;border-radius:20px;padding:6px 14px;font:700 13px Tajawal,system-ui,sans-serif;display:none}
+  #tap{position:fixed;left:50%;top:44%;transform:translateX(-50%);z-index:20;background:#000a;color:#ffd54a;border:1px solid #ffd54a88;border-radius:20px;padding:6px 14px;font:700 13px Tajawal,system-ui,sans-serif;display:none}
   #gear{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:2px solid #ffd54a;background:#140c24e6;color:#ffd54a;font-size:22px;display:none;cursor:pointer}
   .admin #gear{display:block}.admin.bc #gear{transition:opacity .5s}.admin.bc #gear.dim{opacity:.2}
   #panel{position:fixed;z-index:29;right:0;top:0;bottom:0;width:min(360px,100vw);background:#0d0818f2;border-inline-start:2px solid #ffd54a66;color:#fff;font:700 14px Tajawal,system-ui,sans-serif;padding:64px 14px 20px;overflow:auto;display:none;backdrop-filter:blur(6px);direction:ltr}
@@ -35,7 +35,8 @@
 <script>
 /* مكعب الصور: كل متابع/مشارك/داعم تظهر صورته على وجه من المكعب، ثم يتبعثر ويُحَل مع ساعة ولوحة ترتيب.
    الرابط: ?u=USER&k=KEY | ?demo=1 | &idle=0 &snd=0 &vol=.5 &min=1 &follow=0 &share=0 &gift=0 */
-const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), T = TPLang.t;
+const Q = new URLSearchParams(location.search), OVL = Q.get('overlay') === '1', $ = id => document.getElementById(id), T = TPLang.t;
+if (OVL) document.documentElement.style.background = document.body.style.background = 'transparent';
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
 const DEF = { idle: 1, follow: 1, share: 1, gift: 1, min: 1, snd: 1, vol: .6, spin: 1 };
 const S = Object.assign({}, DEF);
@@ -44,13 +45,16 @@ for (const k of Object.keys(DEF)) if (Q.has(k)) S[k] = +Q.get(k);
 const save = () => { try { localStorage.setItem('pc-s', JSON.stringify(S)); } catch (e) {} };
 const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[R() * a.length | 0];
 const cv = $('cv'), ctx = cv.getContext('2d'); let W = 0, H = 0, DPR = 1, U = 1, CX = 0, CY = 0, FOC = 1, FY = 0;
-const DCAM = 9;
-function layout() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; U = Math.min(W * .15, H * .083); FOC = U * DCAM; CX = W / 2; CY = H * .5; FY = CY + U * 2.55; bgBuild(); }
+const DCAM = 9, NN = 5, HM = 2;          // مكعب 5×5
+let RS = 1, RX = 0, RY = 0, RH = 0;        // مكان صورة الغرفة
+const ROOM = new Image(); ROOM.src = 'img/room.jpg'; ROOM.onload = () => bgBuild();
+function layout() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; U = Math.min(W * .15, H * .083) * .52; FOC = U * DCAM; CX = W / 2; CY = H * .545; FY = CY + U * 4.6;
+  RS = Math.min(W / 1024, H * .3 / 494); RX = (W - 1024 * RS) / 2; RY = H * .125; RH = 494 * RS; bgBuild(); }
 addEventListener('resize', layout);
 
 /* ---------- المكعب ---------- */
 const FACE = [{ n: [1, 0, 0], r: [0, 0, -1], d: [0, -1, 0] }, { n: [-1, 0, 0], r: [0, 0, 1], d: [0, -1, 0] }, { n: [0, 1, 0], r: [1, 0, 0], d: [0, 0, 1] }, { n: [0, -1, 0], r: [1, 0, 0], d: [0, 0, -1] }, { n: [0, 0, 1], r: [1, 0, 0], d: [0, -1, 0] }, { n: [0, 0, -1], r: [-1, 0, 0], d: [0, -1, 0] }];
-const FCOL = ['#ff3d8b', '#ffb62e', '#6b5cff', '#8ee03b', '#16c7b5', '#ff6a3d'], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const FCOL = ['#ff2fa0', '#34f05a', '#2f7bff', '#a23cff', '#18d8ff', '#ff9a2e'], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const mulV = (M, v) => [M[0][0] * v[0] + M[0][1] * v[1] + M[0][2] * v[2], M[1][0] * v[0] + M[1][1] * v[1] + M[1][2] * v[2], M[2][0] * v[0] + M[2][1] * v[1] + M[2][2] * v[2]];
 const mulM = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
 function rotM(ax, q) { const s = q; return ax === 0 ? [[1, 0, 0], [0, 0, -s], [0, s, 0]] : ax === 1 ? [[0, 0, s], [0, 1, 0], [-s, 0, 0]] : [[0, -s, 0], [s, 0, 0], [0, 0, 1]]; }
@@ -58,9 +62,9 @@ function rotA(ax, a, v) { const c = Math.cos(a), s = Math.sin(a), [x, y, z] = v;
 let cubies = [];
 function resetCube() {
   cubies = [];
-  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
-    if (!x && !y && !z) continue; const p = [x, y, z], st = {};
-    FACE.forEach((f, i) => { if (dot(p, f.n) === 1) st[i] = { col: dot(p, f.r) + 1, row: dot(p, f.d) + 1 }; });
+  for (let x = -HM; x <= HM; x++) for (let y = -HM; y <= HM; y++) for (let z = -HM; z <= HM; z++) {
+    if (Math.abs(x) < HM && Math.abs(y) < HM && Math.abs(z) < HM) continue; const p = [x, y, z], st = {};
+    FACE.forEach((f, i) => { if (dot(p, f.n) === HM) st[i] = { col: dot(p, f.r) + HM, row: dot(p, f.d) + HM }; });
     cubies.push({ p, R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], st });
   }
 }
@@ -99,13 +103,14 @@ function drawQuad(q) {
   if (!q.k) { ctx.fillStyle = '#0b0d18'; ctx.fill(); ctx.fillStyle = `rgba(255,255,255,${.05 * q.shade})`; ctx.fill(); return; }
   const o = owners[q.face], base = FCOL[q.face];
   if (o && o.img && o.img.complete && o.img.naturalWidth) {
-    const w = o.img.naturalWidth / 3, h = o.img.naturalHeight / 3;
+    const w = o.img.naturalWidth / NN, h = o.img.naturalHeight / NN;
     ctx.save(); path(p); ctx.clip();
     ctx.transform((p[1][0] - p[0][0]) / w, (p[1][1] - p[0][1]) / w, (p[3][0] - p[0][0]) / h, (p[3][1] - p[0][1]) / h, p[0][0], p[0][1]);
     ctx.drawImage(o.img, q.col * w, q.row * h, w, h, 0, 0, w, h); ctx.restore();
   } else {
     const g = ctx.createLinearGradient(p[0][0], p[0][1], p[2][0], p[2][1]); g.addColorStop(0, o ? o.col : base); g.addColorStop(1, '#0003'); ctx.fillStyle = o ? o.col : base; ctx.fill(); ctx.fillStyle = g; ctx.fill();
-    if (o && q.col === 1 && q.row === 1) { const cx = (p[0][0] + p[2][0]) / 2, cy = (p[0][1] + p[2][1]) / 2, sz = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]); ctx.fillStyle = '#fff'; ctx.font = `800 ${sz * .8}px Tajawal,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((Array.from(o.name)[0] || '?').toUpperCase(), cx, cy); }
+    { const gl = ctx.createLinearGradient(p[0][0], p[0][1], p[2][0], p[2][1]); gl.addColorStop(0, 'rgba(255,255,255,.28)'); gl.addColorStop(.45, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fill(); }
+    if (o && q.col === HM && q.row === HM) { const cx = (p[0][0] + p[2][0]) / 2, cy = (p[0][1] + p[2][1]) / 2, sz = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]); ctx.fillStyle = '#fff'; ctx.font = `800 ${sz * .8}px Tajawal,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((Array.from(o.name)[0] || '?').toUpperCase(), cx, cy); }
   }
   path(p); ctx.fillStyle = `rgba(0,0,0,${(1 - q.shade) * .75})`; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1; ctx.stroke();
 }
@@ -113,16 +118,28 @@ function drawQuad(q) {
 /* ---------- الخلفية ---------- */
 let bgC = null; const DUST = Array.from({ length: 46 }, () => ({ x: R(), y: R(), z: rr(.3, 1), p: R() * TAU }));
 function bgBuild() {
+  if (OVL) { bgC = null; return; }
   bgC = document.createElement('canvas'); bgC.width = W * DPR; bgC.height = H * DPR; const c = bgC.getContext('2d'); c.scale(DPR, DPR);
-  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#05060f'); g.addColorStop(.5, '#0a1024'); g.addColorStop(1, '#040510'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  const r1 = c.createRadialGradient(W * .5, H * .46, 0, W * .5, H * .46, W * .9); r1.addColorStop(0, 'rgba(60,70,190,.28)'); r1.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = r1; c.fillRect(0, 0, W, H);
-  c.globalCompositeOperation = 'lighter';                                     // أعمدة ضوء
-  for (const [x, col] of [[.14, '22,199,181'], [.86, '255,61,139'], [.5, '107,92,255']]) { const b = c.createLinearGradient(0, H * .12, 0, H * .72); b.addColorStop(0, `rgba(${col},.0)`); b.addColorStop(.4, `rgba(${col},.10)`); b.addColorStop(1, `rgba(${col},0)`); c.fillStyle = b; c.beginPath(); c.moveTo(W * x - 6, H * .12); c.lineTo(W * x + 6, H * .12); c.lineTo(W * (x + (.5 - x) * .35) + W * .14, H * .72); c.lineTo(W * (x + (.5 - x) * .35) - W * .14, H * .72); c.closePath(); c.fill(); }
-  c.globalCompositeOperation = 'source-over';
-  const fl = c.createRadialGradient(W / 2, FY, 0, W / 2, FY, W * .55); fl.addColorStop(0, 'rgba(120,140,255,.35)'); fl.addColorStop(1, 'rgba(0,0,0,0)');       // أرضية
+  c.fillStyle = '#04060c'; c.fillRect(0, 0, W, H);
+  if (ROOM.complete && ROOM.naturalWidth) {
+    const iw = 1024 * RS, y1 = RY + RH;
+    c.drawImage(ROOM, 0, 0, 1024, 4, RX, 0, iw, RY);                                        // السقف: امتداد أعلى الصورة
+    c.fillStyle = 'rgba(3,5,10,.82)'; c.fillRect(RX, 0, iw, RY);
+    c.drawImage(ROOM, RX === 0 ? 0 : 0, 0, 1024, 494, RX, RY, iw, RH);                      // الغرفة
+    { const tg = c.createLinearGradient(0, RY, 0, RY + 26 * RS); tg.addColorStop(0, 'rgba(3,5,10,.85)'); tg.addColorStop(1, 'rgba(3,5,10,0)'); c.fillStyle = tg; c.fillRect(RX, RY, iw, 26 * RS); }
+    if (H - y1 > 0) {                                                                       // الطاولة: امتداد أسفل الصورة
+      c.drawImage(ROOM, 0, 486, 1024, 8, RX, y1, iw, H - y1);
+      const dg = c.createLinearGradient(0, y1, 0, H); dg.addColorStop(0, 'rgba(6,3,2,.25)'); dg.addColorStop(.3, 'rgba(5,3,3,.78)'); dg.addColorStop(1, 'rgba(3,2,3,.97)'); c.fillStyle = dg; c.fillRect(RX, y1, iw, H - y1);
+    }
+    const bx = RX + 764 * RS, by = RY + 311 * RS, bw = 124 * RS, bh = 56 * RS;               // الساعة الصغيرة على الطاولة (نغطي المرسومة)
+    c.fillStyle = '#0b111b'; rrect2(c, bx, by, bw, bh, 5 * RS); c.fill(); c.strokeStyle = '#2b3c55'; c.lineWidth = Math.max(1, 2 * RS); c.stroke();
+    c.fillStyle = '#04080f'; rrect2(c, bx + 6 * RS, by + 6 * RS, bw - 12 * RS, bh - 12 * RS, 3 * RS); c.fill();
+  }
+  const fl = c.createRadialGradient(W / 2, FY, 0, W / 2, FY, W * .5); fl.addColorStop(0, 'rgba(255,150,70,.30)'); fl.addColorStop(1, 'rgba(0,0,0,0)');       // وهج على الطاولة
   c.save(); c.translate(0, FY); c.scale(1, .22); c.translate(0, -FY); c.fillStyle = fl; c.fillRect(0, FY - W, W, W * 2); c.restore();
-  c.strokeStyle = 'rgba(160,180,255,.25)'; c.lineWidth = 1.5; for (let k = 1; k <= 3; k++) { c.beginPath(); c.ellipse(W / 2, FY, W * .12 * k, W * .12 * k * .22, 0, 0, TAU); c.stroke(); }
+  c.strokeStyle = 'rgba(80,190,255,.28)'; c.lineWidth = 1.5; for (let k = 1; k <= 3; k++) { c.beginPath(); c.ellipse(W / 2, FY, W * .11 * k, W * .11 * k * .22, 0, 0, TAU); c.stroke(); }
 }
+function rrect2(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
 /* ---------- الجولات ---------- */
 const jobs = []; let state = 'idle', moves = [], mi = 0, tState = 0, roundT = 0, solveDur = .3, curJob = null, faceNext = 0, pauseT = 0;
@@ -136,14 +153,14 @@ function loadImg(url) {
 const hueOf = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h) % 360; };
 function randMoves(n) {
   const out = []; let last = -1;
-  while (out.length < n) { const ax = R() * 3 | 0; if (ax === last && R() < .7) continue; last = ax; out.push({ ax, layer: (R() * 3 | 0) - 1, q: R() < .5 ? 1 : -1 }); }
+  while (out.length < n) { const ax = R() * 3 | 0; if (ax === last && R() < .7) continue; last = ax; out.push({ ax, layer: (R() * NN | 0) - HM, q: R() < .5 ? 1 : -1 }); }
   return out;
 }
 function startRound(job) {
   curJob = job; const f = [4, 0, 2][faceNext++ % 3];
   if (job && job.name) owners[f] = { name: job.name, img: loadImg(job.url), col: `hsl(${hueOf(job.name)} 60% 42%)` };
-  const n = job ? (job.kind === 'gift' ? 12 + (R() * 4 | 0) : 14 + (R() * 8 | 0)) : 12 + (R() * 6 | 0);
-  moves = randMoves(n); mi = 0; solveDur = job ? ({ gift: .21, share: .27, follow: .3 }[job.kind] || .3) : .3; roundT = 0; resetCube(); state = 'scramble'; cur = null; snd.whoosh();
+  const n = job ? (job.kind === 'gift' ? 18 + (R() * 4 | 0) : 22 + (R() * 8 | 0)) : 18 + (R() * 6 | 0);
+  moves = randMoves(n); mi = 0; solveDur = job ? ({ gift: .17, share: .22, follow: .25 }[job.kind] || .3) : .3; roundT = 0; resetCube(); state = 'scramble'; cur = null; snd.whoosh();
 }
 function nextMove(dur) { const m = moves[mi]; cur = { ax: m.ax, layer: m.layer, q: m.q, t: 0, dur }; }
 const conf = [];
@@ -189,21 +206,42 @@ TikPlay.start({
 /* ---------- واجهة اللعبة ---------- */
 const fmt = t => t.toFixed(2).padStart(5, '0');
 function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+const MONO = 'ui-monospace,Menlo,Consolas,"Courier New",monospace';
+const fmtT = t => { t = Math.max(0, t); const m = Math.floor(t / 60), sc = t - m * 60; return String(m).padStart(2, '0') + ':' + sc.toFixed(2).padStart(5, '0'); };
+function fireFx(t) {                                                                        // وهج المدفأة وشرر صاعد
+  const fx = RX + 512 * RS, fy = RY + 235 * RS, f = .8 + .2 * Math.sin(t * 9) * Math.sin(t * 5.3) + .08 * Math.sin(t * 23);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, 170 * RS); g.addColorStop(0, `rgba(255,140,40,${.26 * f})`); g.addColorStop(1, 'rgba(255,90,0,0)'); ctx.fillStyle = g; ctx.fillRect(fx - 190 * RS, fy - 190 * RS, 380 * RS, 380 * RS);
+  for (let i = 0; i < 16; i++) { const ph = (t * (.22 + (i % 5) * .05) + i * .137) % 1, x = fx + (((i * 53) % 100) - 50) * 1.4 * RS + Math.sin(t * 3 + i) * 10 * RS, y = RY + 300 * RS - ph * 190 * RS; ctx.fillStyle = `rgba(255,${150 + (i % 4) * 25},60,${(1 - ph) * .85})`; ctx.fillRect(x, y, 2.2 * RS + 1, 2.2 * RS + 1); }
+  ctx.restore();
+}
 function hud(t) {
   ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  // لوحة الترتيب: أسرع 3
-  const top = LB.slice(0, 3), cw = (W - 36) / 3, y0 = H * .16;
+  const done = state === 'done', run = state === 'solve', txt = (state === 'scramble' || state === 'pause' || state === 'idle') ? '00:00.00' : fmtT(roundT);
+  // ساعة الطاولة الصغيرة
+  if (!OVL) { ctx.font = `800 ${Math.max(9, 22 * RS)}px ${MONO}`; ctx.fillStyle = '#bfefff'; ctx.shadowColor = '#3fc8ff'; ctx.shadowBlur = 6; ctx.fillText(txt, RX + 826 * RS, RY + 339 * RS); ctx.shadowBlur = 0; }
+  // الساعة الكبيرة (لوحة مسداسية بإطار سماوي)
+  const pw = Math.min(W * .78, 460), ph = pw * .26, px = W / 2 - pw / 2, py = RY + 2, k = ph * .3;
+  ctx.beginPath(); ctx.moveTo(px + k, py); ctx.lineTo(px + pw - k, py); ctx.lineTo(px + pw, py + ph / 2); ctx.lineTo(px + pw - k, py + ph); ctx.lineTo(px + k, py + ph); ctx.lineTo(px, py + ph / 2); ctx.closePath();
+  ctx.fillStyle = '#050b16'; ctx.fill(); ctx.strokeStyle = done ? '#56ffc0' : '#35b4ff'; ctx.lineWidth = 2.5; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.font = `800 ${Math.round(ph * .62)}px ${MONO}`; ctx.fillStyle = done ? '#b8ffe6' : '#f2fbff'; ctx.shadowColor = done ? '#56ffc0' : '#4fc3ff'; ctx.shadowBlur = 16; ctx.fillText(txt, W / 2, py + ph / 2 + 2); ctx.shadowBlur = 0;
+  // أسرع 3 على الطاولة
+  const top = LB.slice(0, 3), cw = Math.min((W - 40) / 3, 150), gap = 8, tot = cw * 3 + gap * 2, x00 = (W - tot) / 2, y0 = RY + 356 * RS + 4, ch = 38;
   for (let i = 0; i < 3; i++) {
-    const e = top[i], x = 12 + i * (cw + 6); ctx.fillStyle = 'rgba(10,14,34,.72)'; rrect(x, y0, cw, 44, 12); ctx.fill(); ctx.strokeStyle = ['#ffd54a', '#cfd8e6', '#d08a4e'][i] + 'aa'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.font = '700 18px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(['🥇', '🥈', '🥉'][i], x + 18, y0 + 22);
-    ctx.textAlign = 'left'; ctx.font = '700 13px Tajawal,system-ui,sans-serif'; ctx.fillStyle = e ? '#fff' : '#ffffff55'; const nmx = e ? Array.from(e.name).slice(0, 9).join('') : '—'; ctx.fillText(nmx, x + 34, y0 + 15);
-    ctx.font = '800 13px "Segoe UI",system-ui'; ctx.fillStyle = '#ffe27a'; ctx.fillText(e ? e.t.toFixed(2) + 's' : '', x + 34, y0 + 32); ctx.textAlign = 'center';
+    const e = top[i], x = x00 + i * (cw + gap), col = ['#ffd54a', '#cfe3ff', '#e09a5c'][i];
+    ctx.fillStyle = 'rgba(5,10,22,.78)'; rrect(x, y0, cw, ch, 11); ctx.fill(); ctx.strokeStyle = col + 'bb'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.font = '700 17px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(['🥇', '🥈', '🥉'][i], x + 16, y0 + ch / 2);
+    ctx.textAlign = 'left'; ctx.font = '700 12px Tajawal,system-ui,sans-serif'; ctx.fillStyle = e ? '#fff' : '#ffffff55'; ctx.fillText(e ? Array.from(e.name).slice(0, 9).join('') : '—', x + 31, y0 + 13);
+    ctx.font = `800 12px ${MONO}`; ctx.fillStyle = col; ctx.fillText(e ? fmtT(e.t) : '', x + 31, y0 + 28); ctx.textAlign = 'center';
   }
-  // الساعة
-  const ty = H * .275; ctx.font = `800 ${Math.round(W * .13)}px "Segoe UI",Tajawal,system-ui`; ctx.shadowColor = state === 'done' ? '#66ffcc' : '#6b8bff'; ctx.shadowBlur = 18;
-  ctx.fillStyle = state === 'done' ? '#9dffe0' : '#fff'; ctx.fillText(state === 'scramble' || state === 'pause' ? '00.00' : fmt(roundT), W / 2, ty); ctx.shadowBlur = 0;
-  const lab = curJob && curJob.name ? curJob.name : '';
-  if (lab) { ctx.font = '700 18px Tajawal,system-ui,sans-serif'; ctx.fillStyle = '#ffe27a'; ctx.fillText('⚡ ' + Array.from(lab).slice(0, 18).join(''), W / 2, ty + W * .1); }
+  // لوحة اسم الداعم الحالي مع صورته
+  if (curJob && curJob.name) {
+    const nm2 = Array.from(curJob.name).slice(0, 16).join(''), ay = y0 + ch + 8; ctx.font = '800 15px Tajawal,system-ui,sans-serif'; const tw = ctx.measureText(nm2).width, bw = tw + 64, bx = W / 2 - bw / 2;
+    ctx.fillStyle = 'rgba(5,10,22,.82)'; rrect(bx, ay, bw, 30, 15); ctx.fill(); ctx.strokeStyle = '#ffd54acc'; ctx.lineWidth = 1.5; ctx.stroke();
+    const im = loadImg(curJob.url); ctx.save(); ctx.beginPath(); ctx.arc(bx + 16, ay + 15, 11, 0, TAU); ctx.clip();
+    if (im && im.complete && im.naturalWidth) ctx.drawImage(im, bx + 5, ay + 4, 22, 22); else { ctx.fillStyle = `hsl(${hueOf(curJob.name)} 60% 42%)`; ctx.fillRect(bx + 5, ay + 4, 22, 22); } ctx.restore();
+    ctx.fillStyle = '#ffe27a'; ctx.textAlign = 'left'; ctx.fillText(nm2, bx + 34, ay + 16);
+  }
   ctx.restore();
 }
 let last = 0, nextPick = 0;
@@ -213,6 +251,7 @@ function frame(ms) {
   yaw = .65 + (+S.spin ? Math.sin(t * .35) * .5 : 0); pit = .5 + Math.sin(t * .27) * .06;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
   if (bgC) ctx.drawImage(bgC, 0, 0, W, H);
+  if (!OVL) fireFx(t);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';                          // غبار ضوئي
   for (const d of DUST) { const a = .15 + .35 * (.5 + .5 * Math.sin(t * 1.3 + d.p)); ctx.fillStyle = `rgba(170,190,255,${a * d.z})`; ctx.fillRect(d.x * W + Math.sin(t * .3 + d.p) * 8, ((d.y - t * .01 * d.z) % 1 + 1) % 1 * H, 1.6 * d.z, 1.6 * d.z); } ctx.restore();
   // ظل المكعب على الأرض
