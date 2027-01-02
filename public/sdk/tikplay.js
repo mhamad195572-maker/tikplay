@@ -8,6 +8,7 @@
  *
  * الرابط: ?u=USERNAME&k=KEY للبث الحقيقي، أو ?demo=1 لأحداث تجريبية محلية بلا خادم.
  * ?bg=1 يضيف خلفية (للمعاينة)؛ بدونها تكون الصفحة شفافة.
+ * ?overlay=1 يفرض الشفافية الكاملة (يلغي bg وcam) لاستخدامه كمصدر Link في TikTok LIVE Studio.
  */
 (function () {
   'use strict';
@@ -15,8 +16,14 @@
   var params = {
     user: (q.get('u') || '').replace(/^@/, ''), key: q.get('k') || '',
     demo: q.get('demo') === '1', bg: q.get('bg') === '1' || q.get('demo') === '1',
-    cam: q.get('cam') === '1', mirror: q.get('mirror') === '1'
+    cam: q.get('cam') === '1', mirror: q.get('mirror') === '1', overlay: q.get('overlay') === '1'
   };
+  /* ?overlay=1: طبقة شفافة فوق البث (TikTok LIVE Studio مصدر «Link» أو OBS Browser Source): بلا خلفية ولا كاميرا */
+  if (params.overlay) {
+    params.bg = false; params.cam = false;
+    document.documentElement.classList.add('overlay');
+    var ost = document.createElement('style'); ost.textContent = 'html.overlay,html.overlay body{background:transparent!important}'; (document.head || document.documentElement).appendChild(ost);
+  }
   /* قابلية التثبيت: «أضف للشاشة الرئيسية» تفتح اللعبة بملء الشاشة بلا شريط المتصفح وبنفس الرابط (u و k).
    * الـ manifest يُولَّد من الخادم لكل لعبة ولكل رابط، وservice worker بلا تخزين (لا نسخ قديمة أثناء البث). */
   (function () {
