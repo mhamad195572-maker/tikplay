@@ -14,6 +14,12 @@
   #stage>#roll{left:307px;top:289px;width:393px;height:153px;pointer-events:none;border-radius:10px/14px}
   #stage>#cut{left:300px;top:533px;width:60px;height:10px;margin-left:0;pointer-events:none;opacity:0;border-radius:5px;background:linear-gradient(90deg,transparent,#fff 45%,#bff 70%,transparent);box-shadow:0 0 18px 6px #6ff9,0 0 46px 12px #8af5}
   .layer{width:941px;height:1672px;pointer-events:none}
+  #dim{background:#000;opacity:0;z-index:3}
+  /* ?perf=1: وضع أداء خفيف للأجهزة الضعيفة (LIVE Studio على لابتوب): بلا تمويه ولا طبقات مزج ولا ظلال ثقيلة */
+  html.perf #blur{display:none}
+  html.perf #sweep{display:none}
+  html.perf #glass{mix-blend-mode:normal}
+  html.perf .sheet.shadow{filter:none}
   #bedL{clip-path:polygon(0 540px,100% 540px,100% 100%,0 100%)}
   .sheet{position:absolute;left:0;top:0;width:600px;height:800px;transform-origin:0 0;will-change:transform}
   .sheet canvas{position:absolute;left:0;top:0;width:600px;height:800px}
@@ -90,6 +96,7 @@
   <canvas id="fire" width="941" height="487"></canvas>
   <div class="layer" id="glass"></div>
   <div class="layer" id="sweep"></div>
+  <div class="layer" id="dim"></div>
   <div id="cta"></div>
   <div id="tiers"></div>
   <div id="ticker"></div>
@@ -108,16 +115,18 @@
    &follow=0 &share=0 (إيقاف الأنواع)  &chat=1 (طباعة التعليقات الأولى لكل مشاهد) */
 const Q = new URLSearchParams(location.search), EN = TPLang.EN, T = (a, e) => EN ? e : a;
 let ADMIN = Q.get('mode') === 'admin' || Q.get('admin') === '1';
-const DEF = { dur: 1.8, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', boost: 0, sfx: 0.6, idle: 25, cta: 0, tiers: 0, ticker: 0, tickpos: 'top' };
+const DEF = { dur: 1.8, laser: 'red', min: 1, follow: 1, share: 1, chat: 0, hud: 1, fit: 'auto', boost: 0, perf: 0, dim: 0, sfx: 0.6, idle: 25, cta: 0, tiers: 0, ticker: 0, tickpos: 'top' };
 const S = Object.assign({}, DEF);
 if (ADMIN) { try { Object.assign(S, JSON.parse(localStorage.getItem('tp-ps') || '{}')); } catch (e) {} }
 for (const k of Object.keys(DEF)) { const v = Q.get(k); if (v !== null) S[k] = typeof DEF[k] === 'number' ? Number(v) : v; }
 const noPromo = () => { S.cta = S.tiers = S.ticker = 0; };   // لا نصوص تحفّز على الدعم (سياسة المنصة): الشريط وجدول المراحل وسطر الدعوة معطّلة نهائياً
 noPromo();
 const save = () => { noPromo(); try { localStorage.setItem('tp-ps', JSON.stringify(S)); } catch (e) {} };
+if (Q.get('dim') === null) { try { const v = JSON.parse(localStorage.getItem('tp-ps') || '{}').dim; if (typeof v === 'number') S.dim = v; } catch (e) {} }   // تخفيف السطوع يُحفظ حتى على رابط البث (من الريموت)
 if (Q.get('sfx') === null) { try { const v = JSON.parse(localStorage.getItem('tp-ps') || '{}').sfx; if (typeof v === 'number') S.sfx = v; } catch (e) {} }   // صوت الطابعة يُحفظ حتى على رابط البث
 const WANT = { get follow() { return +S.follow; }, get share() { return +S.share; }, get chat() { return +S.chat; } };
 if (ADMIN) document.body.classList.add('admin');
+document.documentElement.classList.toggle('perf', !!+S.perf);
 if (!EN) document.documentElement.dir = 'rtl';
 const $ = id => document.getElementById(id), stage = $('stage'), trayL = $('trayL'), bedL = $('bedL'), pill = $('pill'), cnt = $('cnt');
 
@@ -133,8 +142,10 @@ function fit() {
 addEventListener('resize', fit); fit();
 /* تعويض لون البث: مشاركة الشاشة على تيك توك قد تظهر الألوان باهتة عند المشاهدين. ?boost=1|2|3 يرفع التباين والإشباع قليلاً (الافتراضي: بدون تغيير) */
 function applyBoost() { const k = Math.max(0, Math.min(3, +S.boost || 0)); const F = [[1, 1, 1], [1.06, 1.15, 1.02], [1.12, 1.30, 1.04], [1.18, 1.45, 1.06]][k];
-  stage.style.filter = k ? `contrast(${F[0]}) saturate(${F[1]}) brightness(${F[2]})` : ''; }
+  stage.style.filter = k && !+S.perf ? `contrast(${F[0]}) saturate(${F[1]}) brightness(${F[2]})` : ''; }
 applyBoost();
+function applyDim() { const d = $('dim'); if (d) d.style.opacity = Math.max(0, Math.min(.6, +S.dim || 0)); }
+applyDim();
 
 /* ---------- هندسة: تحويل منظوري (مستطيل الورقة → رباعي في الصورة) ---------- */
 const grow = (q, k) => { const cx = q.reduce((a, p) => a + p[0], 0) / 4, cy = q.reduce((a, p) => a + p[1], 0) / 4; return q.map(p => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]); };
@@ -496,11 +507,11 @@ function fireFrame(now, dt) {
   eAcc += dt * 9; while (eAcc > 1) { eAcc--; const b = FL_BASES[Math.random() * FL_BASES.length | 0]; embers.push({ x: b[0] + (Math.random() - .5) * b[1] * 3, y: 400 + Math.random() * 60, vy: -(50 + Math.random() * 110), r: 1 + Math.random() * 2.2, life: 1.6 + Math.random() * 1.8, t: 0, p: Math.random() * 6.28 }); }
   for (let i = embers.length - 1; i >= 0; i--) {
     const e = embers[i]; e.t += dt; if (e.t > e.life || e.y < -10) { embers.splice(i, 1); continue; } const k = e.t / e.life;
-    e.y += e.vy * dt; e.x += Math.sin(t * 3 + e.p) * 18 * dt; g.globalAlpha = (1 - k) * (.6 + .4 * Math.sin(t * 20 + e.p)); g.fillStyle = '#ffc060'; g.shadowColor = '#ff7a1a'; g.shadowBlur = 8; g.beginPath(); g.arc(e.x, e.y, e.r, 0, 6.2832); g.fill(); g.shadowBlur = 0; g.globalAlpha = 1;
+    e.y += e.vy * dt; e.x += Math.sin(t * 3 + e.p) * 18 * dt; g.globalAlpha = (1 - k) * (.6 + .4 * Math.sin(t * 20 + e.p)); g.fillStyle = '#ffc060'; g.shadowColor = '#ff7a1a'; g.shadowBlur = +S.perf ? 0 : 8; g.beginPath(); g.arc(e.x, e.y, e.r, 0, 6.2832); g.fill(); g.shadowBlur = 0; g.globalAlpha = 1;
   }
   // 5) دخان رمادي-بنفسجي يتصاعد ويتلاشى قبل حافة الطاولة
   g.globalCompositeOperation = 'screen';
-  sAcc += dt * 3.2; while (sAcc > 1) { sAcc--; const b = FL_BASES[Math.random() * FL_BASES.length | 0]; smokes.push({ x: b[0] + (Math.random() - .5) * 90, y: 150 + Math.random() * 40, vx: (Math.random() - .5) * 10, vy: -(22 + Math.random() * 22), r: 30 + Math.random() * 26, life: 4.5 + Math.random() * 2.5, t: 0, p: Math.random() * 6.28 }); }
+  sAcc += dt * (+S.perf ? 0 : 3.2); while (sAcc > 1) { sAcc--; const b = FL_BASES[Math.random() * FL_BASES.length | 0]; smokes.push({ x: b[0] + (Math.random() - .5) * 90, y: 150 + Math.random() * 40, vx: (Math.random() - .5) * 10, vy: -(22 + Math.random() * 22), r: 30 + Math.random() * 26, life: 4.5 + Math.random() * 2.5, t: 0, p: Math.random() * 6.28 }); }
   for (let i = smokes.length - 1; i >= 0; i--) {
     const m = smokes[i]; m.t += dt; if (m.t > m.life) { smokes.splice(i, 1); continue; } const k = m.t / m.life;
     m.y += m.vy * dt; m.x += (m.vx + Math.sin(t * .8 + m.p) * 12) * dt; const r = m.r * (1 + k * 1.8), a = Math.sin(Math.min(1, k * 1.25) * Math.PI) * .13 * (m.y > 20 ? 1 : Math.max(0, m.y / 20));
@@ -516,6 +527,7 @@ const mapPt = (x, y) => { const w = HB[6] * x + HB[7] * y + 1; return [(HB[0] * 
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 let lastT = performance.now();
 function fxFrame(now) {
+  if (+S.perf && now - lastT < 32) { requestAnimationFrame(fxFrame); return; }   // 30fps في وضع الأداء الخفيف
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; fg.clearRect(0, 0, 941, 1672); ambient(now, dt);
   FX.y += ((FX.on ? FX.ty : -70) - FX.y) * Math.min(1, dt * 10); if (FX.on) { if (!FX.was) FX.x = FX.tx; else FX.x += (FX.tx - FX.x) * Math.min(1, dt * 16); } FX.was = FX.on;
   if (FX.y > -34) {
@@ -737,7 +749,7 @@ function pushState() {
     const all = music.tracks(), cur = music.current;
     TikPlay.send({ type: 'creator', kind: 'state', data: {
       music: { tracks: all.slice(0, 80).map(t => ({ id: t.id, name: String(t.name).slice(0, 60), album: String(t.album).slice(0, 40) })), album: music.album, current: cur ? cur.id : null, playing: music.playing, volume: +music.volume.toFixed(2), shuffle: music.shuffle },
-      sfx: +(+S.sfx).toFixed(2), paused, queue: queue.length, printed
+      sfx: +(+S.sfx).toFixed(2), dim: +(+S.dim || 0).toFixed(2), paused, queue: queue.length, printed
     } });
   }, 120);
 }
@@ -753,6 +765,7 @@ function creatorCmd(c) {
     case 'music.shuffle': music.shuffle = !!c.value; break;
     case 'music.album': music.album = String(c.value || '').slice(0, 40); break;
     case 'sfx.volume': S.sfx = num(c.value, 0, 1); save(); break;
+    case 'dim.set': S.dim = num(c.value, 0, .6); save(); applyDim(); break;
     case 'printer.pause': paused = !paused; if (!paused) pump(); break;
     case 'printer.clear': queue.length = 0; paintHud(); break;
     case 'printer.test': enqueue({ kind: 'gift', name: String(c.name || 'GutPlay').slice(0, 24), d: 1, sub: 'Rose · 💎 1' }); break;
@@ -792,6 +805,7 @@ function initAdmin() {
   <label>${T('تحسين الألوان للمشاهدين', 'Viewer colour boost')}<select id="sBoost">${opt(0, T('بدون', 'Off'), S.boost)}${opt(1, T('خفيف', 'Low'), S.boost)}${opt(2, T('متوسط', 'Medium'), S.boost)}${opt(3, T('قوي', 'High'), S.boost)}</select></label>
   <label>${T('العرض', 'Layout')}<select id="sFit">${opt('auto', 'Auto')}${opt('cover', T('طولي (موبايل)', 'Portrait fill'), S.fit)}${opt('contain', T('كامل المشهد', 'Whole scene'), S.fit)}</select></label>
   <label>${T('صوت الطابعة', 'Printer sound')} <input type="range" id="sSfx" min="0" max="1" step=".05"></label>
+  <label>${T('تخفيف السطوع', 'Dim brightness')} <input type="range" id="sDim" min="0" max=".6" step=".02"></label>
   <div id="musicBox"></div>
   <h3>🔗 ${T('رابط المبدع (بدون لوحة تحكم)', 'Creator link (no controls)')}</h3>
   <textarea id="lnk" readonly></textarea><div class="row"><button id="bCopy">${T('نسخ الرابط', 'Copy link')}</button></div>
@@ -799,12 +813,12 @@ function initAdmin() {
   const g$ = id => P.querySelector('#' + id);
   buildMusicUI(g$('musicBox'));
   const sync = () => {
-    g$('sSfx').value = S.sfx; g$('sIdle').value = S.idle; g$('sCta').checked = !!+S.cta; g$('sTiers').checked = !!+S.tiers; g$('sTick').checked = !!+S.ticker; g$('sTickPos').value = S.tickpos; g$('sDur').value = S.dur; g$('vDur').textContent = (+S.dur).toFixed(1) + 's'; g$('sMin').value = S.min; g$('sFollow').checked = !!+S.follow; g$('sShare').checked = !!+S.share; g$('sChat').checked = !!+S.chat; g$('sHud').checked = !!+S.hud;
+    g$('sSfx').value = S.sfx; g$('sDim').value = S.dim; g$('sIdle').value = S.idle; g$('sCta').checked = !!+S.cta; g$('sTiers').checked = !!+S.tiers; g$('sTick').checked = !!+S.ticker; g$('sTickPos').value = S.tickpos; g$('sDur').value = S.dur; g$('vDur').textContent = (+S.dur).toFixed(1) + 's'; g$('sMin').value = S.min; g$('sFollow').checked = !!+S.follow; g$('sShare').checked = !!+S.share; g$('sChat').checked = !!+S.chat; g$('sHud').checked = !!+S.hud;
     const u = new URL(location.href); u.search = ''; const ps = new URLSearchParams(Q); ps.delete('mode'); ps.delete('admin'); for (const k of Object.keys(DEF)) { if (String(S[k]) !== String(DEF[k])) ps.set(k, S[k]); else ps.delete(k); }
     g$('lnk').value = u.origin + u.pathname + (ps.toString() ? '?' + ps : '');
   };
   const upd = (k, v) => { S[k] = v; save(); sync(); fit(); paintHud(); };
-  g$('sDur').oninput = e => upd('dur', +e.target.value); g$('sSfx').oninput = e => { upd('sfx', +e.target.value); sfx.unlock(); }; g$('sIdle').onchange = e => upd('idle', Math.max(0, Math.min(600, +e.target.value || 0))); g$('sCta').onchange = e => upd('cta', e.target.checked ? 1 : 0); g$('sTick').onchange = e => { upd('ticker', e.target.checked ? 1 : 0); alert(T('أعد تحميل الصفحة ليطبَّق', 'Reload the page to apply')); }; g$('sTickPos').onchange = e => { upd('tickpos', e.target.value); alert(T('أعد تحميل الصفحة ليطبَّق', 'Reload the page to apply')); }; g$('sTiers').onchange = e => { upd('tiers', e.target.checked ? 1 : 0); alert(T('أعد تحميل الصفحة ليطبَّق', 'Reload the page to apply')); }; g$('sLaser').onchange = e => upd('laser', e.target.value); g$('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
+  g$('sDur').oninput = e => upd('dur', +e.target.value); g$('sDim').oninput = e => { upd('dim', +e.target.value); applyDim(); }; g$('sSfx').oninput = e => { upd('sfx', +e.target.value); sfx.unlock(); }; g$('sIdle').onchange = e => upd('idle', Math.max(0, Math.min(600, +e.target.value || 0))); g$('sCta').onchange = e => upd('cta', e.target.checked ? 1 : 0); g$('sTick').onchange = e => { upd('ticker', e.target.checked ? 1 : 0); alert(T('أعد تحميل الصفحة ليطبَّق', 'Reload the page to apply')); }; g$('sTickPos').onchange = e => { upd('tickpos', e.target.value); alert(T('أعد تحميل الصفحة ليطبَّق', 'Reload the page to apply')); }; g$('sTiers').onchange = e => { upd('tiers', e.target.checked ? 1 : 0); alert(T('أعد تحميل الصفحة ليطبَّق', 'Reload the page to apply')); }; g$('sLaser').onchange = e => upd('laser', e.target.value); g$('sMin').onchange = e => upd('min', Math.max(1, +e.target.value || 1));
   g$('sFollow').onchange = e => upd('follow', e.target.checked ? 1 : 0); g$('sShare').onchange = e => upd('share', e.target.checked ? 1 : 0); g$('sChat').onchange = e => upd('chat', e.target.checked ? 1 : 0); g$('sHud').onchange = e => upd('hud', e.target.checked ? 1 : 0); g$('sBoost').onchange = e => { upd('boost', +e.target.value); applyBoost(); }; g$('sFit').onchange = e => upd('fit', e.target.value);
   g$('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? T('استئناف', 'Resume') : T('إيقاف مؤقت', 'Pause'); if (!paused) pump(); };
   g$('bClear').onclick = () => { queue.length = 0; paintHud(); };

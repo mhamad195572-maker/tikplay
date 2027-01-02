@@ -50,6 +50,7 @@
       <h2>🖨 الطابعة</h2>
       <div class="msg" id="pstat"></div>
       <label>صوت الطابعة <input type="range" id="sfx" min="0" max="1" step=".05"></label>
+      <label>تخفيف السطوع <input type="range" id="dim" min="0" max=".6" step=".02"></label>
       <div class="row"><button class="alt" id="ppause">إيقاف مؤقت</button><button class="alt" id="pclear">مسح الطابور</button></div>
       <div class="row"><button id="ptest">🧪 اطبع بطاقة تجريبية</button></div>
     </div>
@@ -67,7 +68,7 @@ function paint() {
   const cur = m.tracks.find(t => t.id === m.current);
   $('now').textContent = cur ? (m.playing ? '▶ ' : '⏸ ') + cur.name : (m.tracks.length ? 'اختر أغنية' : 'لا أغاني بعد');
   $('play').textContent = m.playing ? '⏸' : '▶';
-  if (Date.now() - hold > 600) { $('vol').value = m.volume; $('sfx').value = st.sfx; }
+  if (Date.now() - hold > 600) { $('vol').value = m.volume; $('sfx').value = st.sfx; $('dim').value = st.dim || 0; }
   $('shuf').checked = m.shuffle;
   const albs = [...new Set(m.tracks.map(t => t.album))], sel = $('alb'); sel.textContent = '';
   const all = document.createElement('option'); all.value = ''; all.textContent = 'كل الألبومات'; sel.appendChild(all);
@@ -96,6 +97,7 @@ function connect() {
 $('play').onclick = () => send('music.toggle'); $('next').onclick = () => send('music.next'); $('prev').onclick = () => send('music.prev');
 $('vol').oninput = e => { hold = Date.now(); send('music.volume', { value: +e.target.value }); };
 $('sfx').oninput = e => { hold = Date.now(); send('sfx.volume', { value: +e.target.value }); };
+$('dim').oninput = e => { hold = Date.now(); send('dim.set', { value: +e.target.value }); };
 $('shuf').onchange = e => send('music.shuffle', { value: e.target.checked });
 $('alb').onchange = e => send('music.album', { value: e.target.value });
 $('ppause').onclick = () => send('printer.pause'); $('pclear').onclick = () => send('printer.clear'); $('ptest').onclick = () => send('printer.test');
