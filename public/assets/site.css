@@ -53,6 +53,7 @@ section.blk{padding:72px 0}
 @media(max-width:480px){.nav .acts{gap:6px}.nav .acts .btn.sm{padding:7px 10px;font-size:13px}.nav .wrap{gap:8px}}
 
 /* buttons */
+[hidden]{display:none!important}
 .btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;font-size:15px;padding:11px 20px;border-radius:12px;border:1px solid transparent;cursor:pointer;color:var(--ink);background:var(--grad);transition:transform .15s,box-shadow .15s,opacity .15s;box-shadow:0 8px 24px #2ee6a62e}
 .btn:hover{transform:translateY(-2px);box-shadow:0 12px 30px #2ee6a655}
 .btn:disabled{opacity:.55;cursor:default;transform:none}
