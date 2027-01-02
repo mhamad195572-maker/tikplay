@@ -53,7 +53,14 @@ try {
   assert.equal(health.ok, true);
   assert.equal(health.fake, true);
 
-  for (const route of ['/', '/games', '/login', '/signup', '/account', '/admin', '/control-center', '/workspace', '/live-control', '/legal', '/games/printer-studio/']) {
+  /* لوحة إدارة الموقع للمشرف فقط: بلا جلسة أو مفتاح تُحوَّل لتسجيل الدخول، ومع مفتاح المشرف تُفتح */
+  const anonAdmin = await fetch(base + '/admin', { redirect: 'manual' });
+  assert.equal(anonAdmin.status, 302, '/admin must redirect anonymous visitors');
+  assert.ok((anonAdmin.headers.get('location') || '').startsWith('/login'), '/admin redirect should go to login');
+  const keyAdmin = await fetch(base + '/admin?k=' + encodeURIComponent(key), { redirect: 'manual' });
+  assert.equal(keyAdmin.status, 200, '/admin should load for the admin key');
+  assert.ok((await keyAdmin.text()).includes('id="adminLang"'), 'admin language picker should be served');
+  for (const route of ['/', '/games', '/login', '/signup', '/account', '/control-center', '/workspace', '/live-control', '/legal', '/games/printer-studio/']) {
     const response = await fetch(base + route, { redirect: 'manual' });
     assert.equal(response.status, 200, route + ' should load');
     const html = await response.text();
@@ -74,7 +81,6 @@ try {
       assert.ok(html.includes("'x-access-key':ACCESS_KEY") && html.includes("wsKey()"), 'workspace should forward admin access to API and WebSocket');
     }
     if (route === '/games/printer-studio/') assert.ok(html.includes('scene.jpg'), 'printer scene should be served');
-    if (route === '/admin') assert.ok(html.includes('id="adminLang"'), 'admin language picker should be served');
   }
 
   /* تثبيت اللعبة كتطبيق: manifest بنفس الرابط (u,k) + service worker + أيقونات */
