@@ -23,6 +23,20 @@
   #done.show{opacity:1;transform:scale(1)}
   .conf{position:fixed;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards;pointer-events:none}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+  #alerts{position:fixed;left:50%;transform:translateX(-50%);bottom:9vh;display:flex;flex-direction:column-reverse;gap:10px;align-items:center;pointer-events:none;width:min(94vw,560px)}
+  html.apos-top #alerts{bottom:auto;top:120px;flex-direction:column}
+  .al{display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;border-radius:999px;background:linear-gradient(90deg,#1b1538ee,#2b1a55ee);border:2px solid #a855f7aa;box-shadow:0 10px 30px #000a,0 0 24px #a855f755;animation:alin .45s cubic-bezier(.2,1.2,.3,1) both;max-width:100%}
+  .al.out{animation:alout .35s ease-in forwards}
+  .al.big{border-color:#ffd54a;box-shadow:0 10px 36px #000a,0 0 34px #ffd54a88;padding:14px 24px 14px 14px}
+  .al img.av{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#ffffff22;flex:none}
+  .al.big img.av{width:58px;height:58px}
+  .al .tx{min-width:0;text-shadow:0 1px 4px #000}
+  .al .nm{font-weight:800;font-size:clamp(15px,3.6vw,20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .al .ac{font-size:clamp(13px,3vw,17px);color:#e4d8ff}
+  .al .em{font-size:30px;flex:none}
+  @keyframes alin{from{opacity:0;transform:translateY(24px) scale(.85)}to{opacity:1;transform:none}}
+  @keyframes alout{to{opacity:0;transform:translateY(-14px) scale(.95)}}
+  html.nobar #wrap{display:none}
 </style>
 </head>
 <body>
@@ -32,17 +46,21 @@
   <div id="last"></div>
 </div>
 <div id="done"></div>
+<div id="alerts"></div>
 <script src="/sdk/tp-i18n.js"></script>
 <script src="/sdk/tikplay.js"></script>
 <script>
 /* الإعدادات من الرابط:  ?goal=500  &type=gifts|likes|follows  &title=نص  &lang=xx */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-const TYPE = ['gifts', 'likes', 'follows'].includes(Q.get('type')) ? Q.get('type') : 'gifts';
+const RT = (Q.get('type') || '').toLowerCase(), TYPE = RT === 'coins' ? 'gifts' : ['gifts', 'likes', 'follows', 'shares', 'viewers'].includes(RT) ? RT : 'gifts';
+const ALERTS = Q.get('alerts') !== '0', SOUND = Q.get('sound') === '1';
+if (Q.get('bar') === '0') document.documentElement.classList.add('nobar');
+if (Q.get('apos') === 'top') document.documentElement.classList.add('apos-top');
 const EN = TPLang.EN;
 const T = TPLang.t;
-const UNIT = { gifts: T('💎 ماسة', '💎 diamonds'), likes: T('❤️ إعجاب', '❤️ likes'), follows: T('➕ متابع', '➕ follows') }[TYPE];
+const UNIT = { gifts: T('💎 ماسة', '💎 diamonds'), likes: T('❤️ إعجاب', '❤️ likes'), follows: T('➕ متابع', '➕ follows'), shares: T('📤 مشاركة', '📤 shares'), viewers: T('👥 مشاهد', '👥 viewers') }[TYPE];
 const KEY = 'tp_goal_' + (TikPlay.params.user || 'demo') + '_' + TYPE;
-let goal = Math.max(1, Math.min(1e9, Number(Q.get('goal')) || (TYPE === 'gifts' ? 500 : TYPE === 'likes' ? 2000 : 25)));
+let goal = Math.max(1, Math.min(1e9, Number(Q.get('goal')) || (TYPE === 'gifts' ? 500 : TYPE === 'likes' ? 2000 : TYPE === 'viewers' ? 50 : 25)));
 let cur = 0, level = 1, lastTotalLikes = null;
 const baseGoal = goal;
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
@@ -75,16 +93,54 @@ function add(n, who, what) {
   paint();
   if (reached) { const d = $('done'); d.textContent = T('🎉 تحقق الهدف!', '🎉 Goal reached!'); d.classList.add('show'); confetti(); setTimeout(() => d.classList.remove('show'), 3200); }
 }
+
+/* ===== التنبيهات: بطاقة لكل هدية/متابعة/مشاركة، بدون أي نص يطلب شيئاً من المشاهدين ===== */
+let AC = null;
+function ctx() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch {} return AC; }
+addEventListener('pointerdown', () => { if (SOUND) ctx(); }, { once: true });
+function chime(big) {
+  if (!SOUND) return; const c = ctx(); if (!c || c.state !== 'running') return;
+  const t0 = c.currentTime, notes = big ? [523, 659, 784, 1047] : [784, 1047];
+  notes.forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0 + i * .09); g.gain.linearRampToValueAtTime(.16, t0 + i * .09 + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + i * .09 + .45);
+    o.connect(g); g.connect(c.destination); o.start(t0 + i * .09); o.stop(t0 + i * .09 + .5); });
+}
+const AQ = []; let showing = 0;
+function alertCard(e, emoji, text, big) {
+  if (!ALERTS) return; if (AQ.length > 8) AQ.shift(); AQ.push({ e, emoji, text, big }); pump();
+}
+function pump() {
+  if (showing >= 2 || !AQ.length) return; const a = AQ.shift(); showing++;
+  const box = document.createElement('div'); box.className = 'al' + (a.big ? ' big' : '');
+  if (a.e.profilePictureUrl) { const im = document.createElement('img'); im.className = 'av'; im.src = a.e.profilePictureUrl; im.onerror = () => im.remove(); box.appendChild(im); }
+  const tx = document.createElement('div'); tx.className = 'tx';
+  const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = a.e.nickname || a.e.uniqueId || T('ضيف', 'Guest');
+  const ac = document.createElement('div'); ac.className = 'ac'; ac.textContent = a.text; tx.append(nm, ac); box.appendChild(tx);
+  const em = document.createElement('div'); em.className = 'em'; em.textContent = a.emoji; box.appendChild(em);
+  $('alerts').appendChild(box); chime(a.big);
+  setTimeout(() => { box.classList.add('out'); setTimeout(() => { box.remove(); showing--; pump(); }, 360); }, a.big ? 4200 : 3000);
+  if (AQ.length && showing < 2) setTimeout(pump, 350);
+}
 paint();
 TikPlay.start({
-  gift: e => { if (TYPE === 'gifts') add((Number(e.diamondCount) || 0) * (Number(e.repeatCount) || 1), e.nickname, '🎁 ' + (e.giftName || '')); },
+  gift: e => {
+    const n = Number(e.repeatCount) || 1, d = (Number(e.diamondCount) || 0) * n;
+    if (TYPE === 'gifts') add(d, e.nickname, '🎁 ' + (e.giftName || ''));
+    alertCard(e, '🎁', (e.giftName || T('هدية', 'Gift')) + (n > 1 ? ' ×' + n : ''), d >= 100);
+  },
   like: e => {
     if (TYPE !== 'likes') return;
     const tot = Number(e.totalLikeCount);
     if (tot && lastTotalLikes !== null) add(Math.max(0, tot - lastTotalLikes)); else add(Number(e.likeCount) || 0);
     if (tot) lastTotalLikes = tot;
   },
-  follow: e => { if (TYPE === 'follows') add(1, e.nickname, T('➕ تابَع', '➕ followed')); }
+  follow: e => { if (TYPE === 'follows') add(1); alertCard(e, '➕', T('تابَع البث', 'followed the stream')); },
+  share: e => { if (TYPE === 'shares') add(1); alertCard(e, '📤', T('شارك البث', 'shared the stream')); },
+  viewers: e => {
+    if (TYPE !== 'viewers') return; const v = Number(e.viewerCount) || 0;
+    cur = v; let reached = false; while (cur >= goal) { goal = Math.round(goal * 1.5); level++; reached = true; } paint();
+    if (reached) { const d = $('done'); d.textContent = T('🎉 تحقق الهدف!', '🎉 Goal reached!'); d.classList.add('show'); confetti(); setTimeout(() => d.classList.remove('show'), 3200); }
+  }
 });
 </script>
 </body>
