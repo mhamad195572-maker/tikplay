@@ -132,8 +132,14 @@
       ph.onclick = () => { window.open(link() + '&bg=1', '_blank', 'noopener'); };   // خلفية ظاهرة لمشاركة شاشة التليفون
       const ins = S.el('button', 'btn ghost sm', t('📲 تثبيت', '📲 Install')); ins.disabled = !u.tiktokUser || locked;
       ins.onclick = () => { window.open(link() + '&bg=1&install=1', '_blank', 'noopener'); };   // يفتح اللعبة مع زر التثبيت (لا يظهر في رابط البث)
+      const pc = S.el('button', 'btn ghost sm', t('🖥 رابط الكمبيوتر', '🖥 PC link')); pc.disabled = !u.tiktokUser || locked; pc.title = t('رابط شفاف لمصدر Link في TikTok LIVE Studio', 'Transparent link for a Link source in TikTok LIVE Studio');
+      pc.onclick = async () => {   // طبقة شفافة فوق البث (LIVE Studio / OBS)
+        const url = link() + '&overlay=1';
+        try { await navigator.clipboard.writeText(url); S.toast(t('تم نسخ رابط الكمبيوتر ✓ الصقه بمصدر Link. لا تشاركه مع أحد', 'PC link copied ✓ Paste it in a Link source. Do not share it')); }
+        catch (e) { prompt(t('انسخ الرابط:', 'Copy the link:'), url); }
+      };
       if (locked) acts.append(S.el('span', 'lock', '🔒 ' + t('للمشتركين', 'Paid plan')));
-      acts.append(demo, ins, ph); row.append(l, acts); box.appendChild(row);
+      acts.append(demo, pc, ins, ph); row.append(l, acts); box.appendChild(row);
     });
   }
   $('#ttSave').onclick = async () => {
